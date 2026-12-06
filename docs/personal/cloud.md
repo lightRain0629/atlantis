@@ -18,7 +18,9 @@ fi
 apt-get update -qq && apt-get install -y -qq --no-install-recommends libvips libpq-dev postgresql-client
 ```
 
-Keep network access on **Limited** with "Allow package managers" turned on. That covers rubygems, npm, apt, github.com and ruby-lang.org. Update `RUBY_VERSION` when `.ruby-version` changes after an upstream merge.
+Keep network access on **Limited** with "Allow package managers" turned on, and add **`cache.ruby-lang.org`** to the allowed hosts. "Allow package managers" covers rubygems, npm, apt and `git clone` from github.com, but not the Ruby source tarball. Without that host, ruby-build fails with `Could not resolve host: cache.ruby-lang.org` (setup script) or `curl: (22) ... 403` (SessionStart hook), and nothing after it runs. Update `RUBY_VERSION` when `.ruby-version` changes after an upstream merge.
+
+The image already ships rbenv with `RBENV_ROOT=/opt/rbenv`, so Ruby lands in `/opt/rbenv/versions/<version>`. Postgres 16 and Redis are preinstalled. The Redis init script prints a harmless `ulimit: error setting limit` warning.
 
 ## SessionStart hook (in the repo)
 `.claude/settings.json` runs `bin/cloud-session-start` at the start of every session. It exits straight away unless `CLAUDE_CODE_REMOTE=true`, so it never touches a developer machine. In the cloud it:

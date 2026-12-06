@@ -19,7 +19,11 @@ if ! rbenv versions --bare 2>/dev/null | grep -qx "$ruby_version"; then
   log "installing Ruby $ruby_version (add it to the environment setup script to cache it)"
   rm -rf /tmp/ruby-build
   git clone -q --depth 1 https://github.com/rbenv/ruby-build.git /tmp/ruby-build
-  /tmp/ruby-build/bin/ruby-build "$ruby_version" "$RBENV_ROOT/versions/$ruby_version"
+  if ! /tmp/ruby-build/bin/ruby-build "$ruby_version" "$RBENV_ROOT/versions/$ruby_version"; then
+    log "Ruby $ruby_version failed to install. If the download got a 403 or 'Could not resolve host',"
+    log "add cache.ruby-lang.org to the environment's allowed hosts (docs/personal/cloud.md)."
+    exit 1
+  fi
   rbenv rehash
 fi
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
@@ -27,7 +31,9 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
 fi
 
 # Native libraries the gems and Active Storage need.
-if ! dpkg -s libvips42 libpq-dev >/dev/null 2>&1; then
+# Ubuntu 24.04 names the libvips runtime libvips42t64; older images use libvips42.
+if ! { dpkg -s libvips42t64 >/dev/null 2>&1 || dpkg -s libvips42 >/dev/null 2>&1; } \
+   || ! dpkg -s libpq-dev postgresql-client >/dev/null 2>&1; then
   log "installing libvips and libpq-dev"
   as_root apt-get update -qq
   as_root apt-get install -y -qq --no-install-recommends libvips libpq-dev postgresql-client
