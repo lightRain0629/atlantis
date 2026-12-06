@@ -64,6 +64,9 @@ module ExchangeRate::Provided
                   .first
       return nearest if nearest.present?
 
+      manual = ManualExchangeRate.stored_rate(from: from, to: to, date: date)
+      return manual if manual.present?
+
       fx_provider = provider
       return nil unless fx_provider.present? # No provider configured (some self-hosted apps)
 
@@ -248,6 +251,12 @@ module ExchangeRate::Provided
 
     # @return [Integer] The number of exchange rates synced
     def import_provider_rates(from:, to:, start_date:, end_date:, clear_cache: false)
+      # From a pair's first manual rate on, its rates are manual (ManualExchangeRate).
+      if (manual_from = ManualExchangeRate.carry_forward(from: from, to: to))
+        end_date = [ end_date, manual_from - 1.day ].min
+        return 0 if end_date < start_date
+      end
+
       name = provider_name
       exchange_rate_provider = provider(name)
       unless exchange_rate_provider.present?

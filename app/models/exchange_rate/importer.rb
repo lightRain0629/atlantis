@@ -130,6 +130,7 @@ class ExchangeRate::Importer
         upserted = ExchangeRate.upsert_all(
           batch,
           unique_by: %i[from_currency to_currency date],
+          on_duplicate: ExchangeRate.provider_rate_update_sql,
           returning: Arel.sql("from_currency, to_currency, date, created_at, (xmax = 0) AS inserted")
         )
 

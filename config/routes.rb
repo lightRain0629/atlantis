@@ -461,6 +461,7 @@ Rails.application.routes.draw do
     end
     resource :llm_usage, only: :show
     resource :guides, only: :show
+    resources :exchange_rates, except: :show
     get "bank_sync", to: redirect("/settings/providers", status: 301)
     resource :providers, only: %i[show update] do
       collection do
@@ -859,6 +860,7 @@ Rails.application.routes.draw do
       resources :securities, only: [ :index, :show ]
       resources :security_prices, only: [ :index, :show, :create ]
       resources :tags, only: [ :index, :show, :create, :update, :destroy ]
+      resources :exchange_rates, only: [ :index, :show, :create, :update, :destroy ]
 
       resources :transactions, only: [ :index, :show, :create, :update, :destroy ] do
         resource :split, only: [ :show, :create, :update, :destroy ]

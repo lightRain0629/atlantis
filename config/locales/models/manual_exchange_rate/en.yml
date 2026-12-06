@@ -1,0 +1,21 @@
+---
+en:
+  activerecord:
+    models:
+      manual_exchange_rate: Manual exchange rate
+    attributes:
+      manual_exchange_rate:
+        from_currency: From currency
+        to_currency: To currency
+        date: Date
+        rate: Rate
+    errors:
+      models:
+        manual_exchange_rate:
+          attributes:
+            to_currency:
+              same_as_from_currency: must differ from the from currency
+            date:
+              taken: already has a manual rate for this currency pair
+              too_early: must be on or after %{date}
+              too_late: must be on or before %{date}

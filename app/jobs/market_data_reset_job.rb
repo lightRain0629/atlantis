@@ -123,7 +123,7 @@ class MarketDataResetJob < ApplicationJob
         start_date = history_start(pair[:start_date], provider.max_history_days)
         next if start_date > end_date
 
-        ExchangeRate.where(from_currency: pair[:source], to_currency: pair[:target], date: start_date..end_date).delete_all
+        ExchangeRate.source_provider.where(from_currency: pair[:source], to_currency: pair[:target], date: start_date..end_date).delete_all
       end
     end
 

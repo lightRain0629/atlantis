@@ -1,0 +1,20 @@
+<%# locals: (manual_exchange_rate:) %>
+
+<% currency_options = Money::Currency.as_options.map { |currency| [ "#{currency.name} (#{currency.iso_code})", currency.iso_code ] } %>
+
+<%= styled_form_with model: manual_exchange_rate, url: manual_exchange_rate.persisted? ? settings_exchange_rate_path(manual_exchange_rate) : settings_exchange_rates_path, class: "space-y-4" do |f| %>
+  <% if manual_exchange_rate.errors.any? %>
+    <%= render DS::Alert.new(message: manual_exchange_rate.errors.full_messages.to_sentence, variant: :error) %>
+  <% end %>
+
+  <section class="space-y-3">
+    <div class="grid grid-cols-2 gap-3">
+      <%= f.select :from_currency, currency_options, { label: t(".from_currency") }, { required: true } %>
+      <%= f.select :to_currency, currency_options, { label: t(".to_currency"), prompt: t(".choose_currency") }, { required: true } %>
+    </div>
+    <%= f.number_field :rate, label: t(".rate"), help_text: t(".rate_help"), step: "any", min: 0, required: true, inputmode: "decimal" %>
+    <%= f.date_field :date, label: t(".date"), help_text: t(".date_help"), required: true %>
+  </section>
+
+  <%= f.submit t(manual_exchange_rate.persisted? ? ".update" : ".create") %>
+<% end %>

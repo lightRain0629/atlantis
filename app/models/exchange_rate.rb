@@ -1,5 +1,5 @@
 class ExchangeRate < ApplicationRecord
-  include Provided
+  include Provided, ManualSource
 
   # Part of the cache key of every cached figure converted into the family
   # currency. Those keys follow entries and syncs, not the conversion rule, so

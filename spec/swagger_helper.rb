@@ -1954,6 +1954,48 @@ RSpec.configure do |config|
               pagination: { '$ref' => '#/components/schemas/Pagination' }
             }
           },
+          ManualExchangeRate: {
+            type: :object,
+            required: %w[id from_currency to_currency date rate inverse_rate effective_until source created_at updated_at],
+            properties: {
+              id: { type: :string, format: :uuid },
+              from_currency: { type: :string, example: 'USD' },
+              to_currency: { type: :string, example: 'TMT' },
+              date: { type: :string, format: :date, description: 'First day the rate applies' },
+              rate: { type: :string, description: 'Units of to_currency per unit of from_currency, as an exact decimal', example: '19.8' },
+              inverse_rate: { type: :string, description: 'The reverse rate, stored to 12 decimal places', example: '0.050505050505' },
+              effective_until: { type: :string, format: :date, nullable: true, description: 'Last day the rate applies: the day before the next manual rate of the pair in either direction. Null while it is the latest, when it holds from date on.' },
+              source: { type: :string, enum: %w[manual] },
+              created_at: { type: :string, format: :'date-time' },
+              updated_at: { type: :string, format: :'date-time' }
+            }
+          },
+          ManualExchangeRateCollection: {
+            type: :object,
+            required: %w[exchange_rates pagination],
+            properties: {
+              exchange_rates: {
+                type: :array,
+                items: { '$ref' => '#/components/schemas/ManualExchangeRate' }
+              },
+              pagination: { '$ref' => '#/components/schemas/Pagination' }
+            }
+          },
+          ManualExchangeRateRequest: {
+            type: :object,
+            required: %w[exchange_rate],
+            properties: {
+              exchange_rate: {
+                type: :object,
+                properties: {
+                  from_currency: { type: :string, description: 'ISO 4217 code (required on create)', example: 'USD' },
+                  to_currency: { type: :string, description: 'ISO 4217 code, different from from_currency (required on create)', example: 'TMT' },
+                  date: { type: :string, format: :date, description: 'First day the rate applies, YYYY-MM-DD (required on create), from 2000-01-01 to one year ahead. One manual rate per pair and day, in either direction.' },
+                  rate: { type: :string, description: 'Positive decimal: units of to_currency per unit of from_currency (required on create)', example: '19.8' }
+                }
+              }
+            }
+          },
           SecurityPriceImportRequest: {
             type: :object,
             required: %w[security_id prices],

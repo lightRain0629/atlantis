@@ -1,0 +1,30 @@
+<%# locals: (rates:) %>
+
+<% effective_until = ManualExchangeRate.effective_until(rates) %>
+
+<%= render DS::Table.new(rows: rates, inset: true, label: t(".label", a: rates.first.from_currency, b: rates.first.to_currency)) do |table| %>
+  <% table.with_column(t(".from_date")) { |rate| l(rate.date, format: :long) } %>
+  <% table.with_column(t(".until")) do |rate| %>
+    <% until_date = effective_until[rate.id] %>
+    <%= until_date ? l(until_date, format: :long) : t(".until_next_rate") %>
+  <% end %>
+  <% table.with_column(t(".rate"), numeric: true) do |rate| %>
+    <%= t(".rate_value", from: rate.from_currency, to: rate.to_currency, rate: number_with_precision(rate.rate, precision: 6, strip_insignificant_zeros: true)) %>
+  <% end %>
+  <% table.with_column(t(".inverse"), numeric: true) do |rate| %>
+    <span class="text-secondary"><%= t(".rate_value", from: rate.to_currency, to: rate.from_currency, rate: number_with_precision(rate.inverse_rate, precision: 8, strip_insignificant_zeros: true)) %></span>
+  <% end %>
+  <% table.with_column(t(".actions"), align: :right) do |rate| %>
+    <%= render DS::Menu.new do |menu| %>
+      <% menu.with_item(variant: "link", text: t(".edit"), href: edit_settings_exchange_rate_path(rate), icon: "pencil", frame: :modal) %>
+      <% menu.with_item(
+        variant: "button",
+        text: t(".delete"),
+        href: settings_exchange_rate_path(rate),
+        icon: "trash-2",
+        method: :delete,
+        confirm: CustomConfirm.for_resource_deletion(t(".resource_name", from: rate.from_currency, to: rate.to_currency, date: l(rate.date, format: :long)))
+      ) %>
+    <% end %>
+  <% end %>
+<% end %>

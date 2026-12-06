@@ -1,0 +1,51 @@
+---
+en:
+  settings:
+    settings_nav:
+      exchange_rates_label: Exchange rates
+    exchange_rates:
+      not_authorized: Only users who manage this instance’s settings can change exchange rates.
+      index:
+        title: Manual exchange rates
+        new: New rate
+        explanation: >-
+          A manual rate replaces the provider's rate for its currency pair, in both
+          directions, from its date until the next manual rate of the pair. Provider
+          syncs never overwrite it. Rates apply to every family on this instance.
+        empty_title: No manual exchange rates
+        empty_description: >-
+          Add one for a currency whose real market rate your provider doesn't have,
+          such as a market rate that differs from the official one.
+        pair_title: "%{a} / %{b}"
+      pair_table:
+        label: "Manual %{a}/%{b} rates"
+        from_date: From
+        until: Until
+        until_next_rate: Until the next rate
+        rate: Rate
+        inverse: Inverse
+        rate_value: "1 %{from} = %{rate} %{to}"
+        actions: Actions
+        edit: Edit
+        delete: Delete
+        resource_name: "the %{from} → %{to} rate from %{date}"
+      form:
+        from_currency: From
+        to_currency: To
+        choose_currency: Choose a currency
+        rate: Rate
+        rate_help: How many units of the "To" currency one unit of the "From" currency buys.
+        date: Effective from
+        date_help: The rate holds from this day until the next manual rate of the pair.
+        create: Add rate
+        update: Save rate
+      new:
+        title: New exchange rate
+      edit:
+        title: Edit exchange rate
+      create:
+        created: Exchange rate added. Affected accounts are syncing.
+      update:
+        updated: Exchange rate saved. Affected accounts are syncing.
+      destroy:
+        deleted: Exchange rate deleted. Affected accounts are syncing.

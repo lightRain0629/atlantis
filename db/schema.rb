@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -827,10 +827,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
     t.decimal "rate", null: false
     t.string "to_currency", null: false
     t.datetime "updated_at", null: false
+    t.string "source", default: "provider", null: false
     t.index ["from_currency", "to_currency", "date"], name: "index_exchange_rates_on_base_converted_date_unique", unique: true
     t.index ["to_currency", "updated_at"], name: "index_exchange_rates_on_to_currency_and_updated_at"
     t.index ["updated_at"], name: "index_exchange_rates_on_updated_at"
     t.check_constraint "rate > 0::numeric AND rate <> 'NaN'::numeric AND rate::text <> 'Infinity'::text", name: "chk_exchange_rates_rate_positive"
+    t.check_constraint "source::text = ANY (ARRAY['provider'::character varying, 'manual'::character varying]::text[])", name: "chk_exchange_rates_source"
   end
 
   create_table "families", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1675,6 +1677,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
     t.datetime "updated_at", null: false
     t.index ["family_id"], name: "index_lunchflow_items_on_family_id"
     t.index ["status"], name: "index_lunchflow_items_on_status"
+  end
+
+  create_table "manual_exchange_rates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "from_currency", null: false
+    t.string "to_currency", null: false
+    t.date "date", null: false
+    t.decimal "rate", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["from_currency", "to_currency", "date"], name: "index_manual_exchange_rates_on_pair_and_date", unique: true
+    t.check_constraint "from_currency::text <> to_currency::text", name: "chk_manual_exchange_rates_distinct_currencies"
+    t.check_constraint "rate > 0::numeric", name: "chk_manual_exchange_rates_rate_positive"
   end
 
   create_table "merchants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

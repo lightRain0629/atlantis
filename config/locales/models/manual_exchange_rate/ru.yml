@@ -1,0 +1,21 @@
+---
+ru:
+  activerecord:
+    models:
+      manual_exchange_rate: Ручной курс валюты
+    attributes:
+      manual_exchange_rate:
+        from_currency: Исходная валюта
+        to_currency: Целевая валюта
+        date: Дата
+        rate: Курс
+    errors:
+      models:
+        manual_exchange_rate:
+          attributes:
+            to_currency:
+              same_as_from_currency: должна отличаться от исходной валюты
+            date:
+              taken: уже имеет ручной курс для этой валютной пары
+              too_early: должна быть не раньше %{date}
+              too_late: должна быть не позже %{date}
