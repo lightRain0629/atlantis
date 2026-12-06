@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/bin/cloud-session-start",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push upstream*)",
+      "Bash(git push *we-promise*)",
+      "Bash(git remote set-url *upstream*)",
+      "Bash(gh pr create *we-promise*)",
+      "Bash(gh * --repo we-promise*)",
+      "Bash(gh * -R we-promise*)",
+      "Bash(gh repo set-default *we-promise*)",
+      "Bash(gh api *repos/we-promise/*/pulls*)",
+      "Bash(gh api *repos/we-promise/*/issues*)"
+    ]
+  }
+}
