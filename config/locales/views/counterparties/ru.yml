@@ -1,0 +1,105 @@
+---
+ru:
+  breadcrumbs:
+    counterparties: Люди
+  layouts:
+    application:
+      nav:
+        people: Люди
+  counterparties:
+    balance:
+      owes_you: Вам должны %{amount}
+      settled: В расчёте (%{currency})
+      you_owe: Вы должны %{amount}
+    kinds:
+      borrow: Взяли в долг
+      collect_debt: Вам вернули
+      lend: Дали в долг
+      repay_debt: Вы вернули
+    create:
+      success: Человек добавлен
+    update:
+      success: Изменения сохранены
+    destroy:
+      has_accounts: У этого человека остались долговые счета. Сначала удалите их.
+      success: Человек удалён
+    index:
+      all_settled: В расчёте
+      balance: Баланс
+      empty_description: Добавьте людей, у которых вы берёте в долг или которым даёте, и записывайте каждый долг и возврат.
+      empty_title: Пока никого нет
+      name: Имя
+      new: Новый человек
+      search: Поиск людей
+      subtitle: Кто кому должен, по валютам
+      title: Люди
+    new:
+      title: Новый человек
+    edit:
+      title: Изменить
+    form:
+      aliases: Другие имена
+      aliases_placeholder: Прозвища или варианты написания через запятую
+      name: Имя
+      notes: Заметки
+    show:
+      account: Счёт
+      also_known_as: 'Также: %{aliases}'
+      amount: Сумма
+      balances: Балансы
+      currency: Валюта
+      date: Дата
+      delete: Удалить
+      edit: Изменить
+      history: История
+      kind: Что произошло
+      net: Итого
+      no_debts_description: Запишите деньги, которые вы взяли у этого человека или дали ему.
+      no_debts_title: Долгов нет
+      owes_you: Вам должны
+      record: Записать
+      settle: Рассчитаться
+      you_owe: Вы должны
+    debt_fields:
+      account: Ваш счёт
+      date: Дата
+      no_accounts: Нет наличного, карточного или крипто-счёта, через который можно провести деньги.
+      rate: Курс
+      rate_hint: Только если валюта вашего счёта другая. Цена одной единицы валюты долга в валюте счёта; оставьте пустым, чтобы взять курс дня.
+      rate_placeholder: Курс дня
+    debts:
+      new:
+        amount: Сумма
+        cancel: Отмена
+        kind: Что произошло
+        notes: Заметки
+        submit: Записать
+        title: Запись с %{name}
+      create:
+        success: Записано
+    settlements:
+      new:
+        amount: Сумма
+        cancel: Отмена
+        offset_note: Вы должны друг другу. При полном расчёте сначала %{amount} взаимно зачитывается между двумя долгами, и оба обнуляются; меньшая сумма только проводится через ваш счёт.
+        submit: Рассчитаться
+        title: Расчёт в %{currency} с %{name}
+      create:
+        success: Расчёт записан
+  activemodel:
+    attributes:
+      debt:
+        cash_account_id: Счёт
+        amount: Сумма
+        currency: Валюта
+        date: Дата
+        kind: Тип
+        rate: Курс
+    errors:
+      models:
+        debt:
+          attributes:
+            base:
+              not_authorized: Вы не можете изменять долговой счёт этого человека
+            rate:
+              unavailable: нужен, курс на этот день неизвестен

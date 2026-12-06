@@ -550,6 +550,13 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :counterparties, path: "people" do
+    scope module: :counterparties do
+      resources :debts, only: %i[new create]
+      resources :settlements, only: %i[new create]
+    end
+  end
+
   resources :merchants, only: :show do
     delete :clear_filter, on: :member
   end

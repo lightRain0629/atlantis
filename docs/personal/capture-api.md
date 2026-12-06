@@ -68,14 +68,14 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 | `income` | Money into my account | `account_id`, `amount`, `currency` | Entry + Transaction (inflow) |
 | `transfer` | Between two of my accounts, same currency | `account_id` (from), `to_account_id` | `Transfer::Creator` (+ `fee`) |
 | `exchange` | Between two of my accounts, different currencies | `account_id`, `to_account_id`, and `rate` or `to_amount` | `Transfer::Creator` with `exchange_rate:` (+ `fee`) |
-| `borrow` | A person lends me money (I owe more) | `account_id` (where it arrived), `counterparty` | A3: transfer from the person's liability account |
-| `lend` | I lend a person money (they owe more) | `account_id` (where it left), `counterparty` | A3: transfer to the person's receivable account |
-| `repay_debt` | I pay back what I owe | `account_id`, `counterparty` | A3: payment to the person's liability account |
-| `collect_debt` | A person pays me back | `account_id`, `counterparty` | A3: transfer from the person's receivable account |
+| `borrow` | A person lends me money (I owe more) | `account_id` (where it arrived), `counterparty` | `Counterparty::DebtRecorder`: transfer from the person's Loan account |
+| `lend` | I lend a person money (they owe more) | `account_id` (where it left), `counterparty` | `Counterparty::DebtRecorder`: transfer to the person's OtherAsset account |
+| `repay_debt` | I pay back what I owe | `account_id`, `counterparty` | `Counterparty::DebtRecorder`: transfer to the person's Loan account |
+| `collect_debt` | A person pays me back | `account_id`, `counterparty` | `Counterparty::DebtRecorder`: transfer from the person's OtherAsset account |
 
 - `rate` is optional on every kind. When the operation currency differs from the account currency, it becomes the transaction's stored rate (`Transaction#exchange_rate`). On `exchange` it's the transfer's custom rate. If it's missing, the rate table is used (manual rates first, see A1).
 - `fee`: `{ "amount": "1.00", "currency": "USD" }`. It's charged to the source account (for transfer and exchange, `Transfer::Creator`'s source fee).
-- `counterparty`: `{ "id": "uuid" | null, "name": "Batyr" }`. With `id: null`, confirm creates the counterparty (A3). The four debt kinds return `422 unsupported_kind` on confirm until A3 lands.
+- `counterparty`: `{ "id": "uuid" | null, "name": "Batyr" }`. With `id: null`, confirm matches the name or an alias, or creates the counterparty. Debt kinds are saved by `Counterparty::DebtRecorder`, with the operation's `amount`/`currency`/`rate` and `idempotency_key = "capture:<capture_id>:<index>"`; see `docs/personal/people.md`. A debt in another currency than `account_id`'s uses `rate` as the price of one unit of the debt currency in the account's currency. If the key was already used for a different request, the recorder raises `Counterparty::DebtRecorder::IdempotencyMismatch`, which confirm returns as 422.
 - `confidence` (0–1) and `recurring_match` are written by the parser. Clients show them; the server uses them for auto-save.
 
 ### Question

@@ -1,0 +1,32 @@
+---
+en:
+  activerecord:
+    models:
+      counterparty: Person
+    attributes:
+      counterparty:
+        aliases: Other names
+        name: Name
+        notes: Notes
+  counterparty:
+    debt_accounts:
+      payable: "%{name} · I owe (%{currency})"
+      receivable: "%{name} · owes me (%{currency})"
+    debt_recorder:
+      attributes:
+        amount: Amount
+        rate: Exchange rate
+      errors:
+        debt_account: Choose one of your own accounts, not a person's debt account.
+        foreign_account: That account isn't in this family.
+        foreign_counterparty: That person isn't in this family.
+        idempotency_mismatch: This request key was already used for a different record.
+        invalid_date: "%{date} isn't a valid date."
+        name_required: The person's name is required.
+        not_a_number: "%{attribute} isn't a number."
+        not_positive: "%{attribute} must be greater than 0."
+        nothing_to_settle: Nothing is owed in %{currency}.
+        settle_amount_exceeds_outstanding: The amount can't be more than what's outstanding (%{outstanding}).
+        settle_amount_not_positive: The amount must be greater than 0.
+        unknown_currency: "%{currency} isn't a known currency."
+        unknown_kind: "%{kind} isn't a kind of debt record."

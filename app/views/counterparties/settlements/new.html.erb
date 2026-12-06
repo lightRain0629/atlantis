@@ -1,0 +1,29 @@
+<%= render DS::Dialog.new(width: "sm") do |dialog| %>
+  <% dialog.with_header(
+       title: t(".title", name: @counterparty.name, currency: @currency),
+       subtitle: (counterparty_balance_label(@balance) if @balance)
+     ) %>
+  <% dialog.with_body do %>
+    <%= styled_form_with model: @form, url: counterparty_settlements_path(@counterparty, currency: @currency), method: :post, class: "space-y-4", data: { turbo_frame: :_top } do |f| %>
+      <%= f.hidden_field :idempotency_key %>
+
+      <% if @balance&.offsettable&.positive? %>
+        <p class="text-sm text-secondary">
+          <%= t(".offset_note", amount: @balance.offsettable.format) %>
+        </p>
+      <% end %>
+
+      <% unless @balance.nil? || @balance.settled? %>
+        <%= f.money_field :amount, label: t(".amount"), currency_value_override: @currency, hide_currency: true,
+              min: 0, max: @balance.net.abs.amount.to_f, input_class: "privacy-sensitive privacy-sensitive-interactive" %>
+      <% end %>
+
+      <%= render "counterparties/debt_fields", f: f, form: @form, cash_accounts: @cash_accounts %>
+
+      <div class="flex justify-end gap-2">
+        <%= render DS::Button.new(text: t(".cancel"), variant: :secondary, type: :button, data: { action: "DS--dialog#close" }) %>
+        <%= render DS::Button.new(text: t(".submit"), type: :submit, disabled: @cash_accounts.none?) %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

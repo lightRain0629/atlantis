@@ -1,0 +1,19 @@
+<%# locals: (f:, form:, cash_accounts:) %>
+<% if form.errors.any? %>
+  <%= render DS::Alert.new(message: form.errors.full_messages.to_sentence, variant: :error) %>
+<% end %>
+
+<% if cash_accounts.any? %>
+  <%= f.collection_select :cash_account_id, cash_accounts, :id, :name,
+        { label: t("counterparties.debt_fields.account"), variant: :logo, searchable: true },
+        { required: true } %>
+<% else %>
+  <p class="text-sm text-secondary"><%= t("counterparties.debt_fields.no_accounts") %></p>
+<% end %>
+
+<%= f.date_field :date, label: t("counterparties.debt_fields.date"), required: true %>
+
+<%= f.number_field :rate, label: t("counterparties.debt_fields.rate"),
+      min: "0.00000000000001", step: "0.00000000000001",
+      placeholder: t("counterparties.debt_fields.rate_placeholder") %>
+<p class="text-xs text-secondary -mt-2"><%= t("counterparties.debt_fields.rate_hint") %></p>

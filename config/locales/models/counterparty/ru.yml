@@ -1,0 +1,32 @@
+---
+ru:
+  activerecord:
+    models:
+      counterparty: Человек
+    attributes:
+      counterparty:
+        aliases: Другие имена
+        name: Имя
+        notes: Заметки
+  counterparty:
+    debt_accounts:
+      payable: "%{name} · мой долг (%{currency})"
+      receivable: "%{name} · долг мне (%{currency})"
+    debt_recorder:
+      attributes:
+        amount: Сумма
+        rate: Курс
+      errors:
+        debt_account: Выберите свой счёт, а не долговой счёт человека.
+        foreign_account: Этот счёт не принадлежит вашей семье.
+        foreign_counterparty: Этот человек не из вашей семьи.
+        idempotency_mismatch: Этот ключ запроса уже использован для другой записи.
+        invalid_date: "%{date} — неверная дата."
+        name_required: Укажите имя человека.
+        not_a_number: "%{attribute}: не число."
+        not_positive: "%{attribute}: должно быть больше 0."
+        nothing_to_settle: В %{currency} никто никому не должен.
+        settle_amount_exceeds_outstanding: Сумма не может быть больше остатка долга (%{outstanding}).
+        settle_amount_not_positive: Сумма должна быть больше 0.
+        unknown_currency: "%{currency} — неизвестная валюта."
+        unknown_kind: "%{kind} — неизвестный тип записи."

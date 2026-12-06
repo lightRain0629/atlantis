@@ -1,5 +1,6 @@
 class Account < ApplicationRecord
   include AASM, Syncable, Monetizable, Chartable, Linkable, Enrichable, Anchorable, Reconcileable, TaxTreatable, Logoable
+  include CounterpartyDebt
 
   before_validation :assign_default_owner, if: -> { owner_id.blank? }
 
@@ -1030,7 +1031,7 @@ class Account < ApplicationRecord
     # [date, signed amount in account currency] for each scheduled entry that
     # contributes to the projection.
     def scheduled_entry_flows
-      @scheduled_entry_flows ||= if balance_type == :non_cash && accountable_type != "Loan"
+      @scheduled_entry_flows ||= if balance_type == :non_cash && !non_cash_balance_follows_transactions?
         []
       else
         entries.excluding_pending.excluding_split_parents

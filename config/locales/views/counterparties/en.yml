@@ -1,0 +1,105 @@
+---
+en:
+  breadcrumbs:
+    counterparties: People
+  layouts:
+    application:
+      nav:
+        people: People
+  counterparties:
+    balance:
+      owes_you: Owes you %{amount}
+      settled: Settled (%{currency})
+      you_owe: You owe %{amount}
+    kinds:
+      borrow: Borrowed
+      collect_debt: Paid back to you
+      lend: Lent
+      repay_debt: You paid back
+    create:
+      success: Person added
+    update:
+      success: Person updated
+    destroy:
+      has_accounts: This person still has debt accounts. Delete those accounts first.
+      success: Person deleted
+    index:
+      all_settled: All settled
+      balance: Balance
+      empty_description: Add the people you borrow from or lend to, then record each debt and repayment.
+      empty_title: No people yet
+      name: Name
+      new: New person
+      search: Search people
+      subtitle: Who owes whom, per currency
+      title: People
+    new:
+      title: New person
+    edit:
+      title: Edit person
+    form:
+      aliases: Other names
+      aliases_placeholder: Nicknames or spellings, separated by commas
+      name: Name
+      notes: Notes
+    show:
+      account: Account
+      also_known_as: 'Also: %{aliases}'
+      amount: Amount
+      balances: Balances
+      currency: Currency
+      date: Date
+      delete: Delete
+      edit: Edit
+      history: History
+      kind: What happened
+      net: Net
+      no_debts_description: Record money you borrowed from or lent to this person.
+      no_debts_title: Nothing owed
+      owes_you: Owes you
+      record: Record
+      settle: Settle
+      you_owe: You owe
+    debt_fields:
+      account: Your account
+      date: Date
+      no_accounts: You have no cash, card or crypto account you can move money through.
+      rate: Exchange rate
+      rate_hint: Only when your account's currency differs. Price of one unit of the debt's currency in your account's currency; leave blank to use the day's rate.
+      rate_placeholder: Day's rate
+    debts:
+      new:
+        amount: Amount
+        cancel: Cancel
+        kind: What happened
+        notes: Notes
+        submit: Record
+        title: Record with %{name}
+      create:
+        success: Recorded
+    settlements:
+      new:
+        amount: Amount
+        cancel: Cancel
+        offset_note: You owe each other. Settling the full amount nets %{amount} between the two debts first, so both end at zero; a smaller amount only moves money through your account.
+        submit: Settle
+        title: Settle %{currency} with %{name}
+      create:
+        success: Settled
+  activemodel:
+    attributes:
+      debt:
+        cash_account_id: Account
+        amount: Amount
+        currency: Currency
+        date: Date
+        kind: Kind
+        rate: Exchange rate
+    errors:
+      models:
+        debt:
+          attributes:
+            base:
+              not_authorized: You can't change this person's debt account
+            rate:
+              unavailable: is needed, no rate is known for that day

@@ -33,7 +33,9 @@ class Transfer < ApplicationRecord
     # contribution when the source isn't itself an investment/crypto account,
     # otherwise it's a plain funds movement.
     def kind_for_account(account, from_account: nil)
-      if account.loan?
+      # A person's debt account is a plain liability: repaying borrowed money
+      # is not spending, so it is not a budgeted loan payment.
+      if account.loan? && !account.counterparty_debt?
         "loan_payment"
       elsif account.credit_card?
         "cc_payment"

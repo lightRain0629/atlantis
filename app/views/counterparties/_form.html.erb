@@ -1,0 +1,12 @@
+<%# locals: (counterparty:) %>
+<%= styled_form_with model: counterparty, class: "space-y-4", data: { turbo_frame: :_top } do |f| %>
+  <% if counterparty.errors.any? %>
+    <%= render DS::Alert.new(message: counterparty.errors.full_messages.to_sentence, variant: :error) %>
+  <% end %>
+
+  <%= f.text_field :name, label: t(".name"), required: true, autofocus: true %>
+  <%= f.text_field :aliases_text, label: t(".aliases"), placeholder: t(".aliases_placeholder") %>
+  <%= f.text_area :notes, label: t(".notes"), rows: 3 %>
+
+  <%= f.submit %>
+<% end %>

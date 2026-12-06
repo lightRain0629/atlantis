@@ -1,0 +1,22 @@
+<%= render DS::Dialog.new(width: "sm") do |dialog| %>
+  <% dialog.with_header(title: t(".title", name: @counterparty.name)) %>
+  <% dialog.with_body do %>
+    <%= styled_form_with model: @form, url: counterparty_debts_path(@counterparty), method: :post, class: "space-y-4", data: { turbo_frame: :_top } do |f| %>
+      <%= f.hidden_field :idempotency_key %>
+
+      <%= render DS::Select.new(form: f, method: :kind, items: debt_kind_options, selected: @form.kind, label: t(".kind")) %>
+
+      <%= f.money_field :amount, label: t(".amount"), required: true, autofocus: true,
+            min: 0, input_class: "privacy-sensitive privacy-sensitive-interactive" %>
+
+      <%= render "counterparties/debt_fields", f: f, form: @form, cash_accounts: @cash_accounts %>
+
+      <%= f.text_area :notes, label: t(".notes"), rows: 2 %>
+
+      <div class="flex justify-end gap-2">
+        <%= render DS::Button.new(text: t(".cancel"), variant: :secondary, type: :button, data: { action: "DS--dialog#close" }) %>
+        <%= render DS::Button.new(text: t(".submit"), type: :submit, disabled: @cash_accounts.none?) %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

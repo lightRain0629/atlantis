@@ -1,0 +1,50 @@
+<%= content_for :page_title, t(".title") %>
+
+<div class="space-y-4 pb-6 lg:pb-12">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <% unless Current.user.guest? %>
+      <%= render DS::Link.new(text: t(".new"), variant: "primary", icon: "plus", href: new_counterparty_path, frame: :modal) %>
+    <% end %>
+  </header>
+
+  <%= form_tag counterparties_path, method: :get, data: { controller: "auto-submit-form" } do %>
+    <%= render DS::SearchInput.new(
+          variant: :standalone,
+          name: :q,
+          value: params[:q],
+          placeholder: t(".search"),
+          data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "input" }
+        ) %>
+  <% end %>
+
+  <% if @counterparties.any? %>
+    <%= render DS::Table.new(rows: @counterparties, label: t(".title")) do |table| %>
+      <% table.with_column(t(".name")) do |counterparty| %>
+        <%= link_to counterparty.name, counterparty_path(counterparty), class: "text-primary font-medium hover:underline" %>
+        <% if counterparty.aliases.any? %>
+          <p class="text-xs text-secondary"><%= counterparty.aliases_text %></p>
+        <% end %>
+      <% end %>
+      <% table.with_column(t(".balance"), align: :right) do |counterparty| %>
+        <% balances = @balances.fetch(counterparty.id, []).reject(&:settled?) %>
+        <% if balances.any? %>
+          <div class="flex flex-col items-end gap-0.5 privacy-sensitive">
+            <% balances.each do |balance| %>
+              <span class="text-sm tabular-nums <%= counterparty_balance_class(balance) %>"><%= counterparty_balance_label(balance) %></span>
+            <% end %>
+          </div>
+        <% else %>
+          <span class="text-sm text-secondary"><%= t(".all_settled") %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <div class="bg-container rounded-xl shadow-border-xs">
+      <%= render DS::EmptyState.new(icon: "users", title: t(".empty_title"), description: t(".empty_description")) %>
+    </div>
+  <% end %>
+</div>
