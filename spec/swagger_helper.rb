@@ -150,6 +150,106 @@ RSpec.configure do |config|
               total_pages: { type: :integer, minimum: 0 }
             }
           },
+          CaptureOperation: {
+            type: :object,
+            required: %w[index kind amount currency account_id date],
+            description: 'One parsed operation. Amounts are decimal strings greater than 0 (at most 4 decimals, 15 integer digits); kind gives the direction.',
+            properties: {
+              index: { type: :integer, minimum: 0 },
+              kind: { type: :string, enum: %w[expense income transfer exchange borrow lend repay_debt collect_debt] },
+              amount: { type: :string, example: '25.00' },
+              currency: { type: :string, example: 'TMT' },
+              account_id: { type: :string, format: :uuid },
+              to_account_id: { type: :string, format: :uuid, nullable: true },
+              to_amount: { type: :string, nullable: true },
+              rate: { type: :string, nullable: true, description: 'Units of the destination (or account) currency per unit of the operation currency' },
+              fee: {
+                type: :object,
+                nullable: true,
+                properties: { amount: { type: :string }, currency: { type: :string } }
+              },
+              counterparty: {
+                type: :object,
+                nullable: true,
+                properties: { id: { type: :string, format: :uuid, nullable: true }, name: { type: :string, nullable: true } }
+              },
+              category_id: { type: :string, format: :uuid, nullable: true },
+              merchant_id: { type: :string, format: :uuid, nullable: true },
+              tag_ids: { type: :array, items: { type: :string, format: :uuid } },
+              date: { type: :string, format: :date },
+              name: { type: :string, nullable: true },
+              notes: { type: :string, nullable: true },
+              confidence: { type: :number, nullable: true, minimum: 0, maximum: 1 },
+              recurring_match: {
+                type: :object,
+                nullable: true,
+                properties: {
+                  matched: { type: :boolean },
+                  similar_count: { type: :integer, minimum: 0 },
+                  pattern: { type: :string, nullable: true }
+                }
+              },
+              summary: { type: :string, nullable: true },
+              explanation: { type: :string, nullable: true }
+            }
+          },
+          CaptureQuestion: {
+            type: :object,
+            required: %w[id text options],
+            properties: {
+              id: { type: :string },
+              text: { type: :string },
+              options: { type: :array, items: { type: :string } },
+              operation_index: { type: :integer, nullable: true }
+            }
+          },
+          Capture: {
+            type: :object,
+            required: %w[id status source input operations questions auto_saved entry_ids created_at],
+            properties: {
+              id: { type: :string, format: :uuid },
+              status: { type: :string, enum: %w[parsing failed draft needs_input auto_saved confirmed discarded] },
+              source: { type: :string, enum: %w[app siri shortcut share api] },
+              input: {
+                type: :object,
+                properties: {
+                  text: { type: :string, nullable: true },
+                  files: {
+                    type: :array,
+                    items: {
+                      type: :object,
+                      properties: {
+                        id: { type: :string, format: :uuid },
+                        filename: { type: :string },
+                        content_type: { type: :string }
+                      }
+                    }
+                  }
+                }
+              },
+              operations: { type: :array, items: { '$ref' => '#/components/schemas/CaptureOperation' } },
+              questions: { type: :array, items: { '$ref' => '#/components/schemas/CaptureQuestion' } },
+              speech: { type: :string, nullable: true },
+              error: {
+                type: :object,
+                nullable: true,
+                description: 'Set when status is failed',
+                properties: { code: { type: :string, enum: %w[parse_failed] }, message: { type: :string } }
+              },
+              auto_saved: { type: :boolean },
+              entry_ids: { type: :array, items: { type: :string, format: :uuid } },
+              created_at: { type: :string, format: :'date-time' },
+              confirmed_at: { type: :string, format: :'date-time', nullable: true }
+            }
+          },
+          CaptureCollection: {
+            type: :object,
+            required: %w[captures pagination],
+            properties: {
+              captures: { type: :array, items: { '$ref' => '#/components/schemas/Capture' } },
+              pagination: { '$ref' => '#/components/schemas/Pagination' }
+            }
+          },
           AccountStatementAccount: {
             type: :object,
             required: %w[id name currency],

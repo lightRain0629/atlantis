@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_100002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_100003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -392,6 +392,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100002) do
     t.index ["family_id", "start_date", "end_date"], name: "index_budgets_shared_unique", unique: true, where: "(user_id IS NULL)"
     t.index ["family_id"], name: "index_budgets_on_family_id"
     t.index ["user_id"], name: "index_budgets_on_user_id"
+  end
+
+  create_table "captures", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.uuid "user_id", null: false
+    t.string "status", default: "draft", null: false
+    t.string "source", default: "api", null: false
+    t.string "mode", default: "auto", null: false
+    t.string "locale"
+    t.string "client_ref"
+    t.text "input_text"
+    t.jsonb "operations", default: [], null: false
+    t.jsonb "questions", default: [], null: false
+    t.jsonb "answers", default: [], null: false
+    t.text "speech"
+    t.text "parse_error"
+    t.uuid "entry_ids", default: [], null: false, array: true
+    t.datetime "auto_saved_at"
+    t.datetime "confirmed_at"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_captures_on_family_id"
+    t.index ["user_id", "client_ref"], name: "index_captures_on_user_id_and_client_ref", unique: true, where: "(client_ref IS NOT NULL)"
+    t.index ["user_id", "created_at"], name: "index_captures_on_user_id_and_created_at"
   end
 
   create_table "categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3226,6 +3251,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100002) do
   add_foreign_key "budget_shares", "users", column: "viewer_id"
   add_foreign_key "budgets", "families"
   add_foreign_key "budgets", "users", on_delete: :cascade
+  add_foreign_key "captures", "families"
+  add_foreign_key "captures", "users", on_delete: :cascade
   add_foreign_key "categories", "families"
   add_foreign_key "categorization_comparisons", "families"
   add_foreign_key "categorization_comparisons", "transactions", on_delete: :nullify

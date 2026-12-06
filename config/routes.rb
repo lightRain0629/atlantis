@@ -875,6 +875,13 @@ Rails.application.routes.draw do
       resources :trades, only: [ :index, :show, :create, :update, :destroy ]
       resources :holdings, only: [ :index, :show ]
       resources :transfers, only: [ :index, :show ]
+      resources :captures, only: [ :index, :show, :create, :update, :destroy ] do
+        member do
+          post :answer
+          post :confirm
+          post :undo
+        end
+      end
       resources :rejected_transfers, only: [ :index, :show ]
       resources :valuations, only: [ :index, :create, :update, :show ]
       resources :recurring_transactions, only: [ :index, :show, :create, :update, :destroy ]

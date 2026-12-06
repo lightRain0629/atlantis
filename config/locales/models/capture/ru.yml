@@ -1,0 +1,18 @@
+---
+ru:
+  captures:
+    kinds:
+      expense: Расход
+      income: Доход
+      transfer: Перевод
+      exchange: Обмен
+      borrow: Взял в долг
+      lend: Дал в долг
+      repay_debt: Возврат долга
+      collect_debt: Получен долг
+    fee_name: "Комиссия — %{name}"
+    speech:
+      draft: "%{summary}. Сохранить?"
+      saved: "Сохранено: %{summary}."
+      empty: Пока нечего сохранять.
+      failed: "Не удалось разобрать. Попробуйте ещё раз."

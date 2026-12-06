@@ -150,6 +150,235 @@ components:
         total_pages:
           type: integer
           minimum: 0
+    CaptureOperation:
+      type: object
+      required:
+      - index
+      - kind
+      - amount
+      - currency
+      - account_id
+      - date
+      description: One parsed operation. Amounts are decimal strings greater than
+        0 (at most 4 decimals, 15 integer digits); kind gives the direction.
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        kind:
+          type: string
+          enum:
+          - expense
+          - income
+          - transfer
+          - exchange
+          - borrow
+          - lend
+          - repay_debt
+          - collect_debt
+        amount:
+          type: string
+          example: '25.00'
+        currency:
+          type: string
+          example: TMT
+        account_id:
+          type: string
+          format: uuid
+        to_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        to_amount:
+          type: string
+          nullable: true
+        rate:
+          type: string
+          nullable: true
+          description: Units of the destination (or account) currency per unit of
+            the operation currency
+        fee:
+          type: object
+          nullable: true
+          properties:
+            amount:
+              type: string
+            currency:
+              type: string
+        counterparty:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+              nullable: true
+            name:
+              type: string
+              nullable: true
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        merchant_id:
+          type: string
+          format: uuid
+          nullable: true
+        tag_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        confidence:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 1
+        recurring_match:
+          type: object
+          nullable: true
+          properties:
+            matched:
+              type: boolean
+            similar_count:
+              type: integer
+              minimum: 0
+            pattern:
+              type: string
+              nullable: true
+        summary:
+          type: string
+          nullable: true
+        explanation:
+          type: string
+          nullable: true
+    CaptureQuestion:
+      type: object
+      required:
+      - id
+      - text
+      - options
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        operation_index:
+          type: integer
+          nullable: true
+    Capture:
+      type: object
+      required:
+      - id
+      - status
+      - source
+      - input
+      - operations
+      - questions
+      - auto_saved
+      - entry_ids
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - parsing
+          - failed
+          - draft
+          - needs_input
+          - auto_saved
+          - confirmed
+          - discarded
+        source:
+          type: string
+          enum:
+          - app
+          - siri
+          - shortcut
+          - share
+          - api
+        input:
+          type: object
+          properties:
+            text:
+              type: string
+              nullable: true
+            files:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  filename:
+                    type: string
+                  content_type:
+                    type: string
+        operations:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CaptureOperation"
+        questions:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CaptureQuestion"
+        speech:
+          type: string
+          nullable: true
+        error:
+          type: object
+          nullable: true
+          description: Set when status is failed
+          properties:
+            code:
+              type: string
+              enum:
+              - parse_failed
+            message:
+              type: string
+        auto_saved:
+          type: boolean
+        entry_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        created_at:
+          type: string
+          format: date-time
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+    CaptureCollection:
+      type: object
+      required:
+      - captures
+      - pagination
+      properties:
+        captures:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Capture"
+        pagination:
+          "$ref": "#/components/schemas/Pagination"
     AccountStatementAccount:
       type: object
       required:
@@ -6398,6 +6627,359 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: budget not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/captures":
+    get:
+      summary: List captures
+      tags:
+      - Captures
+      description: The authenticated user's captures, newest first.
+      security:
+      - apiKeyAuth: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - parsing
+          - failed
+          - draft
+          - needs_input
+          - auto_saved
+          - confirmed
+          - discarded
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: captures listed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CaptureCollection"
+        '422':
+          description: unknown status
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    post:
+      summary: Create a capture
+      tags:
+      - Captures
+      description: 'Parses text into operations. Returns a draft, a capture that needs
+        input, one that was auto-saved, or one whose parse failed (status failed,
+        with error). A repeated client_ref is a retry: it returns the same capture
+        with 200 (parsing a failed one again), or 409 capture_in_progress with Retry-After
+        while the first request is still parsing.'
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '201':
+          description: capture created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '200':
+          description: existing capture returned for a repeated client_ref
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '409':
+          description: the first request with this client_ref is still parsing
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds to wait before retrying
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '415':
+          description: file uploads are not supported yet
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: validation error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - text
+              properties:
+                text:
+                  type: string
+                  example: coffee 25 manat
+                source:
+                  type: string
+                  enum:
+                  - app
+                  - siri
+                  - shortcut
+                  - share
+                  - api
+                  default: api
+                mode:
+                  type: string
+                  enum:
+                  - auto
+                  - draft
+                  default: auto
+                locale:
+                  type: string
+                  example: ru
+                client_ref:
+                  type: string
+                  description: Idempotency key for this request
+        required: true
+  "/api/v1/captures/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Show a capture
+      tags:
+      - Captures
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: capture retrieved
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '404':
+          description: capture not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Replace the operations of a draft
+      tags:
+      - Captures
+      description: Validates the operations as confirm would, without saving records.
+        Only draft and needs_input captures can be changed.
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: operations replaced
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '404':
+          description: an account, category, merchant or tag the user cannot use
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '409':
+          description: capture is no longer editable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: invalid operations
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - operations
+              properties:
+                operations:
+                  type: array
+                  items:
+                    "$ref": "#/components/schemas/CaptureOperation"
+        required: true
+    delete:
+      summary: Discard a draft
+      tags:
+      - Captures
+      security:
+      - apiKeyAuth: []
+      responses:
+        '204':
+          description: capture discarded
+  "/api/v1/captures/{id}/answer":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Answer questions and parse again
+      tags:
+      - Captures
+      description: Adds the answers to the parser context and parses again. On a failed
+        capture, an empty answers list parses the input again (the retry for a capture
+        created without client_ref).
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: capture parsed again
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '502':
+          description: the parser failed; the capture is unchanged
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: unknown question
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - answers
+              properties:
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - question_id
+                    - text
+                    properties:
+                      question_id:
+                        type: string
+                      text:
+                        type: string
+        required: true
+  "/api/v1/captures/{id}/confirm":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Confirm a capture
+      tags:
+      - Captures
+      description: Creates every operation's records in one database transaction.
+        Confirming again returns the same capture and entry_ids. Optional operations
+        replace the current ones first, as PATCH does.
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: capture confirmed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '409':
+          description: capture has unanswered questions
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: invalid operations, an operation a record refuses, or a kind
+            that cannot be saved yet
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operations:
+                  type: array
+                  items:
+                    "$ref": "#/components/schemas/CaptureOperation"
+  "/api/v1/captures/{id}/undo":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Undo a saved capture
+      tags:
+      - Captures
+      description: Deletes the entries a confirm or auto-save created (transfers included)
+        within 7 days of the capture.
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: capture undone
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Capture"
+        '409':
+          description: undo window expired
           content:
             application/json:
               schema:

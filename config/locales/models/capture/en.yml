@@ -1,0 +1,18 @@
+---
+en:
+  captures:
+    kinds:
+      expense: Expense
+      income: Income
+      transfer: Transfer
+      exchange: Exchange
+      borrow: Borrowed
+      lend: Lent
+      repay_debt: Debt repayment
+      collect_debt: Debt collected
+    fee_name: "Fee — %{name}"
+    speech:
+      draft: "%{summary}. Save?"
+      saved: "Saved: %{summary}."
+      empty: Nothing to save yet.
+      failed: "Sorry, I couldn't understand that. Please try again."

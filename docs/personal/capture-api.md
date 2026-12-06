@@ -11,7 +11,7 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 - Errors use the existing shape `{ "error": "<code>", "message": "...", "errors": ["..."] }`.
 - Amounts are **positive decimal strings** (`"120.00"`). The operation `kind` says which direction money moves. Currencies are ISO codes from `config/currencies.yml` (`TMT`, `USD`, `USDT`, `EUR`…).
 - Dates are `YYYY-MM-DD` in the family's timezone (`families.timezone`). If the user doesn't say a date, it's today in that timezone.
-- Everything is scoped to `Current.family`. Account, category, merchant, tag and counterparty IDs from another family are rejected (`404 not_found`, never revealing that the ID exists).
+- Everything is scoped to `Current.family`. Account, category, merchant, tag and counterparty IDs from another family are rejected (`404 not_found`, never revealing that the ID exists). An account in the family that the user can't see is a 404 too. One they can see but not write (a read-only share) is `403 forbidden`, as in the rest of `/api/v1`.
 
 ## Resources
 
@@ -25,13 +25,15 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
   "operations": [Operation],
   "questions": [Question],
   "speech": "Expense 25 TMT · Coffee · Cash (TMT). Save?",
+  "error": null,
   "auto_saved": false,
   "entry_ids": [],
   "created_at": "2026-12-03T10:15:00Z",
   "confirmed_at": null
 }
 ```
-- `status`: `draft` (waiting for confirm) · `needs_input` (has `questions`; it can't be confirmed until they're answered) · `auto_saved` (records created without confirmation) · `confirmed` · `discarded`.
+- `status`: `parsing` (create is still running the parser) · `failed` (the parser failed; see `error`) · `draft` (waiting for confirm) · `needs_input` (has `questions`; it can't be confirmed until they're answered) · `auto_saved` (records created without confirmation) · `confirmed` · `discarded`.
+- `error`: `null`, or `{ "code": "parse_failed", "message": "..." }` when `status` is `failed`. The message is safe to show; the underlying cause goes to the debug log, not the client.
 - `source`: `app` | `siri` | `shortcut` | `share` | `api`. Used for analytics and auto-save policy.
 - `speech`: one short sentence in the user's locale, for Siri or a TTS to read aloud. It covers all operations.
 - `entry_ids`: the entries created by confirm or auto-save. Undo removes these.
@@ -73,10 +75,22 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 | `repay_debt` | I pay back what I owe | `account_id`, `counterparty` | `Counterparty::DebtRecorder`: transfer to the person's Loan account |
 | `collect_debt` | A person pays me back | `account_id`, `counterparty` | `Counterparty::DebtRecorder`: transfer from the person's OtherAsset account |
 
-- `rate` is optional on every kind. When the operation currency differs from the account currency, it becomes the transaction's stored rate (`Transaction#exchange_rate`). On `exchange` it's the transfer's custom rate. If it's missing, the rate table is used (manual rates first, see A1).
-- `fee`: `{ "amount": "1.00", "currency": "USD" }`. It's charged to the source account (for transfer and exchange, `Transfer::Creator`'s source fee).
-- `counterparty`: `{ "id": "uuid" | null, "name": "Batyr" }`. With `id: null`, confirm matches the name or an alias, or creates the counterparty. Debt kinds are saved by `Counterparty::DebtRecorder`, with the operation's `amount`/`currency`/`rate` and `idempotency_key = "capture:<capture_id>:<index>"`; see `docs/personal/people.md`. A debt in another currency than `account_id`'s uses `rate` as the price of one unit of the debt currency in the account's currency. If the key was already used for a different request, the recorder raises `Counterparty::DebtRecorder::IdempotencyMismatch`, which confirm returns as 422.
-- `confidence` (0–1) and `recurring_match` are written by the parser. Clients show them; the server uses them for auto-save.
+- `amount`, `to_amount` and `fee.amount` must be greater than 0, with at most 4 decimal places and 15 digits before the point (entries store `numeric(19,4)`). `rate` allows 12 decimal places. `date` must lie between 10 years before and 1 year after today in the family's timezone. Anything else is `422 validation_failed`.
+- Values of the wrong type are `422`, never dropped: an operation that isn't an object, a scalar `fee` / `counterparty`, a `tag_ids` that isn't an array, an object or array where a single value belongs.
+- `rate` is optional on every kind: units of the account's (for `exchange`, the destination's) currency per one unit of the operation currency. When the operation currency differs from the account currency, it becomes the transaction's stored rate (`Transaction#exchange_rate`). On `exchange` it's the transfer's custom rate; when `to_amount` is given too, `to_amount / amount` wins. If it's missing, the rate table is used (manual rates first, see A1).
+- On `transfer` and `exchange`, `currency` must be the source account's currency, because the amount leaves that account.
+- `fee`: `{ "amount": "1.00", "currency": "USD" }`. It's charged to the source account. On `expense` and `income` it's a separate entry in the Fees category; a fee in the operation's currency gets the operation's `rate`, as the main entry does. On `transfer` and `exchange` it's `Transfer::Creator`'s source fee, converted to the source account's currency (with the operation's rate when the fee is in the destination currency, otherwise the rate table).
+- `counterparty`: `{ "id": "uuid" | null, "name": "Batyr" }`. With an `id`, it must be one of the family's counterparties (otherwise `404 not_found`, from PATCH too). With `id: null`, confirm matches the name or an alias, or creates the counterparty. Debt kinds are saved by `Counterparty::DebtRecorder`, with the operation's `amount`/`currency`/`rate` and `idempotency_key = "capture:<capture_id>:<index>"`; see `docs/personal/people.md` and "Debt kinds" below. A debt in another currency than `account_id`'s uses `rate` as the price of one unit of the debt currency in the account's currency. If the key was already used for a different request, the recorder raises `Counterparty::DebtRecorder::IdempotencyMismatch`, which confirm returns as 422.
+- Fields a kind can't use are refused (`422`, "… is not supported on … operations") rather than silently ignored:
+
+  | kind | refused | applied |
+  |---|---|---|
+  | `transfer` | `category_id`, `merchant_id`, `to_amount` | `name` (both legs), `notes` (the transfer), `tag_ids`, `fee` |
+  | `exchange` | `category_id`, `merchant_id` | as `transfer`, plus `to_amount` / `rate` |
+  | debt kinds | `to_account_id`, `to_amount`, `category_id`, `merchant_id`, `tag_ids`, `fee` | `name` (both legs), `notes`, `rate` |
+
+  `name` replaces the generated "Transfer to …" names when given; without it they stay.
+- `confidence` (0–1) is written by the parser. `recurring_match` and `summary` are computed by the server each time the operations change (parse, answer, PATCH), so a value the parser or a client sends is replaced. Clients show them; the server uses them for auto-save.
 
 ### Question
 ```json
@@ -95,44 +109,74 @@ JSON, or multipart when there are files.
 | `source` | string | Default `api` |
 | `mode` | `auto` \| `draft` | `auto` (the default) allows auto-save; `draft` never auto-saves |
 | `locale` | string | Language for `speech` / `questions`. Defaults to the user's locale |
-| `client_ref` | string | Idempotency for the request itself. The same `client_ref` from the same user returns the existing capture (200) |
+| `client_ref` | string | Idempotency for the request itself. The same `client_ref` from the same user is a retry of that request (see below) |
 
-Response `201` with a Capture whose status is `draft`, `needs_input` or `auto_saved`.
+Response `201` with a Capture whose status is `draft`, `needs_input`, `auto_saved` or `failed`.
+
+A retry with the same `client_ref` (Siri timing out and asking again, say) always gets the same capture id:
+- while the first request is still parsing → `409 capture_in_progress` with `Retry-After: 2` (seconds). A capture still `parsing` after 2 minutes counts as abandoned and is parsed again.
+- if the first parse `failed` → the capture is parsed again and returned (200), so a transient parser error heals on retry.
+- otherwise → the existing capture (200).
+
+A `failed` capture created without a `client_ref` is parsed again with `POST /captures/:id/answer` and `{ "answers": [] }` (or discarded with DELETE). An unexpected server error while parsing also leaves the capture `failed`, not `parsing`, and the request gets a 500.
 
 ### `GET /api/v1/captures` · `GET /api/v1/captures/:id`
 The list is the user's captures, newest first, paginated like the other index endpoints. Filter with `status=`. The app's "recent / undo" list uses it.
 
 ### `PATCH /api/v1/captures/:id`
-`{ "operations": [Operation] }` replaces the whole operations list after the user edits it. Allowed only in `draft` / `needs_input` (otherwise `409 capture_not_editable`). The same validation as confirm applies, without saving anything.
+`{ "operations": [Operation] }` replaces the whole operations list after the user edits it. Allowed only in `draft` / `needs_input` (otherwise `409 capture_not_editable`). The same validation as confirm applies, without saving anything. The questions stay: a `needs_input` capture still needs `answer`.
 
 ### `POST /api/v1/captures/:id/answer`
-`{ "answers": [{ "question_id": "q1", "text": "Lent to him" }] }` re-parses with the answers added to the context and returns the updated Capture (it may now auto-save). Siri uses this for its follow-up question.
+`{ "answers": [{ "question_id": "q1", "text": "Lent to him" }] }` re-parses with the answers added to the context and returns the updated Capture (it may now auto-save). Siri uses this for its follow-up question. Each `question_id` must be one of the capture's current questions (otherwise `422`); answers accumulate across calls. If the parser fails → `502 parse_failed`, and the capture is left exactly as it was (answers not saved). A `parsing` capture → `409 capture_in_progress` (also for PATCH, confirm and DELETE).
+
+On a `failed` capture, `{ "answers": [] }` parses the input again, as a create retry with the same `client_ref` would, and returns the capture with 200 (`draft`, `needs_input`, `auto_saved`, or `failed` again with `error`). Any other answers on a `failed` capture → `409 capture_not_editable`; an empty list on any other capture → `422`.
 
 ### `POST /api/v1/captures/:id/confirm`
-Optional `{ "operations": [...] }` (works like PATCH, then confirms). It creates every record **in one database transaction**, and if one operation fails, nothing is saved. Each created entry gets `idempotency_key = "capture:<capture_id>:<index>"`, so confirming again returns the same Capture with the same `entry_ids` (200, no duplicates). Response `200` with Capture `status: confirmed`.
+Optional `{ "operations": [...] }` (works like PATCH, then confirms). It creates every record **in one database transaction**, and if one operation fails, nothing is saved. Each created entry gets `idempotency_key = "capture:<capture_id>:<index>"` (a transfer's other legs add `Transfer::Creator`'s `-inflow` / `-source_fee` suffixes; an expense or income fee adds `-fee`), so confirming again returns the same Capture with the same `entry_ids` (200, no duplicates; operations sent with a repeat confirm are ignored). Response `200` with Capture `status: confirmed`. A `needs_input` capture → `409 capture_needs_input`; a discarded one → `409 capture_not_editable`.
 
 ### `POST /api/v1/captures/:id/undo`
-For `auto_saved` / `confirmed` captures younger than 7 days: deletes the created entries (transfers included) and sets `status: discarded`. Older captures → `409 undo_window_expired`.
+For `auto_saved` / `confirmed` captures younger than 7 days (counted from `created_at`): deletes the created entries (transfers included), clears `entry_ids` and sets `status: discarded`. Older captures → `409 undo_window_expired`. Undoing an undone capture returns it again (200); undoing a draft → `409 capture_not_undoable`.
 
 ### `DELETE /api/v1/captures/:id`
-Discards a `draft` / `needs_input` capture (`204`).
+Discards a `draft`, `needs_input` or `failed` capture (`204`). Saved captures → `409 capture_not_editable` (use undo).
 
 ## Auto-save policy (server side)
 A capture is saved without confirmation only when **all** of these hold:
-1. `mode=auto` and the user setting `capture_auto_save` is on (default: on for the family admin, off for other members).
+1. `mode=auto` and the user setting `capture_auto_save` (`users.preferences["capture_auto_save"]`) is on (default when unset: on for family admins, off for other members).
 2. There are no `questions`, and every operation is `expense` or `income`. Transfers, exchanges and debts always need a confirm in v1.
 3. Every operation has `confidence ≥ 0.85` **and** `recurring_match.matched`. A match means at least 3 entries in the last 90 days with the same category and account, and the amount within ±50% of their median.
-4. The amount is at most 500 TMT or 50 USD equivalent per operation (configurable). Big amounts always ask.
+4. The amount plus its fee is at most 500 TMT or 50 USD equivalent per operation (configurable). Big amounts always ask.
 
-Thresholds live in one place (`Capture::AutoSavePolicy`) with constants that can be overridden per family later. Auto-saved captures appear in the recent list with an Undo button.
+Thresholds live in one place (`Capture::AutoSavePolicy`) with constants that can be overridden per family later. For rule 3, "entries" means transactions on the same account with the same category, currency and direction, dated within 90 days before the operation's date. For rule 4, a fee in another currency is converted to the operation's currency with the rate table; then TMT and USD totals are compared with their own limit, other currencies are converted to USD, and a missing rate means "ask". Auto-saved captures appear in the recent list with an Undo button; they get `auto_saved: true` and `confirmed_at` set to the save time.
 
 ## Parser contract (A4b)
 `Capture::Parser#call(capture) → { operations:, questions:, speech: }`
+- `Capture.parser` returns the parser in use; A4b swaps in its class there. Until then `Capture::Parser` is a stub that returns an empty draft, which a client can fill in with PATCH. The parser reads `capture.input_text` and `capture.answers` (`[{ "question_id", "text" }]`). It runs outside any database lock. If it raises (or returns more than 20 operations), create keeps the capture as `failed` and writes a `DebugLogEntry` (category `capture`, source `capture_parser`) with the cause. A call must finish well within 2 minutes, the point after which a retry treats a `parsing` capture as abandoned.
+- The parser should leave out fields a kind refuses (see the table above), or confirm returns `422`.
+- `speech` from the parser is used as returned right after a parse. After PATCH, confirm, auto-save or undo the server writes it from the operations' summaries (`config/locales/models/capture/`).
 - One structured-output LLM call (JSON schema = the Operation schema). It doesn't use the assistant's tool loop. The provider comes from Sure's LLM config (`gemini-3.8-flash` through the OpenAI-compatible endpoint for now; later a local or open-weight model through the same interface).
 - Context sent: today's date and timezone; accounts (id, name, type, currency, and whether it's the default for everyday spending in its currency); categories; merchants; counterparties (A3); the latest manual rates; a currency glossary (manat/манат→TMT, dollar/бакс/$→USD, usdt/tether→USDT).
 - Defaults: everyday spending comes from the family's everyday cash account in the operation's currency (e.g. `Cash (TMT)`, `Cash (USD)`). Savings accounts are used only when they're named.
 - When something is ambiguous (a person or an account? a debt, a repayment, or a payment?), return a question rather than guessing.
-- Tests use a fake parser. The real one is checked with `bin/rails capture:eval` against `test/fixtures/capture_eval.yml`.
+- Tests use a fake parser (`test/support/capture_test_helper.rb`). The real one is checked with `bin/rails capture:eval` against `test/fixtures/capture_eval.yml`.
+
+## Debt kinds (A3 hook)
+Confirm dispatches debt kinds in one place, `Capture::Recorder#record_debt`, to A3's recorder (`docs/personal/people.md`):
+
+```ruby
+Counterparty::DebtRecorder.new(family:).call(
+  kind:, account:, counterparty:, amount:, currency:, date:,
+  notes: nil, rate: nil, idempotency_key: nil
+) # => [outflow Entry, inflow Entry]
+```
+
+- `kind` is the operation's kind; `account` is the resolved `Account` for `account_id`; `counterparty` is `{ id: }` when the operation has an id, otherwise `{ name: }`; `amount`, `currency`, `date`, `notes` and `rate` come from the operation (`rate` is the price of one unit of `currency` in the account's currency); `idempotency_key` is `"capture:<capture_id>:<index>"`.
+- It runs inside confirm's database transaction, so an error saves nothing. `Counterparty::DebtRecorder::Error` (its subclasses included) → `422 validation_failed`; `ActiveRecord::RecordNotFound` (a counterparty id from another family) → `404 not_found`; `Money::ConversionError` and `ActiveRecord::RecordInvalid` → `422`.
+- The recorder and its error class are looked up at runtime (`safe_constantize`); in a build without them, debt kinds return `422 unsupported_kind`.
+- Undo deletes both legs. The person's debt account stays.
+
+## Limits (A4a)
+At most 20 operations per capture; `text` up to 10,000 characters; `client_ref` up to 255.
 
 ## Client flows
 - **App:** POST (mode auto) → show the cards → edit (PATCH) → Confirm. If auto-saved, show a toast with Undo.

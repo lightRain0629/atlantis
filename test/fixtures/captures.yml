@@ -1,0 +1,26 @@
+draft:
+  family: dylan_family
+  user: family_admin
+  status: draft
+  source: app
+  mode: auto
+  input_text: coffee 25
+  operations:
+    - index: 0
+      kind: expense
+      amount: "25.00"
+      currency: USD
+      account_id: <%= ActiveRecord::FixtureSet.identify(:depository, :uuid) %>
+      name: Coffee
+      date: <%= Date.current.iso8601 %>
+      tag_ids: []
+  created_at: <%= 1.hour.ago %>
+
+other_family_draft:
+  family: empty
+  user: empty
+  status: draft
+  source: api
+  mode: auto
+  input_text: lunch 10
+  created_at: <%= 2.hours.ago %>
