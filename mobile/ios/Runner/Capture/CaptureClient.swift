@@ -1,0 +1,142 @@
+import Foundation
+import Security
+
+/// Talks to the Sure capture API (docs/personal/capture-api.md) using the
+/// session the Flutter app saved: the server URL in UserDefaults
+/// (shared_preferences) and the credentials in the Keychain
+/// (flutter_secure_storage's default service).
+@available(iOS 16.0, *)
+struct CaptureClient {
+  enum Failure: Error, CustomLocalizedStringResourceConvertible {
+    case notSignedIn
+    case sessionExpired
+    case unreachable
+    case server(String)
+
+    var localizedStringResource: LocalizedStringResource {
+      switch self {
+      case .notSignedIn: return "Open Atlantis and sign in first."
+      case .sessionExpired: return "Your Atlantis session has expired. Open the app to sign in again."
+      case .unreachable: return "I can't reach your Atlantis server right now."
+      case .server(let message): return "Atlantis couldn't do that: \(message)"
+      }
+    }
+  }
+
+  struct Capture: Decodable {
+    struct Operation: Decodable {
+      let summary: String?
+    }
+
+    struct Question: Decodable {
+      let id: String
+      let text: String
+    }
+
+    let id: String
+    let status: String
+    let speech: String?
+    let operations: [Operation]
+    let questions: [Question]
+  }
+
+  private static let keychainService = "flutter_secure_storage_service"
+  private static let backendURLKey = "flutter.backend_url"
+  private static let maxInProgressRetries = 10
+
+  private let baseURL: URL
+  private let auth: (header: String, value: String)
+
+  init() throws {
+    guard let raw = UserDefaults.standard.string(forKey: Self.backendURLKey),
+          let url = URL(string: raw) else {
+      throw Failure.notSignedIn
+    }
+    baseURL = url
+
+    if Self.keychainString("auth_mode") == "api_key", let key = Self.keychainString("api_key") {
+      auth = ("X-Api-Key", key)
+    } else if let json = Self.keychainString("auth_tokens")?.data(using: .utf8),
+              let tokens = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let accessToken = tokens["access_token"] as? String {
+      auth = ("Authorization", "Bearer \(accessToken)")
+    } else {
+      throw Failure.notSignedIn
+    }
+  }
+
+  func create(text: String, source: String) async throws -> Capture {
+    let body: [String: Any] = [
+      "text": text,
+      "source": source,
+      "mode": "auto",
+      "client_ref": UUID().uuidString,
+      "locale": Locale.current.language.languageCode?.identifier ?? "en",
+    ]
+    return try await send("POST", "api/v1/captures", body: body)
+  }
+
+  func answer(_ captureID: String, questionID: String, text: String) async throws -> Capture {
+    let body: [String: Any] = ["answers": [["question_id": questionID, "text": text]]]
+    return try await send("POST", "api/v1/captures/\(captureID)/answer", body: body)
+  }
+
+  func confirm(_ captureID: String) async throws -> Capture {
+    try await send("POST", "api/v1/captures/\(captureID)/confirm", body: [:])
+  }
+
+  /// Sends one request. A 409 `capture_in_progress` (the same client_ref is
+  /// still being parsed) is retried after the server's Retry-After.
+  private func send(_ method: String, _ path: String, body: [String: Any]?) async throws -> Capture {
+    var request = URLRequest(url: baseURL.appending(path: path))
+    request.httpMethod = method
+    request.timeoutInterval = 45
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.setValue(auth.value, forHTTPHeaderField: auth.header)
+    if let body {
+      request.httpBody = try JSONSerialization.data(withJSONObject: body)
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    }
+
+    for _ in 0..<Self.maxInProgressRetries {
+      let data: Data
+      let response: URLResponse
+      do {
+        (data, response) = try await URLSession.shared.data(for: request)
+      } catch {
+        throw Failure.unreachable
+      }
+
+      let http = response as? HTTPURLResponse
+      let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+      switch http?.statusCode ?? 0 {
+      case 200..<300:
+        return try JSONDecoder().decode(Capture.self, from: data)
+      case 401:
+        throw Failure.sessionExpired
+      case 409 where payload?["error"] as? String == "capture_in_progress":
+        let wait = Double(http?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 2
+        try await Task.sleep(for: .seconds(wait))
+      default:
+        throw Failure.server(payload?["message"] as? String ?? "HTTP \(http?.statusCode ?? 0)")
+      }
+    }
+    throw Failure.server("it is still working on the previous request")
+  }
+
+  private static func keychainString(_ account: String) -> String? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: keychainService,
+      kSecAttrAccount as String: account,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne,
+    ]
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+          let data = item as? Data else {
+      return nil
+    }
+    return String(data: data, encoding: .utf8)
+  }
+}
