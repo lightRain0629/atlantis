@@ -54,6 +54,8 @@ struct LogMoneyIntent: AppIntent {
     "Records spending, income, transfers and debts in Atlantis from a sentence, like “coffee 25 manat” or “borrowed 120 TMT from Batyr”."
   )
   static let openAppWhenRun = false
+  // The saved session is in the Keychain, readable only while the phone is unlocked.
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
   @Parameter(title: "What happened?", requestValueDialog: "What did you spend or receive?")
   var text: String
@@ -87,6 +89,8 @@ struct LogMoneyToolIntent: AppIntent {
     "Use when the person tells you about money they spent, received, moved between their accounts, borrowed, lent or paid back, in any currency (TMT/manat, USD, USDT, EUR). Pass their words unchanged. Atlantis works out the records and asks to confirm when unsure."
   )
   static let openAppWhenRun = false
+  // The saved session is in the Keychain, readable only while the phone is unlocked.
+  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
   @Parameter(title: "What happened", description: "The person's own words, unchanged.")
   var text: String
