@@ -13,6 +13,20 @@ enum CaptureConversation {
     ask: (String) async throws -> String,
     confirm: (String) async throws -> Void
   ) async throws -> String {
+    do {
+      return try await converse(text: text, source: source, ask: ask, confirm: confirm)
+    } catch let failure as CaptureClient.Failure {
+      // Said as the answer: a thrown error reaches Siri wrapped in a system error name.
+      return String(localized: failure.localizedStringResource)
+    }
+  }
+
+  private static func converse(
+    text: String,
+    source: String,
+    ask: (String) async throws -> String,
+    confirm: (String) async throws -> Void
+  ) async throws -> String {
     let client = try CaptureClient()
     var capture = try await client.create(text: text, source: source)
 

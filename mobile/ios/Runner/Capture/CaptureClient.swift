@@ -10,13 +10,14 @@ struct CaptureClient {
   enum Failure: Error, CustomLocalizedStringResourceConvertible {
     case notSignedIn
     case sessionExpired
-    case unreachable
+    case unreachable(code: Int?)
     case server(String)
 
     var localizedStringResource: LocalizedStringResource {
       switch self {
       case .notSignedIn: return "Open Atlantis and sign in first."
       case .sessionExpired: return "Your Atlantis session has expired. Open the app to sign in again."
+      case .unreachable(let code?): return "I can't reach your Atlantis server right now (error \(code))."
       case .unreachable: return "I can't reach your Atlantis server right now."
       case .server(let message): return "Atlantis couldn't do that: \(message)"
       }
@@ -43,6 +44,16 @@ struct CaptureClient {
   private static let keychainService = "flutter_secure_storage_service"
   private static let backendURLKey = "flutter.backend_url"
   private static let maxInProgressRetries = 10
+  /// Failures a second attempt on a new connection can fix: while Siri waits
+  /// for the person, the app is suspended and its kept-alive connection dies.
+  private static let reconnectErrors: Set<URLError.Code> = [.networkConnectionLost, .cannotConnectToHost]
+
+  /// No shared connection cache, so a request after a pause opens a new connection.
+  private static let session: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.waitsForConnectivity = false
+    return URLSession(configuration: configuration)
+  }()
 
   private let baseURL: URL
   private let auth: (header: String, value: String)
@@ -98,13 +109,21 @@ struct CaptureClient {
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     }
 
+    var reconnected = false
     for _ in 0..<Self.maxInProgressRetries {
       let data: Data
       let response: URLResponse
       do {
-        (data, response) = try await URLSession.shared.data(for: request)
+        (data, response) = try await Self.session.data(for: request)
+      } catch let error as URLError where Self.reconnectErrors.contains(error.code) && !reconnected {
+        // Safe to repeat: create is idempotent on client_ref, confirm on its entries.
+        reconnected = true
+        try await Task.sleep(for: .milliseconds(300))
+        continue
+      } catch let error as URLError {
+        throw Failure.unreachable(code: error.code.rawValue)
       } catch {
-        throw Failure.unreachable
+        throw Failure.unreachable(code: nil)
       }
 
       let http = response as? HTTPURLResponse

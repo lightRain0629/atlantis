@@ -70,6 +70,8 @@ class Provider::Openai::CaptureParser
         - amount is a positive number; the kind gives the direction.
         - currency is an ISO code. manat / манат / TMT = TMT; dollar / доллар / бакс / $ = USD;
           usdt / tether = USDT; euro / евро / € = EUR. Default to the account's currency.
+          Speech recognition often writes manat as "minutes", "minute" or "money" after an amount
+          ("coffee 25 minutes"); read those as TMT.
         - account_id and to_account_id must be ids from ACCOUNTS. For everyday spending and income
           with no account named, use the account marked everyday for that currency. Never pick a
           savings account unless the person names it.
