@@ -363,8 +363,15 @@ components:
               type: string
               enum:
               - parse_failed
+              - family_ai_key_failed
+              - quota_exceeded
             message:
               type: string
+            resets_at:
+              type: string
+              format: date-time
+              description: 'quota_exceeded only: when the family''s daily AI allowance
+                starts over (next midnight in its timezone)'
         auto_saved:
           type: boolean
         entry_ids:
@@ -6860,12 +6867,40 @@ paths:
       responses:
         '200':
           description: captures listed
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/CaptureCollection"
         '422':
           description: unknown status
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -6886,19 +6921,48 @@ paths:
         with 200 (parsing a failed one again), or 409 capture_in_progress with Retry-After
         while the first request is still parsing. Operations the phone already parsed
         are sent with parser; the server then skips its own parse and validates them,
-        falling back to the server parse when none survive.'
+        falling back to the server parse when none survive. Over the daily AI quota
+        a server parse fails with error.code quota_exceeded and error.resets_at.'
       security:
       - apiKeyAuth: []
       parameters: []
       responses:
         '201':
           description: capture created from operations parsed on the phone
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Capture"
         '200':
           description: existing capture returned for a repeated client_ref
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -6906,6 +6970,19 @@ paths:
         '409':
           description: the first request with this client_ref is still parsing
           headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
             Retry-After:
               schema:
                 type: integer
@@ -6916,12 +6993,40 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
         '415':
           description: file uploads are not supported yet
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: validation error
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -6993,6 +7098,19 @@ paths:
         '200':
           description: parse context retrieved
           headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
             ETag:
               schema:
                 type: string
@@ -7002,6 +7120,20 @@ paths:
                 "$ref": "#/components/schemas/CaptureParseContext"
         '304':
           description: nothing changed since the ETag sent
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
         '401':
           description: unauthorized
           content:
@@ -7025,12 +7157,40 @@ paths:
       responses:
         '200':
           description: capture retrieved
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Capture"
         '404':
           description: capture not found
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -7047,24 +7207,80 @@ paths:
       responses:
         '200':
           description: operations replaced
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Capture"
         '404':
           description: an account, category, merchant or tag the user cannot use
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
         '409':
           description: capture is no longer editable
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: invalid operations
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -7091,6 +7307,20 @@ paths:
       responses:
         '204':
           description: capture discarded
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
   "/api/v1/captures/{id}/answer":
     parameters:
     - name: id
@@ -7103,27 +7333,71 @@ paths:
       summary: Answer questions and parse again
       tags:
       - Captures
-      description: Adds the answers to the parser context and parses again. On a failed
-        capture, an empty answers list parses the input again (the retry for a capture
-        created without client_ref).
+      description: 'Adds the answers to the parser context and parses again. On a
+        failed capture, an empty answers list parses the input again (the retry for
+        a capture created without client_ref). Over the daily AI quota the capture
+        fails with error.code quota_exceeded instead of parsing: its answers are kept,
+        its questions and operations cleared.'
       security:
       - apiKeyAuth: []
       parameters: []
       responses:
         '200':
           description: capture parsed again
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Capture"
         '502':
           description: the parser failed; the capture is unchanged
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: unknown question
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -7170,12 +7444,40 @@ paths:
       responses:
         '200':
           description: capture confirmed
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Capture"
         '409':
           description: capture has unanswered questions
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -7183,6 +7485,20 @@ paths:
         '422':
           description: invalid operations, an operation a record refuses, or a kind
             that cannot be saved yet
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
@@ -7216,12 +7532,40 @@ paths:
       responses:
         '200':
           description: capture undone
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Capture"
         '409':
           description: undo window expired
+          headers:
+            X-Ai-Quota-Remaining:
+              schema:
+                type: integer
+              required: false
+              description: Tokens left in the family's daily AI allowance; absent
+                when the family isn't limited
+            X-Ai-Quota-Reset:
+              schema:
+                type: string
+                format: date-time
+              required: false
+              description: When the allowance starts over (UTC); absent when the family
+                isn't limited
           content:
             application/json:
               schema:

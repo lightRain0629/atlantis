@@ -15,7 +15,15 @@ end
 json.operations capture.operations
 json.questions capture.questions
 json.speech capture.speech
-json.error(capture.failed? ? { code: capture.parse_error_code.presence || "parse_failed", message: capture.parse_error } : nil)
+if capture.failed?
+  json.error do
+    json.code capture.parse_error_code.presence || "parse_failed"
+    json.message capture.parse_error
+    json.resets_at capture.parse_error_resets_at.utc.iso8601 if capture.parse_error_resets_at
+  end
+else
+  json.error nil
+end
 json.auto_saved capture.auto_saved_at.present?
 json.entry_ids capture.entry_ids
 json.created_at capture.created_at.utc.iso8601

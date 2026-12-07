@@ -94,11 +94,11 @@ class Capture::DeviceParserTest < ActiveSupport::TestCase
   end
 
   test "records which server parser parsed the capture" do
-    Ai.stubs(:available?).with(:parse_capture, family: @family, user: @user).returns(false)
+    Capture::LlmProviderChain.any_instance.stubs(:availability).returns(Ai::Availability.unavailable(:parse_capture, :not_configured))
     stubbed, = Capture.start!(user: @user, text: "coffee 25", mode: "draft")
     assert_equal "server:stub", stubbed.parser
 
-    Ai.stubs(:available?).with(:parse_capture, family: @family, user: @user).returns(true)
+    Capture::LlmProviderChain.any_instance.stubs(:availability).returns(Ai::Availability.available(:parse_capture))
     Capture::LlmProviderChain.any_instance.stubs(:parse_capture)
                              .returns(Provider::Response.new(success?: true, data: { "operations" => [] }, error: nil))
 

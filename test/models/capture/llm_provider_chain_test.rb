@@ -78,6 +78,20 @@ class Capture::LlmProviderChainTest < ActiveSupport::TestCase
     assert_not chain.available?
   end
 
+  test "asks the router once per parse and passes on why parsing is unavailable" do
+    Provider::Openai.stubs(:new).returns(provider_returning(success))
+    Ai::Router.any_instance.expects(:resolve).with(:parse_capture).once.returns(Ai::Plan.new(feature: :parse_capture, lane: :interactive, routes: Ai::Config.current.routes_for(:parse_capture)))
+
+    assert @chain.available?
+    assert @chain.parse_capture(**PARAMS, family: @family).success?
+
+    over_quota = Capture::LlmProviderChain.new(family: @family, user: @user)
+    Ai::Router.any_instance.expects(:resolve).with(:parse_capture).once.returns(Ai::Availability.unavailable(:parse_capture, :quota_exceeded))
+
+    assert_equal :quota_exceeded, over_quota.availability.reason
+    assert_not over_quota.available?
+  end
+
   test "family-key calls write usage rows marked key: family" do
     create_family_key
     OpenAI::Client.any_instance.stubs(:chat).returns(

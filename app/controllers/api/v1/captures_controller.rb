@@ -148,6 +148,26 @@ class Api::V1::CapturesController < Api::V1::BaseController
       render_json({ error: "not_found", message: "The requested resource was not found" }, status: :not_found)
     end
 
+    # Every authenticated response carries the family's daily AI allowance,
+    # including ones a before_action halted or a rescue_from rendered, so it
+    # wraps the whole action rather than being an after_action.
+    def process_action(...)
+      result = super
+      set_ai_quota_headers
+      result
+    end
+
+    # The family's daily AI allowance (Ai::Quota), left out while it isn't limited.
+    def set_ai_quota_headers
+      return unless current_resource_owner
+
+      quota = Ai::Quota.for(current_resource_owner.family)
+      return if quota.exempt?
+
+      response.set_header("X-Ai-Quota-Remaining", quota.remaining.to_s)
+      response.set_header("X-Ai-Quota-Reset", quota.resets_at.utc.iso8601)
+    end
+
     def render_capture_error(exception)
       response.set_header("Retry-After", exception.retry_after.to_s) if exception.respond_to?(:retry_after)
       render_json({ error: exception.code, message: exception.message, errors: exception.errors }, status: exception.status)

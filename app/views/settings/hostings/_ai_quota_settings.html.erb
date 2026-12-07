@@ -1,0 +1,22 @@
+<div class="space-y-4">
+  <div>
+    <h2 class="font-medium mb-1"><%= t(".title") %></h2>
+    <p class="text-secondary text-sm"><%= t(".description") %></p>
+  </div>
+
+  <%= styled_form_with model: Setting.new,
+                       url: settings_hosting_path,
+                       method: :patch,
+                       data: {
+                         controller: "auto-submit-form",
+                         "auto-submit-form-trigger-event-value": "blur"
+                       } do |form| %>
+    <%= form.number_field :ai_daily_free_tokens,
+                          label: t(".label"),
+                          placeholder: Ai::Quota::DEFAULT_DAILY_FREE_TOKENS.to_s,
+                          value: Setting.ai_daily_free_tokens,
+                          min: 0,
+                          data: { "auto-submit-form-target": "auto" } %>
+    <p class="text-xs text-secondary mt-1"><%= t(".help", tokens: number_with_delimiter(Ai::Quota::DEFAULT_DAILY_FREE_TOKENS)) %></p>
+  <% end %>
+</div>

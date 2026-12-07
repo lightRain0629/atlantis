@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_140502) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -416,6 +416,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_140502) do
     t.datetime "updated_at", null: false
     t.string "parser"
     t.string "parse_error_code"
+    t.datetime "parse_error_resets_at"
     t.index ["family_id"], name: "index_captures_on_family_id"
     t.index ["user_id", "client_ref"], name: "index_captures_on_user_id_and_client_ref", unique: true, where: "(client_ref IS NOT NULL)"
     t.index ["user_id", "created_at"], name: "index_captures_on_user_id_and_created_at"

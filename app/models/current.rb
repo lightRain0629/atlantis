@@ -3,6 +3,8 @@ class Current < ActiveSupport::CurrentAttributes
 
   attribute :session
   attribute :latest_sync_by_syncable, :latest_completed_sync_by_syncable, :syncing_by_syncable
+  # Ai::Quota per family id, so a request or job sums AI usage once.
+  attribute :ai_quotas
 
   delegate :family, to: :user, allow_nil: true
 

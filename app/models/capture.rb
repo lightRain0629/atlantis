@@ -167,7 +167,7 @@ class Capture < ApplicationRecord
     # One conditional update claims the parse, so concurrent retries can't both run it.
     claimed = self.class.where(id: id)
                         .where("status = 'failed' OR (status = 'parsing' AND updated_at <= ?)", PARSE_TIMEOUT.ago)
-                        .update_all(status: "parsing", parse_error: nil, parse_error_code: nil, updated_at: Time.current)
+                        .update_all(status: "parsing", parse_error: nil, parse_error_code: nil, parse_error_resets_at: nil, updated_at: Time.current)
     raise InProgressError if claimed.zero?
 
     reload.parse_input!(with_parser)
@@ -180,7 +180,7 @@ class Capture < ApplicationRecord
   def parse_input!(with_parser = nil)
     apply_parse_result!(call_parser(with_parser: with_parser), from: %w[parsing])
   rescue ParseFailedError, InvalidError => e
-    mark_failed!(e.message, code: e.is_a?(ParseFailedError) ? e.code : nil)
+    mark_failed!(e.message, code: e.is_a?(ParseFailedError) ? e.code : nil, resets_at: e.try(:resets_at))
     self
   rescue StandardError
     begin
@@ -200,7 +200,8 @@ class Capture < ApplicationRecord
   end
 
   # Adds the person's answers to the parser's context and parses again. If the
-  # parser fails the capture is left as it was (502 parse_failed).
+  # parser fails the capture is left as it was (502 parse_failed); over the
+  # family's daily AI quota it fails instead (quota_exceeded).
   #
   # A failed capture has no questions to answer: an empty `answers` list parses
   # it again, as a create retry with the same client_ref would.
@@ -211,6 +212,12 @@ class Capture < ApplicationRecord
 
     all_answers = answers + normalize_answers(raw_answers)
     apply_parse_result!(call_parser(all_answers), answers: all_answers, from: %w[draft needs_input])
+  rescue QuotaExceededError => e
+    # Nothing can be parsed until the quota resets, so the capture fails as a
+    # create would: no questions or operations, its answers kept for the retry.
+    mark_failed!(e.message, code: e.code, resets_at: e.resets_at, from: %w[draft needs_input],
+                 answers: all_answers, questions: [], operations: [])
+    self
   end
 
   # Replaces the operations after the person edited them, validating them as
@@ -304,6 +311,8 @@ class Capture < ApplicationRecord
     def call_parser(parser_answers = answers, with_parser: nil)
       self.answers = parser_answers
       (with_parser || self.class.parser).call(self).to_h.symbolize_keys
+    rescue QuotaExceededError
+      raise # an expected limit, not a parser failure to log
     rescue StandardError => e
       DebugLogEntry.capture(
         category: "capture",
@@ -340,11 +349,13 @@ class Capture < ApplicationRecord
       self
     end
 
-    def mark_failed!(message, code: nil)
+    def mark_failed!(message, code: nil, resets_at: nil, from: %w[parsing], **changes)
       reload.with_lock do
-        next unless parsing?
+        next unless from.include?(status)
 
-        update!(status: "failed", parse_error: message, parse_error_code: code, speech: I18n.with_locale(effective_locale) { I18n.t("captures.speech.failed") })
+        speech_key = code == QuotaExceededError::CODE ? "quota_exceeded" : "failed"
+        update!(status: "failed", parse_error: message, parse_error_code: code, parse_error_resets_at: resets_at,
+                speech: I18n.with_locale(effective_locale) { I18n.t("captures.speech.#{speech_key}") }, **changes)
       end
     end
 

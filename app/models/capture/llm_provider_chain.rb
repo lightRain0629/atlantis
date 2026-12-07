@@ -26,13 +26,19 @@ class Capture::LlmProviderChain
     @family_key = @family&.ai_key
   end
 
-  # A family key needs only the person's consent; the platform's routes need
-  # the router's yes.
-  def available?
-    return Ai::Consent.denial(FEATURE, family: @family, user: @user).nil? if family_key
-
-    Ai.available?(FEATURE, family: @family, user: @user)
+  # Whether the capture can be parsed, and if not why (Ai::Availability). A
+  # family key needs only the person's consent; the platform's routes need the
+  # router's yes, which is also where the daily Ai::Quota says :quota_exceeded.
+  def availability
+    @availability ||= if family_key
+      reason = Ai::Consent.denial(FEATURE, family: @family, user: @user)
+      reason ? Ai::Availability.unavailable(FEATURE, reason) : Ai::Availability.available(FEATURE)
+    else
+      platform_resolution.is_a?(Ai::Plan) ? Ai::Availability.available(FEATURE) : platform_resolution
+    end
   end
+
+  def available? = availability.available?
 
   # @return [Provider::Response] the first success, or the failure that ended the chain
   def parse_capture(**params)
@@ -61,8 +67,14 @@ class Capture::LlmProviderChain
 
     # [route, provider] for each route that can parse a capture: an
     # OpenAI-compatible endpoint, which Provider::Openai#parse_capture serves.
+    # The router's answer for the platform's routes, asked once per parse: an
+    # Ai::Plan, or an Ai::Availability with the reason nothing may run.
+    def platform_resolution
+      @platform_resolution ||= Ai::Router.new(family: @family, user: @user).resolve(FEATURE)
+    end
+
     def platform_providers
-      routes = Ai.plan(FEATURE, family: @family, user: @user)&.routes || []
+      routes = platform_resolution.is_a?(Ai::Plan) ? platform_resolution.routes : []
       routes.filter_map do |route|
         next unless route.endpoint.protocol == :compatible
 

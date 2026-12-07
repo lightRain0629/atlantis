@@ -240,7 +240,15 @@ RSpec.configure do |config|
                 type: :object,
                 nullable: true,
                 description: 'Set when status is failed',
-                properties: { code: { type: :string, enum: %w[parse_failed] }, message: { type: :string } }
+                properties: {
+                  code: { type: :string, enum: %w[parse_failed family_ai_key_failed quota_exceeded] },
+                  message: { type: :string },
+                  resets_at: {
+                    type: :string,
+                    format: :'date-time',
+                    description: "quota_exceeded only: when the family's daily AI allowance starts over (next midnight in its timezone)"
+                  }
+                }
               },
               auto_saved: { type: :boolean },
               entry_ids: { type: :array, items: { type: :string, format: :uuid } },

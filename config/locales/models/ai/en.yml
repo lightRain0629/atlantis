@@ -10,6 +10,9 @@ en:
       not_configured:
         admin: "%{feature} is unavailable: no AI model is set up for it. Add one in Settings → Self-Hosting."
         member: "%{feature} is unavailable: AI isn't set up for it on this instance."
+      quota_exceeded:
+        admin: "%{feature} is paused: your family has used today's free AI allowance. It starts over at midnight in your time zone. You can raise the allowance in Settings → Self-Hosting."
+        member: "%{feature} is paused: your family has used today's free AI allowance. It starts over at midnight in your time zone."
       user_disabled:
         member: "%{feature} needs AI turned on. You can turn it on from the AI assistant."
     consent_rows:

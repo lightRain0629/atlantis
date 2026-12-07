@@ -137,6 +137,16 @@ class Chat < ApplicationRecord
       return
     end
 
+    # Chat doesn't ask the router yet and runs on the instance's key, so a
+    # family over its daily AI quota gets no more replies today.
+    if Ai::Quota.for(user.family).exceeded?
+      assistant_message&.destroy
+      message = Ai::Availability.unavailable(:chat, :quota_exceeded).message_for(user)
+      update!(error: { message: message, technical_message: "quota_exceeded", type: "Ai::Quota" }.to_json)
+      broadcast_append target: messages_target, partial: "chats/error", locals: { chat: self }
+      return
+    end
+
     broadcast_pending_status(assistant_message) if assistant_message
     assistant.respond_to(message, assistant_message: assistant_message)
   end

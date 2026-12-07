@@ -175,4 +175,36 @@ class Api::V1::ExchangeRatesControllerTest < ActionDispatch::IntegrationTest
 
     assert ManualExchangeRate.exists?(@rate.id)
   end
+
+  test "with several real families a family admin gets 403 from every write and can still read" do
+    second_family = Family.create!(name: "Second Family")
+    second_admin = second_family.users.create!(email: "second-admin@example.com", password: user_password_test, role: :admin)
+    @user.update!(role: :admin)
+
+    [ @user, second_admin ].each do |admin|
+      assert_not admin.manages_instance_settings?
+      key = ApiKey.create!(user: admin, name: "Admin Key", scopes: [ "read_write" ], source: "web", display_key: "test_admin_#{SecureRandom.hex(8)}")
+
+      with_self_hosting do
+        assert_no_difference -> { ManualExchangeRate.count } do
+          post api_v1_exchange_rates_url,
+               params: { exchange_rate: { from_currency: "USD", to_currency: "TMT", date: Date.current.iso8601, rate: "99" } },
+               headers: api_headers(key), as: :json
+          assert_response :forbidden
+          assert_equal "forbidden", JSON.parse(response.body)["error"]
+
+          patch api_v1_exchange_rate_url(@rate), params: { exchange_rate: { rate: "99" } }, headers: api_headers(key), as: :json
+          assert_response :forbidden
+
+          delete api_v1_exchange_rate_url(@rate), headers: api_headers(key)
+          assert_response :forbidden
+        end
+
+        get api_v1_exchange_rates_url, headers: api_headers(key)
+        assert_response :success
+      end
+    end
+
+    assert_equal BigDecimal("19.8"), @rate.reload.rate
+  end
 end

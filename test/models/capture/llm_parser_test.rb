@@ -10,14 +10,27 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
       skip_initial_sync: true
     )
     @food = categories(:food_and_drink)
-    Ai.stubs(:available?).with(:parse_capture, family: @family, user: @user).returns(true)
+    Capture::LlmProviderChain.any_instance.stubs(:availability).returns(Ai::Availability.available(:parse_capture))
   end
 
   test "returns the stub parser's empty draft without asking the model when AI is unavailable" do
-    Ai.stubs(:available?).with(:parse_capture, family: @family, user: @user).returns(false)
+    Capture::LlmProviderChain.any_instance.stubs(:availability).returns(Ai::Availability.unavailable(:parse_capture, :not_configured))
     Capture::LlmProviderChain.any_instance.expects(:parse_capture).never
 
     assert_equal({ operations: [], questions: [], speech: nil }, parse("coffee 25 manat"))
+  end
+
+  test "raises QuotaExceededError with the reset time when the family spent its daily quota" do
+    @family.update!(timezone: "Asia/Ashgabat")
+    Capture::LlmProviderChain.any_instance.stubs(:availability).returns(Ai::Availability.unavailable(:parse_capture, :quota_exceeded))
+    Capture::LlmProviderChain.any_instance.expects(:parse_capture).never
+
+    travel_to Time.utc(2026, 12, 7, 10, 0) do
+      error = assert_raises(Capture::QuotaExceededError) { parse("coffee 25 manat") }
+
+      assert_equal "quota_exceeded", error.code
+      assert_equal Time.utc(2026, 12, 7, 19, 0), error.resets_at
+    end
   end
 
   test "resolves ids, names and the placeholder forms small models copy from the prompt" do

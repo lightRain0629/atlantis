@@ -49,6 +49,8 @@ class Setting < RailsSettings::Base
   # can't finish inside the 5s default. Read via `AiHealth::Probe.timeout`,
   # which applies ENV > Setting > default precedence.
   field :ai_health_probe_timeout, type: :integer, default: integer_from_env("AI_HEALTH_PROBE_TIMEOUT")
+  # Tokens a family may spend on the platform's AI each day (Ai::Quota).
+  field :ai_daily_free_tokens, type: :integer, default: 60_000
   field :external_assistant_url, type: :string
   field :external_assistant_token, type: :string
   field :external_assistant_model, type: :string

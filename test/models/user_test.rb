@@ -1414,6 +1414,24 @@ class UserTest < ActiveSupport::TestCase
     assert_not users(:family_admin).manages_instance_settings?
   end
 
+  test "once a second real family signs up, only a super admin manages instance settings" do
+    Rails.configuration.stubs(:app_mode).returns("self_hosted".inquiry)
+    Family.where.not(id: families(:dylan_family).id).each do |demo_family|
+      demo_family.start_subscription!(Subscription::DEMO_STRIPE_ID)
+    end
+    assert users(:family_admin).manages_instance_settings?, "the only real family's admin manages them"
+
+    second_family = Family.create!(name: "Second Family")
+    second_admin = second_family.users.create!(email: "second-admin@example.com", password: user_password_test, role: :admin)
+
+    [ users(:family_admin), users(:family_member), second_admin ].each do |user|
+      assert_not user.reload.manages_instance_settings?, user.email
+    end
+
+    users(:family_admin).update!(role: :super_admin)
+    assert users(:family_admin).manages_instance_settings?
+  end
+
   test "demo exclusion does not grant family admins instance access in managed mode" do
     Family.where.not(id: families(:dylan_family).id).each do |demo_family|
       demo_family.start_subscription!(Subscription::DEMO_STRIPE_ID)

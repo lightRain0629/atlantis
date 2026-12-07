@@ -9,6 +9,7 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 ## Conventions
 - Base path `/api/v1/captures`. Auth works as in the rest of `/api/v1` (`app/controllers/api/v1/base_controller.rb`): `X-Api-Key` or an OAuth bearer token. `GET` needs the `read` scope; everything else needs `read_write`.
 - Errors use the existing shape `{ "error": "<code>", "message": "...", "errors": ["..."] }`.
+- Every authenticated capture response carries the family's daily AI allowance (see [Daily AI quota](#daily-ai-quota)): `X-Ai-Quota-Remaining` (tokens left today, an integer) and `X-Ai-Quota-Reset` (when it starts over, ISO 8601 UTC). That includes errors (`403`, `404`, `409`, `422`, `502`, the API-wide `429` rate limit) and `304` from `GET /captures/context`; only a `401` (no identity, so no family) goes without. Both are left out when the family isn't limited.
 - Amounts are **positive decimal strings** (`"120.00"`). The operation `kind` says which direction money moves. Currencies are ISO codes from `config/currencies.yml` (`TMT`, `USD`, `USDT`, `EUR`…).
 - Dates are `YYYY-MM-DD` in the family's timezone (`families.timezone`). If the user doesn't say a date, it's today in that timezone.
 - Everything is scoped to `Current.family`. Account, category, merchant, tag and counterparty IDs from another family are rejected (`404 not_found`, never revealing that the ID exists). An account in the family that the user can't see is a 404 too. One they can see but not write (a read-only share) is `403 forbidden`, as in the rest of `/api/v1`.
@@ -37,6 +38,7 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 - `error`: `null`, or `{ "code": "...", "message": "..." }` when `status` is `failed`. The message is safe to show; the underlying cause goes to the debug log, not the client. Codes:
   - `parse_failed`: the parser failed (the platform's AI is down, or answered with something unusable). A retry may succeed.
   - `family_ai_key_failed`: the family's own AI key (see "Provider choice" below) failed: revoked, out of credit, rate limited or unreachable. The message names the reason and asks the user to fix the key or remove it in Settings. It doesn't fall back to the platform key, so retrying won't help until the key is fixed or removed.
+  - `quota_exceeded`: the family spent today's free AI allowance on the platform key, so the server didn't parse. The error also has `resets_at` (for example `"2026-12-08T19:00:00Z"`): the next midnight in the family's timezone, in UTC. A retry after it parses the capture again. A family with its own AI key parses captures with that key and never gets this code.
 - `source`: `app` | `siri` | `shortcut` | `share` | `api`. Used for analytics and auto-save policy.
 - `parser`: where the operations came from. `server:llm` (the LLM parser), `server:stub` (AI unavailable: an empty draft), or the phone's `device:rules` | `device:apple_fm` | `device:local_model`. Set by create and by every re-parse (a retry, or `answer`, which parses on the server); PATCH and confirm don't change it. `null` on captures from before it was recorded.
 - `speech`: one short sentence in the user's locale, for Siri or a TTS to read aloud. It covers all operations.
@@ -158,7 +160,7 @@ The list is the user's captures, newest first, paginated like the other index en
 `{ "operations": [Operation] }` replaces the whole operations list after the user edits it. Allowed only in `draft` / `needs_input` (otherwise `409 capture_not_editable`). The same validation as confirm applies, without saving anything. The questions stay: a `needs_input` capture still needs `answer`.
 
 ### `POST /api/v1/captures/:id/answer`
-`{ "answers": [{ "question_id": "q1", "text": "Lent to him" }] }` re-parses with the answers added to the context and returns the updated Capture (it may now auto-save). Siri uses this for its follow-up question. Each `question_id` must be one of the capture's current questions (otherwise `422`); answers accumulate across calls. If the parser fails → `502 parse_failed` (`502 family_ai_key_failed` when the family's own key failed), and the capture is left exactly as it was (answers not saved). A `parsing` capture → `409 capture_in_progress` (also for PATCH, confirm and DELETE).
+`{ "answers": [{ "question_id": "q1", "text": "Lent to him" }] }` re-parses with the answers added to the context and returns the updated Capture (it may now auto-save). Siri uses this for its follow-up question. Each `question_id` must be one of the capture's current questions (otherwise `422`); answers accumulate across calls. If the parser fails → `502 parse_failed` (`502 family_ai_key_failed` when the family's own key failed), and the capture is left exactly as it was (answers not saved). Over the daily AI quota the answer returns `200` with the capture `failed` (`quota_exceeded`): its answers are saved and its `questions` and `operations` are cleared, as on any failed capture, so `{ "answers": [] }` after `resets_at` parses it again with the answers. A `parsing` capture → `409 capture_in_progress` (also for PATCH, confirm and DELETE).
 
 On a `failed` capture, `{ "answers": [] }` parses the input again, as a create retry with the same `client_ref` would, and returns the capture with 200 (`draft`, `needs_input`, `auto_saved`, or `failed` again with `error`). Any other answers on a `failed` capture → `409 capture_not_editable`; an empty list on any other capture → `422`.
 
@@ -214,6 +216,13 @@ Counterparty::DebtRecorder.new(family:).call(
 - It runs inside confirm's database transaction, so an error saves nothing. `Counterparty::DebtRecorder::Error` (its subclasses included) → `422 validation_failed`; `ActiveRecord::RecordNotFound` (a counterparty id from another family) → `404 not_found`; `Money::ConversionError` and `ActiveRecord::RecordInvalid` → `422`.
 - The recorder and its error class are looked up at runtime (`safe_constantize`); in a build without them, debt kinds return `422 unsupported_kind`.
 - Undo deletes both legs. The person's debt account stays.
+
+## Daily AI quota
+Each family gets a free daily allowance of AI tokens on the instance's AI key: the instance setting `ai_daily_free_tokens` (Settings → Self-Hosting, default 60,000; a parse is about 1,700). It counts `llm_usages.total_tokens` for the family since midnight in the family's timezone (UTC when unset), failed requests included, except rows marked `metadata["key"] = "family"` (calls on the family's own key). Families with a super admin aren't limited (`Ai::Quota`).
+
+Once it's spent, every AI feature on the platform key is unavailable to the family with the reason `quota_exceeded` until the reset: chat stops replying, background categorization and merchant detection skip. A create, a create retry or an answer then ends as a `failed` capture with `error.code: "quota_exceeded"` and `resets_at`, instead of an empty draft. It's a soft limit: requests already running when it runs out still finish.
+
+A family with its own AI key parses captures with it, so capture parsing never hits the quota. The key covers only `parse_capture` for now: the family's chat, categorization and other features still run on the platform key and stay limited.
 
 ## Limits (A4a)
 At most 20 operations per capture; `text` up to 10,000 characters; `client_ref` up to 255.

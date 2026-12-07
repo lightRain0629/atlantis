@@ -53,6 +53,22 @@ class ChatTest < ActiveSupport::TestCase
     assert_not Message.exists?(pending.id)
   end
 
+  test "a family over its daily AI quota gets the quota message instead of a reply" do
+    chat = @user.chats.start!("Test prompt", model: "gpt-4.1")
+    user_message = chat.messages.find_by!(type: "UserMessage")
+    pending = chat.messages.find_by!(type: "AssistantMessage", status: "pending")
+    use_no_ai # chat doesn't ask the router, so the quota is checked on its own
+    Setting.ai_daily_free_tokens = 1_000
+    LlmUsage.create!(family: @user.family, provider: "openai", model: "gpt-4.1", operation: "chat",
+                     prompt_tokens: 1_000, completion_tokens: 0, total_tokens: 1_000)
+    Assistant.expects(:for_chat).never
+
+    AssistantResponseJob.perform_now(user_message, pending)
+
+    assert_not Message.exists?(pending.id)
+    assert_equal Ai::Availability.unavailable(:chat, :quota_exceeded).message_for(@user), chat.reload.presentable_error_message
+  end
+
   test "the pending bubble says busy while the AI lane is busy, then Thinking when the job starts" do
     chat = chats(:one)
     user_message = chat.messages.where(type: "UserMessage").first

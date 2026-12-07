@@ -15,6 +15,7 @@ class LlmUsage < ApplicationRecord
   # The per-provider usage recorders mark a failed request by its error in metadata, under a
   # symbol key until the row is saved and read back.
   before_validation -> { self.status = "failed" }, if: -> { succeeded? && metadata.is_a?(Hash) && metadata.with_indifferent_access[:error].present? }
+  after_create -> { Ai::Quota.forget(family_id) }
 
   scope :for_family, ->(family) { where(family: family) }
   scope :for_operation, ->(operation) { where(operation: operation) }

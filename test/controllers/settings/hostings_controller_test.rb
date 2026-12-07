@@ -500,6 +500,38 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the instance settings manager sets the daily AI allowance" do
+    with_self_hosting do
+      get settings_hosting_url
+      assert_select "input[name='setting[ai_daily_free_tokens]'][placeholder='60000']"
+
+      patch settings_hosting_url, params: { setting: { ai_daily_free_tokens: "25000" } }
+      assert_equal 25_000, Setting.ai_daily_free_tokens
+
+      patch settings_hosting_url, params: { setting: { ai_daily_free_tokens: "-1" } }
+      assert_equal I18n.t("settings.hostings.update.invalid_ai_daily_free_tokens"), flash[:alert]
+      assert_equal 25_000, Setting.ai_daily_free_tokens
+
+      patch settings_hosting_url, params: { setting: { ai_daily_free_tokens: "" } }
+      assert_equal Ai::Quota::DEFAULT_DAILY_FREE_TOKENS, Setting.ai_daily_free_tokens
+    end
+  ensure
+    Setting.ai_daily_free_tokens = nil
+  end
+
+  test "a family admin neither sees nor changes the daily AI allowance on an instance with several families" do
+    with_self_hosting do
+      sign_in users(:empty)
+
+      get settings_hosting_url
+      assert_select "input[name='setting[ai_daily_free_tokens]']", count: 0
+
+      patch settings_hosting_url, params: { setting: { ai_daily_free_tokens: "999999" } }
+      assert_equal I18n.t("settings.hostings.not_authorized"), flash[:alert]
+      assert_equal Ai::Quota::DEFAULT_DAILY_FREE_TOKENS, Setting.ai_daily_free_tokens
+    end
+  end
+
   test "can clear an encrypted api key by submitting a blank value" do
     with_self_hosting do
       patch settings_hosting_url, params: { setting: { twelve_data_api_key: "1234567890" } }

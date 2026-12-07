@@ -126,6 +126,31 @@ class Settings::ExchangeRatesControllerTest < ActionDispatch::IntegrationTest
     assert ManualExchangeRate.exists?(@rate.id)
   end
 
+  test "with several real families a family admin can neither open nor change the rates" do
+    Family.create!(name: "Second Family")
+    admin = users(:family_admin)
+    admin.update!(role: :admin)
+    sign_in admin
+
+    with_self_hosting do
+      assert_not admin.manages_instance_settings?
+
+      get settings_exchange_rates_path
+      assert_redirected_to accounts_path
+
+      assert_no_difference -> { ManualExchangeRate.count } do
+        post settings_exchange_rates_path, params: { manual_exchange_rate: { from_currency: "USD", to_currency: "TMT", date: Date.current, rate: "99" } }
+      end
+      patch settings_exchange_rate_path(@rate), params: { manual_exchange_rate: { rate: "99" } }
+
+      get settings_profile_path
+      assert_response :success
+      assert_not_includes response.body, settings_exchange_rates_path
+    end
+
+    assert_equal BigDecimal("19.8"), @rate.reload.rate
+  end
+
   test "hides the settings nav item from users who don't manage the instance" do
     sign_in users(:empty)
 

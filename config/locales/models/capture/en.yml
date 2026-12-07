@@ -10,9 +10,12 @@ en:
       lend: Lent
       repay_debt: Debt repayment
       collect_debt: Debt collected
+    errors:
+      quota_exceeded: "Today's free AI allowance is used up. It starts over at midnight in your time zone."
     fee_name: "Fee — %{name}"
     speech:
       draft: "%{summary}. Save?"
       saved: "Saved: %{summary}."
       empty: Nothing to save yet.
       failed: "Sorry, I couldn't understand that. Please try again."
+      quota_exceeded: "The free AI limit for today is reached. Try again after midnight."
