@@ -4,7 +4,7 @@ Turns what the user says, types or photographs ("borrowed 120 TMT from Batyr", a
 
 Clients: the Flutter app (capture screen), the iOS App Intent / Siri AI action, an iOS Shortcut, and the Android share target. All of them use only this API.
 
-Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm), A4b (LLM parser), A3 (debt kinds), A4c (files). If a change is needed, update this file in the same PR and say so in the PR description.
+Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm), A4b (LLM parser), A3 (debt kinds), A4c (files), P2 (operations parsed on the phone, the parse context endpoint). If a change is needed, update this file in the same PR and say so in the PR description.
 
 ## Conventions
 - Base path `/api/v1/captures`. Auth works as in the rest of `/api/v1` (`app/controllers/api/v1/base_controller.rb`): `X-Api-Key` or an OAuth bearer token. `GET` needs the `read` scope; everything else needs `read_write`.
@@ -21,6 +21,7 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
   "id": "uuid",
   "status": "draft",
   "source": "app",
+  "parser": "server:llm",
   "input": { "text": "coffee 25 manat", "files": [{ "id": "uuid", "filename": "receipt.jpg", "content_type": "image/jpeg" }] },
   "operations": [Operation],
   "questions": [Question],
@@ -37,6 +38,7 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
   - `parse_failed`: the parser failed (the platform's AI is down, or answered with something unusable). A retry may succeed.
   - `family_ai_key_failed`: the family's own AI key (see "Provider choice" below) failed: revoked, out of credit, rate limited or unreachable. The message names the reason and asks the user to fix the key or remove it in Settings. It doesn't fall back to the platform key, so retrying won't help until the key is fixed or removed.
 - `source`: `app` | `siri` | `shortcut` | `share` | `api`. Used for analytics and auto-save policy.
+- `parser`: where the operations came from. `server:llm` (the LLM parser), `server:stub` (AI unavailable: an empty draft), or the phone's `device:rules` | `device:apple_fm` | `device:local_model`. Set by create and by every re-parse (a retry, or `answer`, which parses on the server); PATCH and confirm don't change it. `null` on captures from before it was recorded.
 - `speech`: one short sentence in the user's locale, for Siri or a TTS to read aloud. It covers all operations.
 - `entry_ids`: the entries created by confirm or auto-save. Undo removes these.
 
@@ -112,8 +114,12 @@ JSON, or multipart when there are files.
 | `mode` | `auto` \| `draft` | `auto` (the default) allows auto-save; `draft` never auto-saves |
 | `locale` | string | Language for `speech` / `questions`. Defaults to the user's locale |
 | `client_ref` | string | Idempotency for the request itself. The same `client_ref` from the same user is a retry of that request (see below) |
+| `operations` | [Operation] | Operations the phone already parsed (at most 20). Requires `parser` |
+| `parser` | string | `device:rules` \| `device:apple_fm` \| `device:local_model`. Only with `operations` |
 
 Response `201` with a Capture whose status is `draft`, `needs_input`, `auto_saved` or `failed`.
+
+**Operations parsed on the phone.** With `operations`, the server skips its own parse. Each operation goes through the same checks as the LLM parser's output (`Capture::OperationSanitizer`): ids and names must resolve to the user's own accounts, the family's categories and people; amounts, currencies and dates must parse; spending in a currency its account doesn't hold moves to the everyday account in that currency, unless the text names the account; fields a kind can't use are dropped; `confidence` is clamped to 0–1. An operation that fails these checks is dropped rather than refused, so an id from another family never reaches the capture. The rest then follows the normal flow: validation, the auto-save policy (the same thresholds as for the LLM's operations) and the draft. If no operation survives, the text is parsed on the server instead, and `parser` says so. `operations` that isn't an array, more than 20 of them, a missing or unknown `parser`, or `parser` without `operations` → `422 validation_failed`. A retry with the same `client_ref` that re-parses a `failed` capture uses the operations sent with the retry.
 
 A retry with the same `client_ref` (Siri timing out and asking again, say) always gets the same capture id:
 - while the first request is still parsing → `409 capture_in_progress` with `Retry-After: 2` (seconds). A capture still `parsing` after 2 minutes counts as abandoned and is parsed again.
@@ -121,6 +127,26 @@ A retry with the same `client_ref` (Siri timing out and asking again, say) alway
 - otherwise → the existing capture (200).
 
 A `failed` capture created without a `client_ref` is parsed again with `POST /captures/:id/answer` and `{ "answers": [] }` (or discarded with DELETE). An unexpected server error while parsing also leaves the capture `failed`, not `parsing`, and the request gets a 500.
+
+### `GET /api/v1/captures/context`
+What the phone's own parser needs, in one response for its cache (`read` scope):
+
+```json
+{
+  "version": "9f2c…(sha256)",
+  "today": "2026-12-07",
+  "timezone": "Asia/Ashgabat",
+  "family_currency": "TMT",
+  "accounts": [{ "id": "uuid", "name": "Cash (TMT)", "type": "Depository", "currency": "TMT", "everyday": true }],
+  "categories": [{ "id": "uuid", "name": "Coffee" }],
+  "counterparties": [{ "name": "Batyr", "aliases": ["Батыр"] }],
+  "rates": [{ "from": "USD", "to": "TMT", "rate": "19.5", "since": "2026-12-01" }],
+  "history": [{ "name": "Coffee", "category_id": "uuid", "account_id": "uuid", "count": 41, "last_used": "2026-12-06" }]
+}
+```
+- Everything except `version` and `history` is exactly the context the LLM parser gets (`Capture::ParseContext`): the user's own visible accounts (not people's debt accounts), with the everyday account per currency marked; up to 200 categories; the family's people; the latest 20 manual rates.
+- `history`: names of the user's ordinary transactions (not transfers) from the last 90 days, most frequent first, at most 200. A name appears once (ignoring case), with the category and account it most often went to; `count` is how often that combination was used.
+- `version` changes whenever any of the content does (`today` included, so at least daily). It's also the `ETag`: send it back as `If-None-Match` and an unchanged context is `304 Not Modified` with no body.
 
 ### `GET /api/v1/captures` · `GET /api/v1/captures/:id`
 The list is the user's captures, newest first, paginated like the other index endpoints. Filter with `status=`. The app's "recent / undo" list uses it.
@@ -153,6 +179,8 @@ Thresholds live in one place (`Capture::AutoSavePolicy`) with constants that can
 
 ## Parser contract (A4b)
 `Capture::Parser#call(capture) → { operations:, questions:, speech: }`
+- A parser may add `parser:` (one of the values in the Capture's `parser` field) to its result; the LLM parser returns `server:llm`, the phone's operations (`Capture::DeviceParser`) their `device:*` value, and a result without it is recorded as `server:stub`.
+- Field checks live in `Capture::OperationSanitizer` and the context in `Capture::ParseContext`, shared by the LLM parser, phone operations and the context endpoint.
 - `Capture.parser` returns the parser in use; A4b swaps in its class there. Until then `Capture::Parser` is a stub that returns an empty draft, which a client can fill in with PATCH. The parser reads `capture.input_text` and `capture.answers` (`[{ "question_id", "text" }]`). It runs outside any database lock. If it raises (or returns more than 20 operations), create keeps the capture as `failed` and writes a `DebugLogEntry` (category `capture`, source `capture_parser`) with the cause. A call must finish well within 2 minutes, the point after which a retry treats a `parsing` capture as abandoned.
 - The parser should leave out fields a kind refuses (see the table above), or confirm returns `422`.
 - `speech` from the parser is used as returned right after a parse. After PATCH, confirm, auto-save or undo the server writes it from the operations' summaries (`config/locales/models/capture/`).
@@ -189,5 +217,6 @@ At most 20 operations per capture; `text` up to 10,000 characters; `client_ref` 
 
 ## Client flows
 - **App:** POST (mode auto) → show the cards → edit (PATCH) → Confirm. If auto-saved, show a toast with Undo.
+- **Parsed on the phone:** refresh `GET /captures/context` when its ETag changes; parse locally; POST with `operations` and `parser` (and a `client_ref`, so an outbox retry is safe). The response is handled like any other create.
 - **Siri / App Intent:** POST (source `siri`, mode auto). If the result is `auto_saved`, Siri says the `speech` text. If it's `draft`, `requestConfirmation(speech)` → confirm. If it's `needs_input`, Siri asks `questions[0].text` → `answer` → repeat.
 - **Share target:** POST with files (mode draft) → open the app on the draft.

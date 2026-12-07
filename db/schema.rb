@@ -414,6 +414,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_140502) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "parser"
     t.string "parse_error_code"
     t.index ["family_id"], name: "index_captures_on_family_id"
     t.index ["user_id", "client_ref"], name: "index_captures_on_user_id_and_client_ref", unique: true, where: "(client_ref IS NOT NULL)"

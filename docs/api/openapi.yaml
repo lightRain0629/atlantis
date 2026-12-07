@@ -313,6 +313,18 @@ components:
           - shortcut
           - share
           - api
+        parser:
+          type: string
+          nullable: true
+          enum:
+          - server:llm
+          - server:stub
+          - device:rules
+          - device:apple_fm
+          - device:local_model
+          -
+          description: 'Where the operations were parsed: on the server (llm, or stub
+            when AI is unavailable) or on the phone'
         input:
           type: object
           properties:
@@ -367,6 +379,126 @@ components:
           type: string
           format: date-time
           nullable: true
+    CaptureParseContext:
+      type: object
+      required:
+      - version
+      - today
+      - timezone
+      - family_currency
+      - accounts
+      - categories
+      - counterparties
+      - rates
+      - history
+      properties:
+        version:
+          type: string
+          description: Changes whenever the context does; also sent as the ETag
+        today:
+          type: string
+          format: date
+        timezone:
+          type: string
+        family_currency:
+          type: string
+        accounts:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - name
+            - type
+            - currency
+            - everyday
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              type:
+                type: string
+              currency:
+                type: string
+              everyday:
+                type: boolean
+                description: The account everyday spending in this currency comes
+                  from
+        categories:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - name
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+        counterparties:
+          type: array
+          items:
+            type: object
+            required:
+            - name
+            - aliases
+            properties:
+              name:
+                type: string
+              aliases:
+                type: array
+                items:
+                  type: string
+        rates:
+          type: array
+          items:
+            type: object
+            required:
+            - from
+            - to
+            - rate
+            - since
+            properties:
+              from:
+                type: string
+              to:
+                type: string
+              rate:
+                type: string
+              since:
+                type: string
+                format: date
+        history:
+          type: array
+          description: Recent transaction names, most frequent first, with the category
+            and account each most often went to
+          items:
+            type: object
+            required:
+            - name
+            - category_id
+            - account_id
+            - count
+            - last_used
+            properties:
+              name:
+                type: string
+              category_id:
+                type: string
+                format: uuid
+                nullable: true
+              account_id:
+                type: string
+                format: uuid
+              count:
+                type: integer
+              last_used:
+                type: string
+                format: date
     CaptureCollection:
       type: object
       required:
@@ -6752,13 +6884,15 @@ paths:
         input, one that was auto-saved, or one whose parse failed (status failed,
         with error). A repeated client_ref is a retry: it returns the same capture
         with 200 (parsing a failed one again), or 409 capture_in_progress with Retry-After
-        while the first request is still parsing.'
+        while the first request is still parsing. Operations the phone already parsed
+        are sent with parser; the server then skips its own parse and validates them,
+        falling back to the server parse when none survive.'
       security:
       - apiKeyAuth: []
       parameters: []
       responses:
         '201':
-          description: capture created
+          description: capture created from operations parsed on the phone
           content:
             application/json:
               schema:
@@ -6824,7 +6958,55 @@ paths:
                 client_ref:
                   type: string
                   description: Idempotency key for this request
+                operations:
+                  type: array
+                  maxItems: 20
+                  items:
+                    "$ref": "#/components/schemas/CaptureOperation"
+                  description: Operations parsed on the phone; requires parser
+                parser:
+                  type: string
+                  enum:
+                  - device:rules
+                  - device:apple_fm
+                  - device:local_model
+                  description: Which on-device parser produced operations
         required: true
+  "/api/v1/captures/context":
+    get:
+      summary: Get the parse context
+      tags:
+      - Captures
+      description: 'What the phone''s own parser needs: today''s date, the user''s
+        accounts, categories, people, the latest manual rates and the history index.
+        Cache it by version and send the ETag back in If-None-Match.'
+      security:
+      - apiKeyAuth: []
+      parameters:
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: parse context retrieved
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CaptureParseContext"
+        '304':
+          description: nothing changed since the ETag sent
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v1/captures/{id}":
     parameters:
     - name: id

@@ -878,6 +878,7 @@ Rails.application.routes.draw do
       resources :holdings, only: [ :index, :show ]
       resources :transfers, only: [ :index, :show ]
       resources :captures, only: [ :index, :show, :create, :update, :destroy ] do
+        get :context, on: :collection
         member do
           post :answer
           post :confirm

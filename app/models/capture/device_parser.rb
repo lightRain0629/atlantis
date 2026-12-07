@@ -1,0 +1,27 @@
+# Stands in for the server parser when the phone already parsed the input
+# (rules + history, Apple Foundation Models or its own model). Its operations
+# go through the same Capture::OperationSanitizer as the LLM's. When none of
+# them survive, the input is parsed on the server after all.
+class Capture::DeviceParser
+  def initialize(operations, parser:)
+    raise ArgumentError, "parser must be one of #{Capture::DEVICE_PARSERS.join(', ')}" unless Capture::DEVICE_PARSERS.include?(parser)
+
+    @operations = Array(operations)
+    @parser = parser
+  end
+
+  def call(capture)
+    context = Capture::ParseContext.new(family: capture.family, user: capture.user)
+    sanitizer = Capture::OperationSanitizer.new(context, input_text: capture.input_text)
+    sanitized = operations.first(Capture::MAX_OPERATIONS).filter_map { |op| sanitizer.operation(op) }
+
+    if sanitized.empty? && capture.input_text.present?
+      Capture.parser.call(capture)
+    else
+      { operations: sanitized, questions: [], speech: nil, parser: parser }
+    end
+  end
+
+  private
+    attr_reader :operations, :parser
+end

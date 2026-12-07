@@ -90,7 +90,8 @@ RSpec.describe 'API V1 Captures', type: :request do
       description 'Parses text into operations. Returns a draft, a capture that needs input, one that was auto-saved, ' \
                   'or one whose parse failed (status failed, with error). A repeated client_ref is a retry: it returns the same ' \
                   'capture with 200 (parsing a failed one again), or 409 capture_in_progress with Retry-After while the first ' \
-                  'request is still parsing.'
+                  'request is still parsing. Operations the phone already parsed are sent with parser; the server then skips its ' \
+                  'own parse and validates them, falling back to the server parse when none survive.'
       security [ { apiKeyAuth: [] } ]
       consumes 'application/json'
       produces 'application/json'
@@ -102,7 +103,14 @@ RSpec.describe 'API V1 Captures', type: :request do
           source: { type: :string, enum: %w[app siri shortcut share api], default: 'api' },
           mode: { type: :string, enum: %w[auto draft], default: 'auto' },
           locale: { type: :string, example: 'ru' },
-          client_ref: { type: :string, description: 'Idempotency key for this request' }
+          client_ref: { type: :string, description: 'Idempotency key for this request' },
+          operations: {
+            type: :array,
+            maxItems: Capture::MAX_OPERATIONS,
+            items: { '$ref' => '#/components/schemas/CaptureOperation' },
+            description: 'Operations parsed on the phone; requires parser'
+          },
+          parser: { type: :string, enum: Capture::DEVICE_PARSERS, description: 'Which on-device parser produced operations' }
         }
       }
 
@@ -110,6 +118,14 @@ RSpec.describe 'API V1 Captures', type: :request do
         schema '$ref' => '#/components/schemas/Capture'
 
         let(:body) { { text: 'coffee 25', source: 'app', client_ref: 'docs-1' } }
+
+        run_test!
+      end
+
+      response '201', 'capture created from operations parsed on the phone' do
+        schema '$ref' => '#/components/schemas/Capture'
+
+        let(:body) { { text: 'coffee 25', mode: 'draft', parser: 'device:rules', operations: [ expense_operation.merge(confidence: 0.9) ] } }
 
         run_test!
       end
@@ -147,6 +163,43 @@ RSpec.describe 'API V1 Captures', type: :request do
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         let(:body) { { text: '' } }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/captures/context' do
+    get 'Get the parse context' do
+      tags 'Captures'
+      description "What the phone's own parser needs: today's date, the user's accounts, categories, people, the latest " \
+                  'manual rates and the history index. Cache it by version and send the ETag back in If-None-Match.'
+      security [ { apiKeyAuth: [] } ]
+      produces 'application/json'
+      parameter name: 'If-None-Match', in: :header, required: false, schema: { type: :string }
+
+      response '200', 'parse context retrieved' do
+        schema '$ref' => '#/components/schemas/CaptureParseContext'
+        header 'ETag', schema: { type: :string }
+
+        before { cash }
+
+        run_test!
+      end
+
+      response '304', 'nothing changed since the ETag sent' do
+        let(:'If-None-Match') do
+          get '/api/v1/captures/context', headers: { 'X-Api-Key' => api_key.plain_key }
+          response.headers['ETag']
+        end
+
+        run_test!
+      end
+
+      response '401', 'unauthorized' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        let(:'X-Api-Key') { nil }
 
         run_test!
       end

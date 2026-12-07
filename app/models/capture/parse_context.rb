@@ -1,0 +1,118 @@
+# What a capture parser knows about the family: today's date, the user's own
+# accounts (and which one is the everyday account per currency), categories,
+# people and the latest manual rates. The LLM parser sends #to_h with its
+# prompt; phones fetch #for_device (with the history index their rules tier
+# matches against) from GET /api/v1/captures/context and cache it by #version.
+class Capture::ParseContext
+  MAX_RATES = 20
+  MAX_CATEGORIES = 200
+  MAX_HISTORY = 200
+  HISTORY_WINDOW = 90.days
+
+  attr_reader :family, :user
+
+  def initialize(family:, user:)
+    @family = family
+    @user = user
+  end
+
+  def timezone = family.timezone.presence || "UTC"
+
+  def today = Time.current.in_time_zone(timezone).to_date
+
+  def to_h
+    {
+      today: today.iso8601,
+      timezone: timezone,
+      family_currency: family.currency,
+      accounts: accounts.map { |a| account_row(a) },
+      categories: categories.map { |c| { id: c.id, name: c.name } },
+      counterparties: counterparties.map { |c| { name: c.name, aliases: Array(c.try(:aliases)) } },
+      rates: manual_rates
+    }
+  end
+
+  def for_device
+    @for_device ||= to_h.merge(history: history)
+  end
+
+  # Changes whenever anything in #for_device does, today's date included.
+  def version
+    @version ||= Digest::SHA256.hexdigest(for_device.to_json)
+  end
+
+  # The person's own accounts; a counterparty's debt accounts are reached
+  # through `counterparty`, not picked as an account.
+  def accounts
+    @accounts ||= begin
+      scope = family.accounts.visible.accessible_by(user)
+      scope = scope.where(counterparty_id: nil) if Account.column_names.include?("counterparty_id")
+      scope.order(:name).to_a
+    end
+  end
+
+  def categories
+    @categories ||= family.categories.order(:name).limit(MAX_CATEGORIES).to_a
+  end
+
+  def counterparties
+    @counterparties ||= family.respond_to?(:counterparties) ? family.counterparties.order(:name).to_a : []
+  end
+
+  # Per currency, the account everyday spending comes from: a depository
+  # account named like "cash", else the first depository account.
+  def everyday_account_ids
+    @everyday_account_ids ||= accounts.select { |a| a.accountable_type == "Depository" }
+                                      .group_by(&:currency)
+                                      .values
+                                      .map { |list| (list.find { |a| a.name.match?(/cash|наличн|nagt/i) } || list.first).id }
+  end
+
+  def everyday_account_for(currency)
+    return if currency.blank?
+
+    accounts.find { |a| everyday_account_ids.include?(a.id) && a.currency == currency }
+  end
+
+  # Names of the person's recent ordinary transactions, most frequent first,
+  # each with the category and account it most often went to.
+  def history
+    @history ||= history_rows.uniq { |row| row[:name].downcase }.first(MAX_HISTORY)
+  end
+
+  private
+    def account_row(account)
+      {
+        id: account.id,
+        name: account.name,
+        type: account.accountable_type,
+        currency: account.currency,
+        everyday: everyday_account_ids.include?(account.id)
+      }
+    end
+
+    def manual_rates
+      return [] unless defined?(ManualExchangeRate)
+
+      ManualExchangeRate.order(date: :desc).limit(MAX_RATES).map do |rate|
+        { from: rate.from_currency, to: rate.to_currency, rate: rate.rate.to_s, since: rate.date.iso8601 }
+      end
+    end
+
+    def history_rows
+      return [] if accounts.empty?
+
+      Entry.joins("INNER JOIN transactions ON transactions.id = entries.entryable_id")
+           .where(entryable_type: "Transaction", account_id: accounts.map(&:id), excluded: false)
+           .where(date: (today - HISTORY_WINDOW)..today)
+           .where(transactions: { kind: "standard" })
+           .where.not(name: [ nil, "" ])
+           .group("entries.name", "transactions.category_id", "entries.account_id")
+           .order(Arel.sql("COUNT(*) DESC, MAX(entries.date) DESC, entries.name"))
+           .limit(MAX_HISTORY * 3)
+           .pluck("entries.name", "transactions.category_id", "entries.account_id", Arel.sql("COUNT(*)"), Arel.sql("MAX(entries.date)"))
+           .map do |name, category_id, account_id, count, last_date|
+             { name: name, category_id: category_id, account_id: account_id, count: count, last_used: last_date.iso8601 }
+           end
+    end
+end

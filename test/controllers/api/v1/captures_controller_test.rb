@@ -121,6 +121,110 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  # create with operations parsed on the phone
+
+  test "create takes the phone's operations instead of parsing on the server" do
+    server = stub_capture_parser
+
+    post api_v1_captures_url,
+      params: { text: "coffee 25", mode: "draft", parser: "device:rules", operations: [ expense_operation.merge("amount" => "25,5", "confidence" => 7) ] },
+      headers: api_headers(@write_key), as: :json
+
+    assert_response :created
+    assert_empty server.calls
+    body = response.parsed_body
+    assert_equal "draft", body["status"]
+    assert_equal "device:rules", body["parser"]
+    assert_equal [ "25.50", @account.id, 1.0 ], body["operations"].first.values_at("amount", "account_id", "confidence")
+  end
+
+  test "the phone's operations are auto-saved under the same policy as the LLM's" do
+    category = categories(:food_and_drink)
+    [ 20, 25, 30 ].each_with_index do |amount, i|
+      Entry.create!(account: @account, name: "Coffee", date: (i + 1).days.ago.to_date, currency: "USD", amount: amount, entryable: Transaction.new(category: category))
+    end
+
+    post api_v1_captures_url,
+      params: { text: "coffee 25", parser: "device:apple_fm", operations: [ expense_operation(category_id: category.id, confidence: 0.9) ] },
+      headers: api_headers(@write_key), as: :json
+
+    assert_response :created
+    assert_equal "auto_saved", response.parsed_body["status"]
+    assert_equal true, response.parsed_body["auto_saved"]
+    assert_equal "device:apple_fm", response.parsed_body["parser"]
+  end
+
+  test "create rejects another family's ids in the phone's operations and falls back to the server parse" do
+    foreign_account = families(:empty).accounts.create!(name: "Theirs", accountable: Depository.new, balance: 0, currency: "EUR")
+    server = stub_capture_parser(operations: [ expense_operation ], parser: "server:llm")
+
+    post api_v1_captures_url,
+      params: { text: "lunch 10", mode: "draft", parser: "device:local_model", operations: [
+        expense_operation(account: foreign_account),
+        transfer_operation(to: foreign_account)
+      ] },
+      headers: api_headers(@write_key), as: :json
+
+    assert_response :created
+    assert_equal 1, server.calls.size
+    assert_equal "server:llm", response.parsed_body["parser"]
+    assert_not_includes response.body, foreign_account.id
+  end
+
+  test "create validates the phone's operations and parser" do
+    [
+      [ { text: "x", operations: [ expense_operation ] }, "parser must be one of device:rules, device:apple_fm, device:local_model" ],
+      [ { text: "x", operations: [ expense_operation ], parser: "server:llm" }, "parser must be one of device:rules, device:apple_fm, device:local_model" ],
+      [ { text: "x", parser: "device:rules" }, "parser is only allowed with operations" ],
+      [ { text: "x", operations: { kind: "expense" }, parser: "device:rules" }, "operations must be an array" ],
+      [ { text: "x", operations: Array.new(21) { expense_operation }, parser: "device:rules" }, "operations can have at most 20 items" ]
+    ].each do |params, message|
+      assert_no_difference "Capture.count" do
+        post api_v1_captures_url, params: params, headers: api_headers(@write_key), as: :json
+      end
+
+      assert_response :unprocessable_entity
+      assert_equal message, response.parsed_body["message"]
+    end
+  end
+
+  # context
+
+  test "context returns the parse context with a version and history" do
+    foreign_account = families(:empty).accounts.create!(name: "Theirs", accountable: Depository.new, balance: 0, currency: "USD")
+
+    get context_api_v1_captures_url, headers: api_headers(@read_key)
+
+    assert_response :success
+    body = response.parsed_body
+    assert_match(/\A\h{64}\z/, body["version"])
+    assert_includes body["accounts"].map { |a| a["id"] }, @account.id
+    assert_not_includes body["accounts"].map { |a| a["id"] }, foreign_account.id
+    assert_equal %w[today timezone family_currency accounts categories counterparties rates history version].sort, body.keys.sort
+    assert body["history"].all? { |row| row.keys.sort == %w[account_id category_id count last_used name] }
+  end
+
+  test "context answers 304 while nothing changed" do
+    get context_api_v1_captures_url, headers: api_headers(@read_key)
+    etag = response.headers["ETag"]
+    assert etag.present?
+
+    get context_api_v1_captures_url, headers: api_headers(@read_key).merge("If-None-Match" => etag)
+    assert_response :not_modified
+    assert_empty response.body
+
+    @family.categories.create!(name: "Pets")
+    get context_api_v1_captures_url, headers: api_headers(@read_key).merge("If-None-Match" => etag)
+    assert_response :success
+    assert_includes response.parsed_body["categories"].map { |c| c["name"] }, "Pets"
+  end
+
+  test "context requires authentication" do
+    get context_api_v1_captures_url
+
+    assert_response :unauthorized
+  end
+
   # index / show
 
   test "index lists the user's captures newest first" do

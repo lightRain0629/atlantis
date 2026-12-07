@@ -3,6 +3,7 @@
 json.id capture.id
 json.status capture.status
 json.source capture.source
+json.parser capture.parser
 json.input do
   json.text capture.input_text
   json.files capture.files do |file|

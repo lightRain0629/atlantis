@@ -7,9 +7,9 @@ class Api::V1::CapturesController < Api::V1::BaseController
   MAX_TEXT_LENGTH = 10_000
   MAX_CLIENT_REF_LENGTH = 255
 
-  before_action :ensure_read_scope, only: %i[index show]
-  before_action :ensure_write_scope, except: %i[index show]
-  before_action :set_capture, except: %i[index create]
+  before_action :ensure_read_scope, only: %i[index show context]
+  before_action :ensure_write_scope, except: %i[index show context]
+  before_action :set_capture, except: %i[index create context]
 
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
   rescue_from Capture::Error, with: :render_capture_error
@@ -28,6 +28,14 @@ class Api::V1::CapturesController < Api::V1::BaseController
     render :show
   end
 
+  # What the phone's own parser needs, cached there by `version` (also the ETag).
+  def context
+    parse_context = Capture::ParseContext.new(family: current_resource_owner.family, user: current_resource_owner)
+    return unless stale?(etag: parse_context.version)
+
+    render_json({ version: parse_context.version }.merge(parse_context.for_device))
+  end
+
   def create
     if params[:files].present?
       return render_json({ error: "unsupported_file_type", message: "File uploads are not supported yet" }, status: :unsupported_media_type)
@@ -42,7 +50,9 @@ class Api::V1::CapturesController < Api::V1::BaseController
       source: params[:source],
       mode: params[:mode],
       locale: params[:locale],
-      client_ref: params[:client_ref]
+      client_ref: params[:client_ref],
+      operations: device_operations_param,
+      parser: params[:parser]
     )
     render :show, status: created ? :created : :ok
   end
@@ -97,7 +107,25 @@ class Api::V1::CapturesController < Api::V1::BaseController
       return "locale is not supported" if params[:locale].present? && !I18n.available_locales.map(&:to_s).include?(params[:locale])
       return "client_ref must be a string" unless params[:client_ref].nil? || params[:client_ref].is_a?(String)
 
-      "client_ref is too long (maximum is #{MAX_CLIENT_REF_LENGTH} characters)" if params[:client_ref].to_s.length > MAX_CLIENT_REF_LENGTH
+      return "client_ref is too long (maximum is #{MAX_CLIENT_REF_LENGTH} characters)" if params[:client_ref].to_s.length > MAX_CLIENT_REF_LENGTH
+
+      device_operations_error
+    end
+
+    def device_operations_error
+      return "parser is only allowed with operations" if !params.key?(:operations) && params.key?(:parser)
+      return unless params.key?(:operations)
+
+      operations = params.to_unsafe_h["operations"]
+      return "operations must be an array" unless operations.is_a?(Array)
+      return "operations can have at most #{Capture::MAX_OPERATIONS} items" if operations.size > Capture::MAX_OPERATIONS
+
+      "parser must be one of #{Capture::DEVICE_PARSERS.join(', ')}" unless Capture::DEVICE_PARSERS.include?(params[:parser])
+    end
+
+    # Operations the phone parsed, checked by Capture::OperationSanitizer.
+    def device_operations_param
+      params.to_unsafe_h["operations"] if params.key?(:operations)
     end
 
     # Passed through unpermitted on purpose: strong params would silently drop

@@ -210,6 +210,12 @@ RSpec.configure do |config|
               id: { type: :string, format: :uuid },
               status: { type: :string, enum: %w[parsing failed draft needs_input auto_saved confirmed discarded] },
               source: { type: :string, enum: %w[app siri shortcut share api] },
+              parser: {
+                type: :string,
+                nullable: true,
+                enum: [ *Capture::PARSERS, nil ],
+                description: 'Where the operations were parsed: on the server (llm, or stub when AI is unavailable) or on the phone'
+              },
               input: {
                 type: :object,
                 properties: {
@@ -240,6 +246,61 @@ RSpec.configure do |config|
               entry_ids: { type: :array, items: { type: :string, format: :uuid } },
               created_at: { type: :string, format: :'date-time' },
               confirmed_at: { type: :string, format: :'date-time', nullable: true }
+            }
+          },
+          CaptureParseContext: {
+            type: :object,
+            required: %w[version today timezone family_currency accounts categories counterparties rates history],
+            properties: {
+              version: { type: :string, description: 'Changes whenever the context does; also sent as the ETag' },
+              today: { type: :string, format: :date },
+              timezone: { type: :string },
+              family_currency: { type: :string },
+              accounts: {
+                type: :array,
+                items: {
+                  type: :object,
+                  required: %w[id name type currency everyday],
+                  properties: {
+                    id: { type: :string, format: :uuid },
+                    name: { type: :string },
+                    type: { type: :string },
+                    currency: { type: :string },
+                    everyday: { type: :boolean, description: 'The account everyday spending in this currency comes from' }
+                  }
+                }
+              },
+              categories: {
+                type: :array,
+                items: { type: :object, required: %w[id name], properties: { id: { type: :string, format: :uuid }, name: { type: :string } } }
+              },
+              counterparties: {
+                type: :array,
+                items: { type: :object, required: %w[name aliases], properties: { name: { type: :string }, aliases: { type: :array, items: { type: :string } } } }
+              },
+              rates: {
+                type: :array,
+                items: {
+                  type: :object,
+                  required: %w[from to rate since],
+                  properties: { from: { type: :string }, to: { type: :string }, rate: { type: :string }, since: { type: :string, format: :date } }
+                }
+              },
+              history: {
+                type: :array,
+                description: 'Recent transaction names, most frequent first, with the category and account each most often went to',
+                items: {
+                  type: :object,
+                  required: %w[name category_id account_id count last_used],
+                  properties: {
+                    name: { type: :string },
+                    category_id: { type: :string, format: :uuid, nullable: true },
+                    account_id: { type: :string, format: :uuid },
+                    count: { type: :integer },
+                    last_used: { type: :string, format: :date }
+                  }
+                }
+              }
             }
           },
           CaptureCollection: {

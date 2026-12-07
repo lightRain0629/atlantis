@@ -4,6 +4,10 @@
 class Capture < ApplicationRecord
   SOURCES = %w[app siri shortcut share api].freeze
   MODES = %w[auto draft].freeze
+  # Where a capture's operations were parsed: on the server (by the LLM, or
+  # the stub when AI is unavailable) or on the phone, which sends them with create.
+  DEVICE_PARSERS = %w[device:rules device:apple_fm device:local_model].freeze
+  PARSERS = (%w[server:llm server:stub] + DEVICE_PARSERS).freeze
   MAX_OPERATIONS = 20
   UNDO_WINDOW = 7.days
   # A capture still "parsing" after this long was abandoned (its process died),
@@ -109,6 +113,7 @@ class Capture < ApplicationRecord
 
   validates :source, inclusion: { in: SOURCES }
   validates :mode, inclusion: { in: MODES }
+  validates :parser, inclusion: { in: PARSERS }, allow_nil: true
   validates :locale, inclusion: { in: ->(_) { I18n.available_locales.map(&:to_s) } }, allow_nil: true
   validate :input_present, on: :create
 
@@ -126,10 +131,14 @@ class Capture < ApplicationRecord
     # request: it returns the earlier capture (parsing it again if that parse
     # failed), or raises InProgressError while the first request still parses.
     # The second value says whether this call created the capture.
-    def start!(user:, text:, source: nil, mode: nil, locale: nil, client_ref: nil)
+    #
+    # `operations` parsed on the phone (with `parser`, one of DEVICE_PARSERS)
+    # replace the server parse; see Capture::DeviceParser.
+    def start!(user:, text:, source: nil, mode: nil, locale: nil, client_ref: nil, operations: nil, parser: nil)
+      device_parser = Capture::DeviceParser.new(operations, parser: parser) unless operations.nil?
       client_ref = client_ref.presence
       if client_ref && (existing = user.captures.find_by(client_ref: client_ref))
-        return [ existing.resume!, false ]
+        return [ existing.resume!(device_parser), false ]
       end
 
       capture = user.captures.create!(
@@ -141,17 +150,17 @@ class Capture < ApplicationRecord
         locale: locale.presence,
         client_ref: client_ref
       )
-      [ capture.parse_input!, true ]
+      [ capture.parse_input!(device_parser), true ]
     rescue ActiveRecord::RecordNotUnique
       raise unless client_ref && (existing = user.captures.find_by(client_ref: client_ref))
 
-      [ existing.resume!, false ]
+      [ existing.resume!(device_parser), false ]
     end
   end
 
   # Parses a failed or abandoned capture again: a create retry with the same
   # client_ref, or an answer with no answers.
-  def resume!
+  def resume!(with_parser = nil)
     return self unless parsing? || failed?
     raise InProgressError if parsing? && updated_at > PARSE_TIMEOUT.ago
 
@@ -161,15 +170,15 @@ class Capture < ApplicationRecord
                         .update_all(status: "parsing", parse_error: nil, parse_error_code: nil, updated_at: Time.current)
     raise InProgressError if claimed.zero?
 
-    reload.parse_input!
+    reload.parse_input!(with_parser)
   end
 
   # Parses a capture in "parsing". When the parser fails the capture stays,
   # as "failed", so a retry with the same client_ref (or an answer with no
   # answers) parses it again. An unexpected error also marks it failed, so it
   # isn't left in "parsing", and is raised again.
-  def parse_input!
-    apply_parse_result!(call_parser, from: %w[parsing])
+  def parse_input!(with_parser = nil)
+    apply_parse_result!(call_parser(with_parser: with_parser), from: %w[parsing])
   rescue ParseFailedError, InvalidError => e
     mark_failed!(e.message, code: e.is_a?(ParseFailedError) ? e.code : nil)
     self
@@ -292,9 +301,9 @@ class Capture < ApplicationRecord
 
     # Runs the parser outside any lock, since it may be slow. Parser errors
     # are logged for support and raised as ParseFailedError.
-    def call_parser(parser_answers = answers)
+    def call_parser(parser_answers = answers, with_parser: nil)
       self.answers = parser_answers
-      self.class.parser.call(self).to_h.symbolize_keys
+      (with_parser || self.class.parser).call(self).to_h.symbolize_keys
     rescue StandardError => e
       DebugLogEntry.capture(
         category: "capture",
@@ -321,6 +330,8 @@ class Capture < ApplicationRecord
         self.questions = normalize_questions(result[:questions])
         self.status = questions.any? ? "needs_input" : "draft"
         self.speech = result[:speech].presence || build_speech
+        # The LLM's and the phone's results name their parser; the stub's doesn't.
+        self.parser = result[:parser].presence || "server:stub"
         save!
       end
 
