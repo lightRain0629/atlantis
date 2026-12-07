@@ -1,20 +1,22 @@
 <%# locals: (entry:, disabled:) %>
-<%# The transaction's own rate, for an entry in another currency than its account. %>
+<%# The transaction's own rate, for an entry in another currency than its account. The wrapper is always there, so a currency change can bring the field in or take it out. %>
 <% account_currency = entry.account.currency %>
-<% if entry.currency != account_currency && !entry.transaction.transfer? %>
-  <%= styled_form_with model: entry,
-        url: transaction_path(entry),
-        data: { controller: "auto-submit-form" } do |f| %>
-    <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
-    <%= f.fields_for :entryable do |ef| %>
-      <%= ef.number_field :exchange_rate,
-            label: t("transactions.exchange_rate.label", from: entry.currency, to: account_currency),
-            help_text: t("transactions.exchange_rate.help", from: entry.currency, to: account_currency),
-            min: "0.00000000000001",
-            step: "any",
-            disabled: disabled,
-            "data-auto-submit-form-target": "auto",
-            "data-autosubmit-trigger-event": "change" %>
+<%= tag.div id: dom_id(entry, :exchange_rate), class: "contents" do %>
+  <% if entry.currency != account_currency && !entry.transaction.transfer? %>
+    <%= styled_form_with model: entry,
+          url: transaction_path(entry),
+          data: { controller: "auto-submit-form" } do |f| %>
+      <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
+      <%= f.fields_for :entryable do |ef| %>
+        <%= ef.number_field :exchange_rate,
+              label: t("transactions.exchange_rate.label", from: entry.currency, to: account_currency),
+              help_text: t("transactions.exchange_rate.help", from: entry.currency, to: account_currency),
+              min: "0.00000000000001",
+              step: "any",
+              disabled: disabled,
+              "data-auto-submit-form-target": "auto",
+              "data-autosubmit-trigger-event": "change" %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

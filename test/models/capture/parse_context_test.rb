@@ -28,6 +28,18 @@ class Capture::ParseContextTest < ActiveSupport::TestCase
     assert_equal [ @food.id, @account.id, 3, Date.current.iso8601 ], coffee.values_at(:category_id, :account_id, :count, :last_used)
   end
 
+  test "only accounts the person can record into are offered or accepted" do
+    member = users(:family_member)
+    context = Capture::ParseContext.new(family: @family, user: member)
+
+    assert_includes context.accounts, accounts(:depository), "shared with full control"
+    assert_not_includes context.accounts, accounts(:credit_card), "shared read only"
+
+    sanitizer = Capture::OperationSanitizer.new(context)
+    read_only = { "kind" => "expense", "amount" => 5, "currency" => "USD", "account_id" => accounts(:credit_card).id }
+    assert_not_equal accounts(:credit_card).id, sanitizer.operation(read_only)&.dig("account_id")
+  end
+
   test "the device payload adds history to the LLM's context" do
     assert_equal @context.to_h, @context.for_device.except(:history)
     assert_equal @context.history, @context.for_device[:history]
@@ -39,5 +51,26 @@ class Capture::ParseContextTest < ActiveSupport::TestCase
 
     @family.categories.create!(name: "Pets")
     assert_not_equal version, Capture::ParseContext.new(family: @family, user: @user).version
+  end
+
+  test "tied data gives the same version on every build" do
+    pets = @family.categories.create!(name: "Pets")
+    twin = @family.accounts.create!(name: accounts(:depository).name, accountable: Depository.new, balance: 0, currency: "USD")
+    [ accounts(:depository), twin ].each do |account|
+      create_transaction(account: account, name: "Vet", category: pets)
+      create_transaction(account: account, name: "Vet", category: nil)
+    end
+    ManualExchangeRate.create!(from_currency: "USD", to_currency: "TMT", date: Date.current, rate: 19.8)
+    ManualExchangeRate.create!(from_currency: "EUR", to_currency: "TMT", date: Date.current, rate: 21.5)
+
+    versions = 5.times.map { Capture::ParseContext.new(family: @family, user: @user).version }
+
+    assert_equal 1, versions.uniq.size
+    context = Capture::ParseContext.new(family: @family, user: @user)
+    same_name = context.accounts.select { |account| account.name == twin.name }
+    assert_equal same_name.map(&:id).sort, same_name.map(&:id), "accounts with the same name are ordered by id"
+    vet = context.history.find { |row| row[:name] == "Vet" }
+    assert_equal [ pets.id, [ accounts(:depository).id, twin.id ].min ], vet.values_at(:category_id, :account_id),
+                 "a tie prefers the categorized row, then the first account"
   end
 end

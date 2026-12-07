@@ -43,6 +43,13 @@ class Transaction::StoredRateTest < ActiveSupport::TestCase
     assert_equal 9, expense_total
   end
 
+  test "with the account already in the report currency the stored rate needs no lookup" do
+    entry = expense(@cash, 10, "USD", rate: 20)
+    no_lookup = ->(*) { flunk "no rate lookup expected" }
+
+    assert_equal 200, Transaction::StoredRate.convert(entry, entry.amount, to: "TMT", rate_lookup: no_lookup)
+  end
+
   test "only a positive number or a plain decimal string counts as a rate" do
     entry = expense(@cash, 10, "USD", rate: 20)
 
@@ -51,6 +58,16 @@ class Transaction::StoredRateTest < ActiveSupport::TestCase
       assert_equal expected, expense_total, "rate #{value.inspect}"
       assert_equal expected, report_amount(entry.reload), "reports rate #{value.inspect}"
     end
+  end
+
+  test "splitting an entry keeps its rate on every part" do
+    entry = expense(@cash, 10, "USD", rate: 20)
+
+    parts = entry.split!([ { name: "A", amount: 6, category_id: nil }, { name: "B", amount: 4, category_id: nil } ])
+
+    assert_equal [ 20, 20 ], parts.map { |part| Transaction::StoredRate.rate_for(part.transaction) }
+    assert_equal 200, expense_total
+    assert_equal [ 120, 80 ], parts.map { |part| report_amount(part.reload) }
   end
 
   test "the cash flow and its daily series use the rate" do

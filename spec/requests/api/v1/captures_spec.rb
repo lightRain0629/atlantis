@@ -173,7 +173,8 @@ RSpec.describe 'API V1 Captures', type: :request do
     get 'Get the parse context' do
       tags 'Captures'
       description "What the phone's own parser needs: today's date, the user's accounts, categories, people, the latest " \
-                  'manual rates and the history index. Cache it by version and send the ETag back in If-None-Match.'
+                  'manual rates and the history index. Cache it with the ETag response header and send that header back ' \
+                  'unchanged in If-None-Match (the version field itself is not the ETag).'
       security [ { apiKeyAuth: [] } ]
       produces 'application/json'
       parameter name: 'If-None-Match', in: :header, required: false, schema: { type: :string }

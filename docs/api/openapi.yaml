@@ -6979,7 +6979,8 @@ paths:
       - Captures
       description: 'What the phone''s own parser needs: today''s date, the user''s
         accounts, categories, people, the latest manual rates and the history index.
-        Cache it by version and send the ETag back in If-None-Match.'
+        Cache it with the ETag response header and send that header back unchanged
+        in If-None-Match (the version field itself is not the ETag).'
       security:
       - apiKeyAuth: []
       parameters:

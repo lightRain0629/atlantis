@@ -46,6 +46,21 @@ class Transactions::ExchangeRateFieldTest < ActionDispatch::IntegrationTest
     assert_equal 19.8, @entry.transaction.reload.exchange_rate
   end
 
+  test "a currency change brings the rate field in or takes it out" do
+    patch transaction_url(@entry), params: { entry: { currency: "TMT" } }, as: :turbo_stream
+
+    assert_response :success
+    assert_select "turbo-stream[action=replace][target=?]", dom_id(@entry, :exchange_rate) do
+      assert_select "template input[name='entry[entryable_attributes][exchange_rate]']", count: 0
+    end
+
+    patch transaction_url(@entry), params: { entry: { currency: "USD" } }, as: :turbo_stream
+
+    assert_select "turbo-stream[action=replace][target=?]", dom_id(@entry, :exchange_rate) do
+      assert_select "template label", text: I18n.t("transactions.exchange_rate.label", from: "USD", to: "TMT")
+    end
+  end
+
   test "a member who may only annotate cannot change the rate" do
     member = users(:family_member)
     @account.account_shares.create!(user: member, permission: "read_write", include_in_finances: true)

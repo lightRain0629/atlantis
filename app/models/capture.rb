@@ -320,7 +320,8 @@ class Capture < ApplicationRecord
     end
 
     # Writes a parse result if the capture is still in one of the `from`
-    # statuses, then auto-saves when allowed.
+    # statuses, then auto-saves when allowed. A parser that returns
+    # `auto_save: false` keeps the result a draft whatever the policy says.
     def apply_parse_result!(result, from:, answers: self.answers)
       with_lock do
         raise NotEditableError unless from.include?(status)
@@ -335,7 +336,7 @@ class Capture < ApplicationRecord
         save!
       end
 
-      auto_save! if Capture::AutoSavePolicy.new(self).auto_save?
+      auto_save! if result.fetch(:auto_save, true) && Capture::AutoSavePolicy.new(self).auto_save?
       self
     end
 

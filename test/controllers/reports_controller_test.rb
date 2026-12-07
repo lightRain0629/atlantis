@@ -993,6 +993,24 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_empty queries.grep(/SELECT "categories"\.\* FROM "categories" WHERE "categories"\."id" = \$1 LIMIT \$2/)
   end
 
+  # Converting a foreign-currency row reads its transaction's own rate through
+  # entry.entryable. The transactions are loaded with their entries, and the
+  # inferred inverse of Transaction#entry hands each entry its transaction, so
+  # none is loaded again per row.
+  test "index converts foreign-currency rows without loading each transaction again" do
+    account = accounts(:depository)
+    ExchangeRate.find_or_initialize_by(from_currency: "EUR", to_currency: @family.currency, date: Date.current).update!(rate: 1.1)
+    4.times do |idx|
+      account.entries.create!(name: "Foreign #{idx}", date: Date.current, amount: 10 + idx, currency: "EUR",
+                              entryable: Transaction.new(kind: "standard", exchange_rate: (1.2 if idx.even?)))
+    end
+
+    queries = capture_sql_queries { get reports_path(period_type: :monthly) }
+
+    assert_response :ok
+    assert_empty queries.grep(/SELECT "transactions"\.\* FROM "transactions" WHERE "transactions"\."id" = \$1 LIMIT \$2/)
+  end
+
   test "export transactions with API key authentication" do
     # Use an active API key with read permissions
     api_key = api_keys(:active_key)

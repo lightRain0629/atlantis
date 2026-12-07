@@ -47,6 +47,8 @@ module Transaction::StoredRate
       return amount if entry.currency == to
 
       if (stored = rate_for(entry.entryable))
+        return amount * stored if entry.account.currency == to
+
         account_rate = rate_lookup.call(entry.account.currency, to, entry.date)
         return amount * stored * account_rate if account_rate
       end

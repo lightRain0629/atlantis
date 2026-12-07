@@ -1,7 +1,8 @@
 # Stands in for the server parser when the phone already parsed the input
 # (rules + history, Apple Foundation Models or its own model). Its operations
 # go through the same Capture::OperationSanitizer as the LLM's. When none of
-# them survive, the input is parsed on the server after all.
+# them survive, the input is parsed on the server after all; when only some
+# do, the capture stays a draft so the person sees what was left out.
 class Capture::DeviceParser
   def initialize(operations, parser:)
     raise ArgumentError, "parser must be one of #{Capture::DEVICE_PARSERS.join(', ')}" unless Capture::DEVICE_PARSERS.include?(parser)
@@ -18,7 +19,7 @@ class Capture::DeviceParser
     if sanitized.empty? && capture.input_text.present?
       Capture.parser.call(capture)
     else
-      { operations: sanitized, questions: [], speech: nil, parser: parser }
+      { operations: sanitized, questions: [], speech: nil, parser: parser, auto_save: sanitized.size == operations.size }
     end
   end
 

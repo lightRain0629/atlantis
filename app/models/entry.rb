@@ -776,6 +776,9 @@ class Entry < ApplicationRecord
       raise ActiveRecord::RecordInvalid.new(self), "Split amounts must sum to parent amount (expected #{amount}, got #{total})"
     end
 
+    # Parts keep the parent's currency, so they keep its rate into the account's currency too.
+    stored_rate = entryable.try(:numeric_exchange_rate)
+
     self.class.transaction do
       children = splits.map do |split_attrs|
         child_transaction = Transaction.new(
@@ -784,6 +787,7 @@ class Entry < ApplicationRecord
           tag_ids: split_attrs[:tag_ids] || [],
           kind: entryable.try(:kind)
         )
+        child_transaction.exchange_rate = stored_rate if stored_rate
         if lock_attributes
           locked_at = Time.current
           child_transaction.locked_attributes = split_attrs.slice(:category_id, :merchant_id).compact_blank.keys.index_with { locked_at }

@@ -219,6 +219,17 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.parsed_body["categories"].map { |c| c["name"] }, "Pets"
   end
 
+  # capture-api.md tells clients to send the ETag header back, not `version`:
+  # Rails digests the version into a weak ETag.
+  test "context matches only the ETag header it sent, not the raw version" do
+    get context_api_v1_captures_url, headers: api_headers(@read_key)
+    version = response.parsed_body["version"]
+    assert_not_equal version, response.headers["ETag"]
+
+    get context_api_v1_captures_url, headers: api_headers(@read_key).merge("If-None-Match" => version)
+    assert_response :success
+  end
+
   test "context requires authentication" do
     get context_api_v1_captures_url
 

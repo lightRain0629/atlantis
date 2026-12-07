@@ -53,6 +53,21 @@ class Capture::DeviceParserTest < ActiveSupport::TestCase
     assert low_confidence.draft?
   end
 
+  test "a capture missing an operation the phone sent stays a draft" do
+    [ 20, 25, 30 ].each_with_index do |amount, i|
+      create_transaction(account: @cash, category: @category, amount: amount, date: (i + 1).days.ago.to_date)
+    end
+
+    capture, = Capture.start!(user: @user, text: "coffee 25 and a transfer", parser: "device:apple_fm", operations: [
+      expense_operation(account: @cash, category_id: @category.id, confidence: 0.9),
+      { "kind" => "transfer", "amount" => 10, "currency" => "USD", "account_id" => @cash.id, "to_account_id" => @foreign_account.id }
+    ])
+
+    assert capture.draft?, "the surviving expense alone would auto-save"
+    assert_equal 1, capture.operations.size
+    assert_empty capture.entry_ids
+  end
+
   test "another family's ids never reach the capture" do
     capture, = Capture.start!(user: @user, text: "lunch 10", mode: "draft", parser: "device:rules", operations: [
       { "kind" => "expense", "amount" => 10, "currency" => "USD", "account_id" => @cash.id, "category_id" => @foreign_category.id, "confidence" => 0.9 },

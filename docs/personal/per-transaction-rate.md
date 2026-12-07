@@ -11,7 +11,7 @@ Status: task A2 (option B of `ai-routing.md`). If a change is needed, update thi
 - It must be a positive number. The form and API setter store it as a JSON number; a value written straight into `extra` also counts if it is a plain decimal string (`"20"`, `" 20.5 "`). Anything else (zero, negative, `"1e3"`, junk) is treated as no rate.
 
 Who writes it:
-- **The new-transaction form** ("Convert" / "Calculate rate" tabs) and **the transaction drawer**, which shows and edits it for an entry in another currency than its account (not for transfer legs). Clearing it goes back to the rate table. Changing it syncs the account.
+- **The new-transaction form** ("Convert" / "Calculate rate" tabs) and **the transaction drawer**, which shows and edits it for an entry in another currency than its account (not for transfer legs). Clearing it goes back to the rate table. Changing it syncs the account. The field appears or goes away as soon as the entry's currency is changed in the drawer.
 - **Captures.** `Capture::Recorder` writes the operation's `rate` as `exchange_rate` when the operation's currency differs from the account's, and for a fee in the operation's currency. `capture-api.md` defines `rate` as units of the account's currency per one unit of the operation currency, which is the same direction. `Transaction::StoredRateTest` confirms a captured `10 USD` at rate `20` on a TMT account counts as `200 TMT`.
 - **Providers** that report the rate they used (for example Wise). A rate the user edited is kept on re-import (see `Account::ProviderImportAdapter`).
 
@@ -45,4 +45,7 @@ Where it is used:
 - Only the conversion into the account's currency is per transaction. The step from the account's currency into the family currency (when they differ) uses the rate table, the same rate that converts the account's balance in net worth.
 - A rate on an entry in the account's own currency does nothing; to record that a TMT purchase cost a particular amount of dollars, put the entry in the account where the dollars were.
 - Rates of 1e20 or more are ignored by reports (the same bound as trade rates in `Holding`). The balance sync has no such bound.
+- Some figures still read only the rate table: the investment flow and investment totals (dividends, interest and other cash income in investment accounts) and property purchase costs. A transaction there with its own rate counts at the table rate in those figures, though its account's balance uses its own rate.
+- `Balance::SyncCache` hands the raw value to `Money#exchange_to`, which reads it with `.to_d`. A string written straight into `extra` that isn't a plain decimal (`"1e3"`, `"20abc"`) is ignored by reports but still counts in balances (as 1000 and 20). The form, the drawer, the API and captures always store a number, so only a direct write can cause this.
+- Splitting an entry copies its rate onto every part, so the parts still add up to the parent's amount in reports.
 - Rates per transaction don't change the instance-wide rate table; manual rates (`manual-exchange-rates.md`) are still the fallback for every entry without one.

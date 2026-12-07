@@ -36,27 +36,30 @@ class Capture::ParseContext
     @for_device ||= to_h.merge(history: history)
   end
 
-  # Changes whenever anything in #for_device does, today's date included.
+  # Changes whenever anything in #for_device does, today's date included, and
+  # only then: every list has a total order, so equal data hashes the same.
   def version
     @version ||= Digest::SHA256.hexdigest(for_device.to_json)
   end
 
-  # The person's own accounts; a counterparty's debt accounts are reached
-  # through `counterparty`, not picked as an account.
+  # The accounts the person can record into (owned, or shared with full
+  # control), so a parsed operation never names one confirm would refuse. A
+  # counterparty's debt accounts are reached through `counterparty`, not
+  # picked as an account.
   def accounts
     @accounts ||= begin
-      scope = family.accounts.visible.accessible_by(user)
+      scope = family.accounts.visible.writable_by(user)
       scope = scope.where(counterparty_id: nil) if Account.column_names.include?("counterparty_id")
-      scope.order(:name).to_a
+      scope.order(:name, :id).to_a
     end
   end
 
   def categories
-    @categories ||= family.categories.order(:name).limit(MAX_CATEGORIES).to_a
+    @categories ||= family.categories.order(:name, :id).limit(MAX_CATEGORIES).to_a
   end
 
   def counterparties
-    @counterparties ||= family.respond_to?(:counterparties) ? family.counterparties.order(:name).to_a : []
+    @counterparties ||= family.respond_to?(:counterparties) ? family.counterparties.order(:name, :id).to_a : []
   end
 
   # Per currency, the account everyday spending comes from: a depository
@@ -94,7 +97,7 @@ class Capture::ParseContext
     def manual_rates
       return [] unless defined?(ManualExchangeRate)
 
-      ManualExchangeRate.order(date: :desc).limit(MAX_RATES).map do |rate|
+      ManualExchangeRate.order(date: :desc, from_currency: :asc, to_currency: :asc, id: :asc).limit(MAX_RATES).map do |rate|
         { from: rate.from_currency, to: rate.to_currency, rate: rate.rate.to_s, since: rate.date.iso8601 }
       end
     end
@@ -108,7 +111,7 @@ class Capture::ParseContext
            .where(transactions: { kind: "standard" })
            .where.not(name: [ nil, "" ])
            .group("entries.name", "transactions.category_id", "entries.account_id")
-           .order(Arel.sql("COUNT(*) DESC, MAX(entries.date) DESC, entries.name"))
+           .order(Arel.sql("COUNT(*) DESC, MAX(entries.date) DESC, entries.name, transactions.category_id IS NULL, transactions.category_id, entries.account_id"))
            .limit(MAX_HISTORY * 3)
            .pluck("entries.name", "transactions.category_id", "entries.account_id", Arel.sql("COUNT(*)"), Arel.sql("MAX(entries.date)"))
            .map do |name, category_id, account_id, count, last_date|

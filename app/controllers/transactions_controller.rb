@@ -240,6 +240,11 @@ class TransactionsController < ApplicationController
               locals: { entry: @entry }
             ),
             turbo_stream.replace(
+              dom_id(@entry, :exchange_rate),
+              partial: "transactions/exchange_rate",
+              locals: { entry: @entry, disabled: @entry.split_child? || @entry.split_parent? || !can_edit_entry? }
+            ),
+            turbo_stream.replace(
               dom_id(@entry),
               partial: "entries/entry",
               locals: { entry: @entry, in_split_group: in_split_group }
