@@ -248,6 +248,17 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ { "question_id" => "q1", "text" => "Checking" } ], parser.calls.sole.answers
   end
 
+  test "a failing family AI key is reported as family_ai_key_failed" do
+    Capture.stubs(:parser).returns(->(_capture) { raise Capture::FamilyAiKeyFailedError.new(reason: :unauthorized) })
+
+    post api_v1_captures_url, params: { text: "coffee" }, headers: api_headers(@write_key), as: :json
+
+    assert_response :created
+    error = response.parsed_body["error"]
+    assert_equal "family_ai_key_failed", error["code"]
+    assert_match "Fix the key or remove it in Settings", error["message"]
+  end
+
   test "answer returns 502 and keeps the capture when the parser fails" do
     capture = create_capture(status: "needs_input", questions: [ { "id" => "q1", "text" => "?" } ])
     Capture.stubs(:parser).returns(->(_capture) { raise "LLM timeout" })

@@ -73,6 +73,21 @@ class Capture < ApplicationRecord
     def default_message = "The capture could not be parsed"
   end
 
+  # The family's own AI key failed. It never falls back to the platform key.
+  class FamilyAiKeyFailedError < ParseFailedError
+    def initialize(message = nil, reason: nil, errors: nil)
+      @reason = reason
+      super(message, errors: errors)
+    end
+
+    def code = "family_ai_key_failed"
+
+    def default_message
+      reason = " (#{@reason.to_s.humanize(capitalize: false)})" if @reason.present?
+      "Your family's AI key did not work#{reason}. Fix the key or remove it in Settings to use the free AI quota again"
+    end
+  end
+
   class AccountNotWritableError < Error
     def code = "forbidden"
     def status = :forbidden
@@ -143,7 +158,7 @@ class Capture < ApplicationRecord
     # One conditional update claims the parse, so concurrent retries can't both run it.
     claimed = self.class.where(id: id)
                         .where("status = 'failed' OR (status = 'parsing' AND updated_at <= ?)", PARSE_TIMEOUT.ago)
-                        .update_all(status: "parsing", parse_error: nil, updated_at: Time.current)
+                        .update_all(status: "parsing", parse_error: nil, parse_error_code: nil, updated_at: Time.current)
     raise InProgressError if claimed.zero?
 
     reload.parse_input!
@@ -156,7 +171,7 @@ class Capture < ApplicationRecord
   def parse_input!
     apply_parse_result!(call_parser, from: %w[parsing])
   rescue ParseFailedError, InvalidError => e
-    mark_failed!(e.message)
+    mark_failed!(e.message, code: e.is_a?(ParseFailedError) ? e.code : nil)
     self
   rescue StandardError
     begin
@@ -290,7 +305,7 @@ class Capture < ApplicationRecord
         user: user,
         metadata: { capture_id: id, capture_source: source }
       )
-      raise ParseFailedError
+      raise e.is_a?(ParseFailedError) ? e : ParseFailedError
     ensure
       restore_attributes
     end
@@ -313,11 +328,11 @@ class Capture < ApplicationRecord
       self
     end
 
-    def mark_failed!(message)
+    def mark_failed!(message, code: nil)
       reload.with_lock do
         next unless parsing?
 
-        update!(status: "failed", parse_error: message, speech: I18n.with_locale(effective_locale) { I18n.t("captures.speech.failed") })
+        update!(status: "failed", parse_error: message, parse_error_code: code, speech: I18n.with_locale(effective_locale) { I18n.t("captures.speech.failed") })
       end
     end
 

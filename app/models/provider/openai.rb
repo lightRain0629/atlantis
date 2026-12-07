@@ -285,8 +285,8 @@ class Provider::Openai < Provider
     end
   end
 
-  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil)
-    with_provider_response do
+  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil, usage_metadata: {})
+    with_provider_response(error_transformer: method(:capture_error)) do
       effective_model = model.presence || @default_model
 
       trace = create_langfuse_trace(name: "openai.parse_capture", input: { text: text })
@@ -298,7 +298,8 @@ class Provider::Openai < Provider
         context: context,
         conversation: conversation,
         langfuse_trace: trace,
-        family: family
+        family: family,
+        usage_metadata: usage_metadata
       ).parse
 
       finish_langfuse_trace(trace: trace, output: result)
@@ -506,6 +507,14 @@ class Provider::Openai < Provider
 
   private
     attr_reader :client
+
+    # Keeps what kind of failure it was (Ai::Error, as a symbol) in failure_code,
+    # so Capture::LlmProviderChain can tell an outage from a refused request.
+    def capture_error(error)
+      kind = Ai::Error.from_exception(error)
+      details = error.response&.dig(:body) if error.is_a?(Faraday::Error)
+      Error.new(error.message, details: details, failure_code: kind&.class&.name&.demodulize&.underscore&.to_sym)
+    end
 
     # Substitutes {session_id} into session-valued extra headers for this chat
     # request. Static headers were already set at construction; a session

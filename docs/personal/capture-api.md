@@ -33,7 +33,9 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 }
 ```
 - `status`: `parsing` (create is still running the parser) · `failed` (the parser failed; see `error`) · `draft` (waiting for confirm) · `needs_input` (has `questions`; it can't be confirmed until they're answered) · `auto_saved` (records created without confirmation) · `confirmed` · `discarded`.
-- `error`: `null`, or `{ "code": "parse_failed", "message": "..." }` when `status` is `failed`. The message is safe to show; the underlying cause goes to the debug log, not the client.
+- `error`: `null`, or `{ "code": "...", "message": "..." }` when `status` is `failed`. The message is safe to show; the underlying cause goes to the debug log, not the client. Codes:
+  - `parse_failed`: the parser failed (the platform's AI is down, or answered with something unusable). A retry may succeed.
+  - `family_ai_key_failed`: the family's own AI key (see "Provider choice" below) failed: revoked, out of credit, rate limited or unreachable. The message names the reason and asks the user to fix the key or remove it in Settings. It doesn't fall back to the platform key, so retrying won't help until the key is fixed or removed.
 - `source`: `app` | `siri` | `shortcut` | `share` | `api`. Used for analytics and auto-save policy.
 - `speech`: one short sentence in the user's locale, for Siri or a TTS to read aloud. It covers all operations.
 - `entry_ids`: the entries created by confirm or auto-save. Undo removes these.
@@ -127,7 +129,7 @@ The list is the user's captures, newest first, paginated like the other index en
 `{ "operations": [Operation] }` replaces the whole operations list after the user edits it. Allowed only in `draft` / `needs_input` (otherwise `409 capture_not_editable`). The same validation as confirm applies, without saving anything. The questions stay: a `needs_input` capture still needs `answer`.
 
 ### `POST /api/v1/captures/:id/answer`
-`{ "answers": [{ "question_id": "q1", "text": "Lent to him" }] }` re-parses with the answers added to the context and returns the updated Capture (it may now auto-save). Siri uses this for its follow-up question. Each `question_id` must be one of the capture's current questions (otherwise `422`); answers accumulate across calls. If the parser fails → `502 parse_failed`, and the capture is left exactly as it was (answers not saved). A `parsing` capture → `409 capture_in_progress` (also for PATCH, confirm and DELETE).
+`{ "answers": [{ "question_id": "q1", "text": "Lent to him" }] }` re-parses with the answers added to the context and returns the updated Capture (it may now auto-save). Siri uses this for its follow-up question. Each `question_id` must be one of the capture's current questions (otherwise `422`); answers accumulate across calls. If the parser fails → `502 parse_failed` (`502 family_ai_key_failed` when the family's own key failed), and the capture is left exactly as it was (answers not saved). A `parsing` capture → `409 capture_in_progress` (also for PATCH, confirm and DELETE).
 
 On a `failed` capture, `{ "answers": [] }` parses the input again, as a create retry with the same `client_ref` would, and returns the capture with 200 (`draft`, `needs_input`, `auto_saved`, or `failed` again with `error`). Any other answers on a `failed` capture → `409 capture_not_editable`; an empty list on any other capture → `422`.
 
@@ -154,11 +156,18 @@ Thresholds live in one place (`Capture::AutoSavePolicy`) with constants that can
 - `Capture.parser` returns the parser in use; A4b swaps in its class there. Until then `Capture::Parser` is a stub that returns an empty draft, which a client can fill in with PATCH. The parser reads `capture.input_text` and `capture.answers` (`[{ "question_id", "text" }]`). It runs outside any database lock. If it raises (or returns more than 20 operations), create keeps the capture as `failed` and writes a `DebugLogEntry` (category `capture`, source `capture_parser`) with the cause. A call must finish well within 2 minutes, the point after which a retry treats a `parsing` capture as abandoned.
 - The parser should leave out fields a kind refuses (see the table above), or confirm returns `422`.
 - `speech` from the parser is used as returned right after a parse. After PATCH, confirm, auto-save or undo the server writes it from the operations' summaries (`config/locales/models/capture/`).
-- One structured-output LLM call (JSON schema = the Operation schema). It doesn't use the assistant's tool loop. The provider comes from Sure's LLM config (`gemini-3.8-flash` through the OpenAI-compatible endpoint for now; later a local or open-weight model through the same interface).
+- One structured-output LLM call (JSON schema = the Operation schema). It doesn't use the assistant's tool loop. The provider is chosen by `Capture::LlmProviderChain` (see "Provider choice").
+- **Provider choice.** A family with its own AI key (`FamilyAiKey`: Gemini or OpenAI, managed in Settings → AI key and at `/api/v1/family_ai_key`) is parsed only with that key, and the person's AI switch still applies. Its `llm_usages` rows carry `metadata["key"] = "family"`, so the platform's daily quota leaves them out. If the key fails, the capture fails with `family_ai_key_failed`; it never falls back to the platform key. Without a family key, the platform's routes for `parse_capture` are tried in order (`Ai::Router#resolve` → `Ai::Plan#routes`, only OpenAI-compatible endpoints), moving to the next route when one doesn't answer, times out or returns a 5xx; each move writes a `warn` `DebugLogEntry`. Any other failure, or the last route failing, fails the capture with `parse_failed`.
 - Context sent: today's date and timezone; accounts (id, name, type, currency, and whether it's the default for everyday spending in its currency); categories; merchants; counterparties (A3); the latest manual rates; a currency glossary (manat/манат→TMT, dollar/бакс/$→USD, usdt/tether→USDT).
 - Defaults: everyday spending comes from the family's everyday cash account in the operation's currency (e.g. `Cash (TMT)`, `Cash (USD)`). Savings accounts are used only when they're named.
 - When something is ambiguous (a person or an account? a debt, a repayment, or a payment?), return a question rather than guessing.
 - Tests use a fake parser (`test/support/capture_test_helper.rb`). The real one is checked with `bin/rails capture:eval` against `test/fixtures/capture_eval.yml`.
+
+## Family AI key
+`GET / PUT / DELETE /api/v1/family_ai_key` (also Settings → AI key). Family admins only; `PUT` and `DELETE` need `read_write`, `GET` needs `read`. Other users get `403 forbidden`.
+- `PUT { "family_ai_key": { "provider": "gemini" | "openai", "api_key": "...", "model": "..." } }` adds the key (`201`) or replaces it (`200`). `model` is optional (`gemini-2.5-flash` / `gpt-4.1-mini`). The base URL comes from the provider (Gemini's OpenAI-compatible endpoint or OpenAI's) and can't be set. The key is checked with a tiny chat request first; a key the provider refuses returns `422 validation_failed` with the reason in `errors`, and the saved key stays.
+- `GET` returns `{ "provider", "model", "api_key_last4", "last_verified_at", "created_at", "updated_at" }`, or `404` when the family has no key. The key itself is never returned.
+- `DELETE` removes it (`204`); captures go back to the platform's AI.
 
 ## Debt kinds (A3 hook)
 Confirm dispatches debt kinds in one place, `Capture::Recorder#record_debt`, to A3's recorder (`docs/personal/people.md`):

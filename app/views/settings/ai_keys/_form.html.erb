@@ -1,0 +1,18 @@
+<%# locals: (ai_key:, replacing:) %>
+
+<% provider_options = FamilyAiKey::PROVIDERS.keys.map { |provider| [ t("settings.ai_keys.providers.#{provider}"), provider ] } %>
+<% default_models = FamilyAiKey::PROVIDERS.keys.map { |provider| t(".default_model", provider: t("settings.ai_keys.providers.#{provider}"), model: FamilyAiKey.default_model_for(provider)) }.join("; ") %>
+
+<%= styled_form_with model: ai_key, scope: :family_ai_key, url: settings_ai_key_path, method: :patch, class: "space-y-4" do |f| %>
+  <% if ai_key.errors.any? %>
+    <%= render DS::Alert.new(message: ai_key.errors.full_messages.to_sentence, variant: :error) %>
+  <% end %>
+
+  <section class="space-y-3">
+    <%= f.select :provider, provider_options, { label: t(".provider") }, { required: true } %>
+    <%= f.password_field :api_key, label: t(".api_key"), help_text: t(".api_key_help"), required: true, autocomplete: "off", value: nil %>
+    <%= f.text_field :model, label: t(".model"), help_text: t(".model_help", defaults: default_models), autocomplete: "off" %>
+  </section>
+
+  <%= f.submit t(replacing ? ".replace" : ".add") %>
+<% end %>

@@ -63,6 +63,23 @@ class CaptureTest < ActiveSupport::TestCase
     assert_match "parser down", DebugLogEntry.order(:created_at).last.message
   end
 
+  test "a failing family AI key fails the capture with its own code, cleared by a successful retry" do
+    Capture.stubs(:parser).returns(->(_capture) { raise Capture::FamilyAiKeyFailedError.new(reason: :no_credit) })
+
+    capture, = Capture.start!(user: @user, text: "coffee", client_ref: "family-key")
+
+    assert capture.failed?
+    assert_equal "family_ai_key_failed", capture.parse_error_code
+    assert_match "(no credit)", capture.parse_error
+    assert_match "Capture::FamilyAiKeyFailedError", DebugLogEntry.order(:created_at).last.message
+
+    stub_capture_parser(operations: [ expense_operation ])
+    capture, = Capture.start!(user: @user, text: "coffee", client_ref: "family-key")
+
+    assert_nil capture.parse_error_code
+    assert_nil capture.parse_error
+  end
+
   test "a retry with the client_ref of a failed capture parses it again" do
     Capture.stubs(:parser).returns(->(_capture) { raise "parser down" })
     failed, = Capture.start!(user: @user, text: "coffee", client_ref: "retry-me")

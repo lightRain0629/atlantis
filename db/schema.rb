@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_100003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_140502) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -414,6 +414,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100003) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "parse_error_code"
     t.index ["family_id"], name: "index_captures_on_family_id"
     t.index ["user_id", "client_ref"], name: "index_captures_on_user_id_and_client_ref", unique: true, where: "(client_ref IS NOT NULL)"
     t.index ["user_id", "created_at"], name: "index_captures_on_user_id_and_created_at"
@@ -915,6 +916,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100003) do
     t.check_constraint "categorization_shadow_rate >= 0::numeric AND categorization_shadow_rate <= 1::numeric", name: "chk_families_categorization_shadow_rate"
     t.check_constraint "default_account_sharing::text = ANY (ARRAY['shared'::character varying::text, 'private'::character varying::text])", name: "chk_families_default_account_sharing"
     t.check_constraint "month_start_day >= 1 AND month_start_day <= 28", name: "month_start_day_range"
+  end
+
+  create_table "family_ai_keys", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.string "provider", null: false
+    t.text "api_key", null: false
+    t.string "model", null: false
+    t.datetime "last_verified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_family_ai_keys_on_family_id", unique: true
   end
 
   create_table "family_documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3278,6 +3290,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100003) do
   add_foreign_key "eval_results", "eval_samples"
   add_foreign_key "eval_runs", "eval_datasets"
   add_foreign_key "eval_samples", "eval_datasets"
+  add_foreign_key "family_ai_keys", "families"
   add_foreign_key "family_documents", "account_statements", on_delete: :cascade
   add_foreign_key "family_documents", "families"
   add_foreign_key "family_exports", "families"

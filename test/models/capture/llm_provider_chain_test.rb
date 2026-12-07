@@ -1,0 +1,119 @@
+require "test_helper"
+
+class Capture::LlmProviderChainTest < ActiveSupport::TestCase
+  PARAMS = { text: "coffee 25 manat", context: {}, conversation: [] }.freeze
+
+  setup do
+    @user = users(:family_admin)
+    @family = @user.family
+    @chain = Capture::LlmProviderChain.new(family: @family, user: @user)
+    use_ai_routes(parse_capture: %w[openai/gpt-4.1-mini gpu/qwen3-8b])
+  end
+
+  test "tries the platform's routes in order and moves on when one is down" do
+    openai = provider_returning(failed_with(:upstream))
+    gpu = provider_returning(success)
+    Provider::Openai.expects(:new).with("test-key", uri_base: nil, model: "gpt-4.1-mini").returns(openai)
+    Provider::Openai.expects(:new).with("test-key", uri_base: "http://gpu.local:8080/v1", model: "qwen3-8b").returns(gpu)
+
+    assert_difference -> { DebugLogEntry.where(level: "warn", source: "capture_parser").count }, 1 do
+      assert @chain.parse_capture(**PARAMS, family: @family).success?
+    end
+    assert_equal 1, openai.calls.size
+    assert_equal 1, gpu.calls.size
+  end
+
+  test "moves on after timeouts and unreachable routes, and returns the last failure when all fail" do
+    Provider::Openai.stubs(:new).returns(provider_returning(failed_with(:timeout)), provider_returning(failed_with(:unreachable)))
+
+    response = @chain.parse_capture(**PARAMS, family: @family)
+
+    assert_not response.success?
+    assert_equal :unreachable, response.error.failure_code
+  end
+
+  test "stops at a failure the next route would share, such as a refused request" do
+    gpu = provider_returning(success)
+    Provider::Openai.stubs(:new).returns(provider_returning(failed_with(:refused)), gpu)
+
+    assert_equal :refused, @chain.parse_capture(**PARAMS, family: @family).error.failure_code
+    assert_empty gpu.calls
+  end
+
+  test "raises when the platform has no route that can parse" do
+    use_ai_routes(parse_capture: [])
+
+    assert_raises(Capture::Error) { @chain.parse_capture(**PARAMS, family: @family) }
+  end
+
+  test "a family key is used alone, and its usage is marked as the family's" do
+    own = provider_returning(success)
+    FamilyAiKey.any_instance.stubs(:llm_provider).returns(own)
+    create_family_key
+    Provider::Openai.expects(:new).never
+
+    assert chain.parse_capture(**PARAMS, family: @family).success?
+    assert_equal({ key: "family" }, own.calls.sole[:usage_metadata])
+  end
+
+  test "a failing family key fails the parse instead of falling back to the platform" do
+    FamilyAiKey.any_instance.stubs(:llm_provider).returns(provider_returning(failed_with(:unauthorized)))
+    create_family_key
+    Provider::Openai.expects(:new).never
+
+    error = assert_raises(Capture::FamilyAiKeyFailedError) { chain.parse_capture(**PARAMS, family: @family) }
+    assert_equal "family_ai_key_failed", error.code
+    assert_match "(unauthorized)", error.message
+    assert_match "remove it in Settings", error.message
+  end
+
+  test "a family key makes parsing available without platform AI, but still needs the person's switch" do
+    use_no_ai
+    assert_not chain.available?
+
+    create_family_key
+    assert chain.available?
+
+    @user.update!(ai_enabled: false)
+    assert_not chain.available?
+  end
+
+  test "family-key calls write usage rows marked key: family" do
+    create_family_key
+    OpenAI::Client.any_instance.stubs(:chat).returns(
+      "choices" => [ { "message" => { "content" => { operations: [], questions: [] }.to_json } } ],
+      "usage" => { "prompt_tokens" => 1500, "completion_tokens" => 200, "total_tokens" => 1700 }
+    )
+
+    assert_difference -> { @family.llm_usages.count }, 1 do
+      assert chain.parse_capture(**PARAMS, family: @family).success?
+    end
+    usage = @family.llm_usages.order(:created_at).last
+    assert_equal "family", usage.metadata["key"]
+    assert_equal "parse_capture", usage.operation
+    assert_equal 1700, usage.total_tokens
+  end
+
+  private
+    FakeProvider = Struct.new(:response, :calls) do
+      def parse_capture(**params)
+        calls << params
+        response
+      end
+    end
+
+    def chain = Capture::LlmProviderChain.new(family: @family.reload, user: @user)
+
+    def create_family_key
+      Ai::Transport::Compatible.any_instance.stubs(:probe).returns("OK")
+      @family.create_ai_key!(provider: "gemini", api_key: "AIza-family-key")
+    end
+
+    def provider_returning(response) = FakeProvider.new(response, [])
+
+    def success = Provider::Response.new(success?: true, data: { "operations" => [] }, error: nil)
+
+    def failed_with(code)
+      Provider::Response.new(success?: false, data: nil, error: Provider::Openai::Error.new("failed", failure_code: code))
+    end
+end

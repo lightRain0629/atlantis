@@ -2096,6 +2096,33 @@ RSpec.configure do |config|
               }
             }
           },
+          FamilyAiKey: {
+            type: :object,
+            required: %w[provider model api_key_last4 last_verified_at created_at updated_at],
+            properties: {
+              provider: { type: :string, enum: %w[gemini openai] },
+              model: { type: :string, example: 'gemini-2.5-flash' },
+              api_key_last4: { type: :string, description: 'The last 4 characters of the key. The key itself is never returned.', example: '1a2b' },
+              last_verified_at: { type: :string, format: :'date-time', nullable: true, description: 'When the provider last accepted the key' },
+              created_at: { type: :string, format: :'date-time' },
+              updated_at: { type: :string, format: :'date-time' }
+            }
+          },
+          FamilyAiKeyRequest: {
+            type: :object,
+            required: %w[family_ai_key],
+            properties: {
+              family_ai_key: {
+                type: :object,
+                required: %w[provider api_key],
+                properties: {
+                  provider: { type: :string, enum: %w[gemini openai], description: "The provider's own endpoint is used; the base URL can't be set" },
+                  api_key: { type: :string, description: 'Checked with a tiny request to the provider before it is saved' },
+                  model: { type: :string, description: 'Defaults to gemini-2.5-flash (Gemini) or gpt-4.1-mini (OpenAI)', example: 'gemini-2.5-flash' }
+                }
+              }
+            }
+          },
           SecurityPriceImportRequest: {
             type: :object,
             required: %w[security_id prices],

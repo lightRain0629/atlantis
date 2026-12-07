@@ -38,7 +38,8 @@ module Provider::LlmConcept
 
   # Parses a capture sentence into a raw { "operations" => [...], "questions" => [...] }
   # hash; Capture::LlmParser validates it against the family's data.
-  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil)
+  # usage_metadata is merged into the call's usage row (a family key's "key" => "family").
+  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil, usage_metadata: {})
     raise NotImplementedError, "Subclasses must implement #parse_capture"
   end
 

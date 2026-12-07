@@ -11,7 +11,8 @@ class Capture::LlmParser
 
   def call(capture)
     @capture = capture
-    return Capture::Parser.new.call(capture) unless Ai.available?(:parse_capture, family: family, user: capture.user)
+    @llm_provider = nil
+    return Capture::Parser.new.call(capture) unless llm_provider.available?
 
     raw = llm_provider.parse_capture(
       text: capture.input_text.to_s,
@@ -36,8 +37,9 @@ class Capture::LlmParser
 
     def family = capture.family
 
+    # The family's own key, or the platform's routes in order (Capture::LlmProviderChain).
     def llm_provider
-      Provider::Registry.preferred_llm_provider || raise(Capture::Error, "No LLM provider configured")
+      @llm_provider ||= Capture::LlmProviderChain.new(family: family, user: capture.user)
     end
 
     def today = Time.current.in_time_zone(family.timezone.presence || "UTC").to_date

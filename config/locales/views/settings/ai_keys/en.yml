@@ -1,0 +1,41 @@
+---
+en:
+  settings:
+    settings_nav:
+      ai_key_label: AI key
+    ai_keys:
+      providers:
+        gemini: Google Gemini
+        openai: OpenAI
+      show:
+        title: AI key
+        explanation: >-
+          Add your family's own Gemini or OpenAI API key to use AI without the free
+          daily limit. Quick capture then uses only this key and your provider bills
+          you for it. If the key stops working, captures fail until you fix or remove
+          it; they don't move back to the free AI on their own.
+        current_title: Current key
+        provider: Provider
+        model: Model
+        key: Key
+        key_masked: "•••• %{last4}"
+        verified: Last checked
+        remove: Remove key
+        remove_confirm_title: Remove the AI key?
+        remove_confirm_body: Quick capture goes back to the free AI with its daily limit.
+        add_title: Add a key
+        replace_title: Replace the key
+        form_subtitle: The key is checked with a tiny request to the provider before it's saved.
+      form:
+        provider: Provider
+        api_key: API key
+        api_key_help: It's stored encrypted and never shown again, only its last 4 characters.
+        model: Model
+        model_help: "Leave blank for the default (%{defaults})."
+        default_model: "%{provider}: %{model}"
+        add: Check and save key
+        replace: Check and replace key
+      update:
+        saved: AI key checked and saved.
+      destroy:
+        removed: AI key removed. Quick capture uses the free AI again.

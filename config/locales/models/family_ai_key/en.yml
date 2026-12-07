@@ -1,0 +1,22 @@
+---
+en:
+  activerecord:
+    models:
+      family_ai_key: AI key
+    attributes:
+      family_ai_key:
+        provider: Provider
+        api_key: API key
+        model: Model
+    errors:
+      models:
+        family_ai_key:
+          attributes:
+            api_key:
+              refused: was refused by the provider. Check that you copied the whole key
+              no_credit: has no credit left with the provider
+              rate_limited: is rate limited right now. Try again in a minute
+              unreachable: could not be checked because the provider did not answer. Try again
+              unverified: could not be checked because the provider refused the test request
+            model:
+              model_missing: is not available with this key

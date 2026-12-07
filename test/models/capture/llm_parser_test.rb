@@ -15,7 +15,7 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
 
   test "returns the stub parser's empty draft without asking the model when AI is unavailable" do
     Ai.stubs(:available?).with(:parse_capture, family: @family, user: @user).returns(false)
-    Provider::Registry.expects(:preferred_llm_provider).never
+    Capture::LlmProviderChain.any_instance.expects(:parse_capture).never
 
     assert_equal({ operations: [], questions: [], speech: nil }, parse("coffee 25 manat"))
   end
@@ -99,7 +99,7 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
     provider.define_singleton_method(:parse_capture) do |**|
       Provider::Response.new(success?: false, data: nil, error: StandardError.new("down"))
     end
-    Provider::Registry.stubs(:preferred_llm_provider).returns(provider)
+    use_platform_provider(provider)
 
     assert_raises(Capture::Error) { parse("coffee 25 manat") }
   end
@@ -111,7 +111,7 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
       received = kwargs
       Provider::Response.new(success?: true, data: { "operations" => [] }, error: nil)
     end
-    Provider::Registry.stubs(:preferred_llm_provider).returns(provider)
+    use_platform_provider(provider)
 
     capture = build_capture("sent 100 usdt to A")
     capture.questions = [ { "id" => "q1", "text" => "Payment or loan?" } ]
@@ -137,6 +137,12 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
       provider.define_singleton_method(:parse_capture) do |**|
         Provider::Response.new(success?: true, data: data, error: nil)
       end
-      Provider::Registry.stubs(:preferred_llm_provider).returns(provider)
+      use_platform_provider(provider)
+    end
+
+    # The platform's one parse_capture route, served by `provider`.
+    def use_platform_provider(provider)
+      use_ai_routes(parse_capture: %w[openai/gpt-4.1-mini])
+      Provider::Openai.stubs(:new).returns(provider)
     end
 end
