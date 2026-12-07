@@ -3,6 +3,10 @@
 <div class="space-y-4">
   <%= render DS::Alert.new(message: t(".explanation"), variant: :info) %>
 
+  <%= settings_section(title: t(".usage_title"), subtitle: t(".usage_subtitle")) do %>
+    <%= render "settings/ai_keys/usage", usage: @usage %>
+  <% end %>
+
   <% if @ai_key %>
     <%= settings_section(title: t(".current_title")) do %>
       <dl class="space-y-2">
@@ -29,6 +33,13 @@
           )
         ) %>
       </div>
+    <% end %>
+
+    <%= settings_section(title: t(".features_title"), subtitle: t(".features_subtitle")) do %>
+      <%= styled_form_with url: settings_ai_key_path, method: :patch, class: "space-y-4" do |f| %>
+        <%= render "settings/ai_keys/feature_toggles", selected: @ai_key.features %>
+        <%= f.submit t(".save_features") %>
+      <% end %>
     <% end %>
   <% end %>
 

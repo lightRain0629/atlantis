@@ -5,6 +5,8 @@ class Current < ActiveSupport::CurrentAttributes
   attribute :latest_sync_by_syncable, :latest_completed_sync_by_syncable, :syncing_by_syncable
   # Ai::Quota per family id, so a request or job sums AI usage once.
   attribute :ai_quotas
+  # True while a call on a family's own AI key runs (FamilyAiKey::LlmProvider).
+  attribute :family_ai_key_call
 
   delegate :family, to: :user, allow_nil: true
 

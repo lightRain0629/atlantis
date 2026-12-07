@@ -104,14 +104,16 @@ class Provider::Openai < Provider
   # @param access_token [String] API token for the OpenAI-compatible endpoint
   # @param uri_base [String, nil] custom endpoint base URL (OpenAI when nil)
   # @param model [String, nil] default model; required when uri_base is set
+  # @param extra_headers [Hash, nil] headers for this endpoint instead of OPENAI_EXTRA_HEADERS
+  # @param request_timeout [Integer, nil] this endpoint's timeout instead of the instance's
   # @return [void]
-  def initialize(access_token, uri_base: nil, model: nil)
+  def initialize(access_token, uri_base: nil, model: nil, extra_headers: nil, request_timeout: nil)
     client_options = { access_token: access_token }
     llm_uri_base = uri_base.presence
     llm_model = model.presence
     client_options[:uri_base] = llm_uri_base if llm_uri_base.present?
-    client_options[:request_timeout] = self.class.request_timeout
-    parsed_headers = self.class.extra_headers
+    client_options[:request_timeout] = request_timeout || self.class.request_timeout
+    parsed_headers = extra_headers&.to_h&.transform_keys(&:to_s)&.transform_values(&:to_s) || self.class.extra_headers
     @session_extra_headers = parsed_headers.select { |_, value| value.include?("{session_id}") }
     static_headers = parsed_headers.except(*@session_extra_headers.keys)
     client_options[:extra_headers] = static_headers if static_headers.present?
@@ -285,7 +287,7 @@ class Provider::Openai < Provider
     end
   end
 
-  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil, usage_metadata: {})
+  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil)
     with_provider_response(error_transformer: method(:capture_error)) do
       effective_model = model.presence || @default_model
 
@@ -298,8 +300,7 @@ class Provider::Openai < Provider
         context: context,
         conversation: conversation,
         langfuse_trace: trace,
-        family: family,
-        usage_metadata: usage_metadata
+        family: family
       ).parse
 
       finish_langfuse_trace(trace: trace, output: result)

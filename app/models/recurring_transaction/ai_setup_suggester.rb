@@ -62,7 +62,7 @@ class RecurringTransaction
       end
 
       def llm_provider
-        Provider::Registry.preferred_llm_provider
+        FamilyAiKey.provider_for(family, :bill_setup) || Provider::Registry.preferred_llm_provider
       end
 
       def charges_from(entries)

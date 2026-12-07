@@ -79,7 +79,7 @@ class Ai::QuotaTest < ActiveSupport::TestCase
   test "a family with its own AI key is still limited for the features the key doesn't serve" do
     use_ai_routes(parse_capture: %w[openai/gpt-4.1-mini])
     Ai::Transport::Compatible.any_instance.stubs(:probe).returns("OK")
-    @family.create_ai_key!(provider: "gemini", api_key: "AIza-family-key")
+    @family.create_ai_key!(provider: "gemini", api_key: "AIza-family-key", features: %w[parse_capture])
     usage(1_000)
 
     assert_not Ai::Quota.new(@family).exempt?

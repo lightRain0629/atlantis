@@ -7,13 +7,28 @@ en:
       providers:
         gemini: Google Gemini
         openai: OpenAI
+      features:
+        parse_capture: Quick capture
+        chat: Chat
+        categorize: Categories
+        detect_merchants: Merchants
+        bill_setup: Bills
+        extract_pdf: PDF import
+      feature_toggles:
+        legend: Use this key for
+        help: >-
+          The features you turn on run only on your key, with no daily limit, and
+          your provider bills you for them. The others keep using the free AI.
       show:
         title: AI key
         explanation: >-
-          Add your family's own Gemini or OpenAI API key to use AI without the free
-          daily limit. Quick capture then uses only this key and your provider bills
-          you for it. If the key stops working, captures fail until you fix or remove
-          it; they don't move back to the free AI on their own.
+          Add your family's own Gemini or OpenAI API key and choose which AI features
+          use it. Those features then run on your key and model without the free daily
+          limit, and your provider bills you for them. If the key stops working, they
+          fail with a message until you fix or remove the key; they don't move back to
+          the free AI on their own.
+        usage_title: AI usage
+        usage_subtitle: Today's free allowance and what your own key has used.
         current_title: Current key
         provider: Provider
         model: Model
@@ -22,7 +37,10 @@ en:
         verified: Last checked
         remove: Remove key
         remove_confirm_title: Remove the AI key?
-        remove_confirm_body: Quick capture goes back to the free AI with its daily limit.
+        remove_confirm_body: Every AI feature goes back to the free AI with its daily limit.
+        features_title: What the key is used for
+        features_subtitle: Change this without entering the key again.
+        save_features: Save
         add_title: Add a key
         replace_title: Replace the key
         form_subtitle: The key is checked with a tiny request to the provider before it's saved.
@@ -31,11 +49,27 @@ en:
         api_key: API key
         api_key_help: It's stored encrypted and never shown again, only its last 4 characters.
         model: Model
-        model_help: "Leave blank for the default (%{defaults})."
+        model_help: "Leave blank for the provider's default (%{defaults})."
         default_model: "%{provider}: %{model}"
         add: Check and save key
         replace: Check and replace key
+      usage:
+        platform_title: Free AI
+        platform_subtitle: This instance's AI, with a daily limit per family.
+        platform_unlimited: Your family has no daily limit.
+        used_today: Used today
+        tokens_of: "%{used} of %{limit} tokens"
+        remaining: Left today
+        resets_at: Starts over
+        by_feature_today: Today by feature
+        family_key_title: Your key
+        family_key_subtitle: "%{provider}, %{model}"
+        today: Today
+        last_30_days: Last 30 days
+        by_feature_30_days: Last 30 days by feature
+        add_key_hint: Add your own AI key below to lift the daily limit for the features you choose.
       update:
         saved: AI key checked and saved.
+        features_saved: The key's features are saved.
       destroy:
-        removed: AI key removed. Quick capture uses the free AI again.
+        removed: AI key removed. Every AI feature uses the free AI again.

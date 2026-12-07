@@ -4047,6 +4047,7 @@ components:
       - provider
       - model
       - api_key_last4
+      - features
       - last_verified_at
       - created_at
       - updated_at
@@ -4063,6 +4064,20 @@ components:
           type: string
           description: The last 4 characters of the key. The key itself is never returned.
           example: 1a2b
+        features:
+          type: array
+          items:
+            type: string
+            enum:
+            - parse_capture
+            - chat
+            - categorize
+            - detect_merchants
+            - enhance_merchants
+            - bill_setup
+            - extract_pdf
+          description: The AI features that run on this key (and outside the free
+            daily quota); the rest use the platform
         last_verified_at:
           type: string
           format: date-time
@@ -4081,25 +4096,134 @@ components:
       properties:
         family_ai_key:
           type: object
-          required:
-          - provider
-          - api_key
           properties:
             provider:
               type: string
               enum:
               - gemini
               - openai
-              description: The provider's own endpoint is used; the base URL can't
-                be set
+              description: Required with api_key. The provider's own endpoint is used;
+                the base URL can't be set
             api_key:
               type: string
-              description: Checked with a tiny request to the provider before it is
-                saved
+              description: Required to add a key or change the provider; checked with
+                a tiny request to the provider before it is saved. Without it, a saved
+                key changes only its features (and model, checked again)
             model:
               type: string
-              description: Defaults to gemini-2.5-flash (Gemini) or gpt-4.1-mini (OpenAI)
+              description: Defaults to gemini-2.5-flash (Gemini) or gpt-4.1-mini (OpenAI),
+                also when the provider changes
               example: gemini-2.5-flash
+            features:
+              type: array
+              items:
+                type: string
+                enum:
+                - parse_capture
+                - chat
+                - categorize
+                - detect_merchants
+                - enhance_merchants
+                - bill_setup
+                - extract_pdf
+              description: The features the key serves; every one on a new key. enhance_merchants
+                always follows detect_merchants
+    AiUsagePeriod:
+      type: object
+      required:
+      - tokens
+      - requests
+      - estimated_cost
+      - by_operation
+      properties:
+        tokens:
+          type: integer
+        requests:
+          type: integer
+        estimated_cost:
+          type: number
+          nullable: true
+          description: USD, where the usage rows have a price
+        by_operation:
+          type: array
+          items:
+            type: object
+            required:
+            - operation
+            - tokens
+            - requests
+            - estimated_cost
+            properties:
+              operation:
+                type: string
+                example: chat
+              tokens:
+                type: integer
+              requests:
+                type: integer
+              estimated_cost:
+                type: number
+                nullable: true
+    AiUsage:
+      type: object
+      required:
+      - platform
+      - family_key
+      properties:
+        platform:
+          type: object
+          required:
+          - limited
+          - used
+          - limit
+          - remaining
+          - resets_at
+          - today
+          description: Today's free allowance on the instance's AI key
+          properties:
+            limited:
+              type: boolean
+              description: False for a family with a super admin
+            used:
+              type: integer
+            limit:
+              type: integer
+              nullable: true
+            remaining:
+              type: integer
+              nullable: true
+            resets_at:
+              type: string
+              format: date-time
+              description: Next midnight in the family's timezone
+            today:
+              "$ref": "#/components/schemas/AiUsagePeriod"
+        family_key:
+          type: object
+          nullable: true
+          required:
+          - provider
+          - model
+          - features
+          - today
+          - last_30_days
+          description: The family's own key, null without one
+          properties:
+            provider:
+              type: string
+              enum:
+              - gemini
+              - openai
+            model:
+              type: string
+            features:
+              type: array
+              items:
+                type: string
+            today:
+              "$ref": "#/components/schemas/AiUsagePeriod"
+            last_30_days:
+              "$ref": "#/components/schemas/AiUsagePeriod"
     SecurityPriceImportRequest:
       type: object
       required:
@@ -5858,6 +5982,30 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: invalid include_disabled
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/ai_usage":
+    get:
+      summary: Retrieve the family's AI usage
+      description: Any family member, with the read scope. Today's free allowance
+        on the instance's AI key (days start at midnight in the family's timezone)
+        and, when the family has its own AI key, that key's tokens today and over
+        the last 30 days, by operation, with the estimated cost where it is known.
+      tags:
+      - AI Usage
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: AI usage retrieved
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AiUsage"
+        '401':
+          description: unauthorized
           content:
             application/json:
               schema:
@@ -8168,8 +8316,8 @@ paths:
   "/api/v1/family_ai_key":
     get:
       summary: Retrieve the family's AI key
-      description: Family admins only. A family with its own key parses captures with
-        it, outside the platform's free AI quota. The key itself is never returned,
+      description: Family admins only. The features a family's own key serves (features)
+        run on it, outside the platform's free AI quota. The key itself is never returned,
         only its last 4 characters.
       tags:
       - Family AI Key
@@ -8198,8 +8346,8 @@ paths:
       summary: Add or replace the family's AI key
       description: Family admins only, with the read_write scope. The key is checked
         with a tiny request to the provider first; a key the provider refuses is not
-        saved and the current key stays. Returns 201 when the family had no key, 200
-        when it replaced one.
+        saved and the current key stays. Without api_key, a saved key changes only
+        its features (and model). Returns 201 when the family had no key, 200 otherwise.
       tags:
       - Family AI Key
       security:
@@ -8213,7 +8361,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/FamilyAiKey"
         '200':
-          description: family AI key replaced
+          description: the saved key's features changed
           content:
             application/json:
               schema:

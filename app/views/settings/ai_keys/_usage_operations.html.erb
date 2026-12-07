@@ -1,0 +1,11 @@
+<%# locals: (period:, title:) %>
+<% if period.by_operation.any? %>
+  <div class="space-y-2">
+    <p class="text-xs font-medium text-secondary uppercase"><%= title %></p>
+    <dl class="space-y-2">
+      <% period.by_operation.each do |op| %>
+        <%= render DS::DetailRow.new(label: ai_usage_operation_label(op.operation), value: usage_period_text(op), align: :center) %>
+      <% end %>
+    </dl>
+  </div>
+<% end %>

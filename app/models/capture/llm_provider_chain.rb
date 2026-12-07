@@ -1,15 +1,17 @@
 # Which LLM a capture is parsed with, used by Capture::LlmParser as its provider.
 #
-# - A family with its own key (FamilyAiKey) is parsed only with that key, and
-#   its usage rows carry metadata["key"] = "family". A failing key doesn't fall
-#   back to the platform key: the parse fails with Capture::FamilyAiKeyFailedError,
-#   so the person fixes or removes the key.
+# - A family whose own key (FamilyAiKey) serves parse_capture is parsed only
+#   with that key, and its usage rows carry metadata["key"] = "family". When the
+#   key itself fails (refused, no credit, rate limited, provider down) the parse
+#   fails with Capture::FamilyAiKeyFailedError, so the person fixes or removes
+#   the key; it never moves to the platform key. Any other failure (an unusable
+#   answer) is returned like a platform failure.
 # - Otherwise the platform's routes for :parse_capture are tried in order
-#   (Ai::Router#resolve → Ai::Plan#routes), moving to the next route when one
-#   doesn't answer, times out or fails with a 5xx. The last failure is returned.
-#
-# Other features would get the family key through a family route in Ai::Config;
-# for now only parse_capture uses it.
+#   (Ai::Router#resolve, then Ai::Plan#routes), each with its endpoint's headers
+#   and timeout, moving to the next route when one doesn't answer, times out or
+#   fails with a 5xx. The last failure is returned. Only OpenAI-compatible routes
+#   can parse, so there is something to move to only once a second compatible
+#   endpoint is configured.
 class Capture::LlmProviderChain
   FEATURE = :parse_capture
   # Failures a later route may not share, as Provider::Openai#parse_capture
@@ -20,22 +22,19 @@ class Capture::LlmProviderChain
     @family, @user = family, user
   end
 
+  # The family's key, when it serves capture parsing.
   def family_key
     return @family_key if defined?(@family_key)
 
-    @family_key = @family&.ai_key
+    key = @family&.ai_key
+    @family_key = (key if key&.serves?(FEATURE))
   end
 
-  # Whether the capture can be parsed, and if not why (Ai::Availability). A
-  # family key needs only the person's consent; the platform's routes need the
-  # router's yes, which is also where the daily Ai::Quota says :quota_exceeded.
+  # Whether the capture can be parsed, and if not why (Ai::Availability), as
+  # the router says: a family key needs only consent; the platform's routes also
+  # need configuration and the daily Ai::Quota (:quota_exceeded).
   def availability
-    @availability ||= if family_key
-      reason = Ai::Consent.denial(FEATURE, family: @family, user: @user)
-      reason ? Ai::Availability.unavailable(FEATURE, reason) : Ai::Availability.available(FEATURE)
-    else
-      platform_resolution.is_a?(Ai::Plan) ? Ai::Availability.available(FEATURE) : platform_resolution
-    end
+    @availability ||= resolution.is_a?(Ai::Plan) ? Ai::Availability.available(FEATURE) : resolution
   end
 
   def available? = availability.available?
@@ -59,26 +58,29 @@ class Capture::LlmProviderChain
 
   private
     def parse_with_family_key(**params)
-      response = family_key.llm_provider.parse_capture(**params, usage_metadata: { key: "family" })
-      return response if response.success?
+      response = family_key.llm_provider.parse_capture(**params)
+      return response unless response.error.is_a?(FamilyAiKey::FailedError)
 
-      raise Capture::FamilyAiKeyFailedError.new(reason: response.error&.failure_code)
+      raise Capture::FamilyAiKeyFailedError.new(reason: response.error.failure_code)
+    end
+
+    # The router's answer, asked once per parse: an Ai::Plan, or an
+    # Ai::Availability with the reason nothing may run.
+    def resolution
+      @resolution ||= Ai::Router.new(family: @family, user: @user).resolve(FEATURE)
     end
 
     # [route, provider] for each route that can parse a capture: an
     # OpenAI-compatible endpoint, which Provider::Openai#parse_capture serves.
-    # The router's answer for the platform's routes, asked once per parse: an
-    # Ai::Plan, or an Ai::Availability with the reason nothing may run.
-    def platform_resolution
-      @platform_resolution ||= Ai::Router.new(family: @family, user: @user).resolve(FEATURE)
-    end
-
     def platform_providers
-      routes = platform_resolution.is_a?(Ai::Plan) ? platform_resolution.routes : []
+      routes = resolution.is_a?(Ai::Plan) ? resolution.routes : []
       routes.filter_map do |route|
-        next unless route.endpoint.protocol == :compatible
+        endpoint = route.endpoint
+        next unless endpoint.protocol == :compatible
 
-        [ route, Provider::Openai.new(route.endpoint.api_key, uri_base: route.endpoint.base_url, model: route.model.name) ]
+        provider = Provider::Openai.new(endpoint.api_key, uri_base: endpoint.base_url, model: route.model.name,
+                                        extra_headers: endpoint.extra_headers, request_timeout: endpoint.timeout_seconds)
+        [ route, provider ]
       rescue Provider::Error => error
         Rails.logger.warn("Capture parsing skips #{route.inspect}: #{error.message}")
         nil

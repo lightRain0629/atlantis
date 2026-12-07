@@ -111,7 +111,7 @@ class Assistant::Function::ImportBankStatement < Assistant::Function
     # The first provider in extract_pdf's route. Settings can clear the last key between the
     # availability check and this lookup, so a missing provider is the same refusal
     # (PdfImport::AiProcessor#route_provider refuses the same way).
-    provider = Provider::Registry.preferred_llm_provider
+    provider = FamilyAiKey.provider_for(family, :extract_pdf) || Provider::Registry.preferred_llm_provider
     return ai_unavailable(Ai::Availability.unavailable(:extract_pdf, :not_configured)) unless provider
 
     response = provider.extract_bank_statement(

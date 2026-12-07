@@ -57,7 +57,10 @@ class Chat < ApplicationRecord
     # provider that actually has credentials configured, otherwise the chosen
     # provider's classes would later raise "no LLM provider supports model …"
     # even when the other provider is configured.
-    def default_model
+    def default_model(family = Current.family)
+      family_key = family&.ai_key
+      return family_key.model if family_key&.serves?(:chat)
+
       prefers_anthropic = Setting.llm_provider == "anthropic"
 
       if prefers_anthropic && Provider::Anthropic.configured?
@@ -137,9 +140,9 @@ class Chat < ApplicationRecord
       return
     end
 
-    # Chat doesn't ask the router yet and runs on the instance's key, so a
-    # family over its daily AI quota gets no more replies today.
-    if Ai::Quota.for(user.family).exceeded?
+    # Chat doesn't ask the router yet, so a family over its daily AI quota gets
+    # no more replies on the instance's key today. Its own key isn't limited.
+    if !user.family.ai_key&.serves?(:chat) && Ai::Quota.for(user.family).exceeded?
       assistant_message&.destroy
       message = Ai::Availability.unavailable(:chat, :quota_exceeded).message_for(user)
       update!(error: { message: message, technical_message: "quota_exceeded", type: "Ai::Quota" }.to_json)
@@ -275,7 +278,7 @@ class Chat < ApplicationRecord
       technical_message = error_message_for(error)
 
       {
-        message: classify_error_message(technical_message),
+        message: error.try(:user_message) || classify_error_message(technical_message),
         technical_message: technical_message,
         type: error.class.name
       }

@@ -9,6 +9,7 @@ class ChatsController < ApplicationController
   def index
     @chat = nil # override application_controller default behavior of setting @chat to last viewed chat
     @chats = Current.user.chats.order(created_at: :desc)
+    @ai_usage = Ai::UsageSummary.new(Current.family) if Current.user.ai_enabled?
   end
 
   def show

@@ -3,7 +3,7 @@ en:
   settings:
     hostings:
       ai_quota_settings:
-        description: Each family may spend this many AI tokens a day on this instance's AI keys. A family with a super admin has no limit. Quick captures parsed with a family's own AI key don't count.
+        description: Each family may spend this many AI tokens a day on this instance's AI keys. A family with a super admin has no limit. Features a family runs on its own AI key don't count.
         help: "Default: %{tokens}. The day starts at midnight in the family's time zone. A quick capture uses about 1,700 tokens. 0 turns the instance's AI off for limited families."
         label: Free tokens per family per day
         title: Daily AI allowance

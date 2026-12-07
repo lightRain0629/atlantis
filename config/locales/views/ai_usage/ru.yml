@@ -1,0 +1,22 @@
+---
+ru:
+  ai_usage:
+    tokens:
+      one: "%{formatted} токен"
+      few: "%{formatted} токена"
+      many: "%{formatted} токенов"
+      other: "%{formatted} токена"
+    tokens_with_cost: "%{tokens} (≈ %{cost})"
+    operations:
+      chat: Чат
+      auto_categorize: Категории
+      auto_detect_merchants: Поиск продавцов
+      enhance_provider_merchants: Данные продавцов
+      suggest_bill_setup: Счета
+      parse_capture: Быстрый ввод
+      process_pdf: Импорт PDF
+      extract_bank_statement: Импорт выписки
+  chats:
+    ai_usage_note:
+      free_left: "Бесплатный ИИ сегодня: осталось %{remaining} из %{limit} токенов."
+      family_key: "Ключ вашей семьи: %{tokens} сегодня."

@@ -2167,11 +2167,16 @@ RSpec.configure do |config|
           },
           FamilyAiKey: {
             type: :object,
-            required: %w[provider model api_key_last4 last_verified_at created_at updated_at],
+            required: %w[provider model api_key_last4 features last_verified_at created_at updated_at],
             properties: {
               provider: { type: :string, enum: %w[gemini openai] },
               model: { type: :string, example: 'gemini-2.5-flash' },
               api_key_last4: { type: :string, description: 'The last 4 characters of the key. The key itself is never returned.', example: '1a2b' },
+              features: {
+                type: :array,
+                items: { type: :string, enum: %w[parse_capture chat categorize detect_merchants enhance_merchants bill_setup extract_pdf] },
+                description: 'The AI features that run on this key (and outside the free daily quota); the rest use the platform'
+              },
               last_verified_at: { type: :string, format: :'date-time', nullable: true, description: 'When the provider last accepted the key' },
               created_at: { type: :string, format: :'date-time' },
               updated_at: { type: :string, format: :'date-time' }
@@ -2183,11 +2188,73 @@ RSpec.configure do |config|
             properties: {
               family_ai_key: {
                 type: :object,
-                required: %w[provider api_key],
                 properties: {
-                  provider: { type: :string, enum: %w[gemini openai], description: "The provider's own endpoint is used; the base URL can't be set" },
-                  api_key: { type: :string, description: 'Checked with a tiny request to the provider before it is saved' },
-                  model: { type: :string, description: 'Defaults to gemini-2.5-flash (Gemini) or gpt-4.1-mini (OpenAI)', example: 'gemini-2.5-flash' }
+                  provider: { type: :string, enum: %w[gemini openai], description: "Required with api_key. The provider's own endpoint is used; the base URL can't be set" },
+                  api_key: {
+                    type: :string,
+                    description: 'Required to add a key or change the provider; checked with a tiny request to the provider before it is saved. ' \
+                                 'Without it, a saved key changes only its features (and model, checked again)'
+                  },
+                  model: { type: :string, description: "Defaults to gemini-2.5-flash (Gemini) or gpt-4.1-mini (OpenAI), also when the provider changes", example: 'gemini-2.5-flash' },
+                  features: {
+                    type: :array,
+                    items: { type: :string, enum: %w[parse_capture chat categorize detect_merchants enhance_merchants bill_setup extract_pdf] },
+                    description: 'The features the key serves; every one on a new key. enhance_merchants always follows detect_merchants'
+                  }
+                }
+              }
+            }
+          },
+          AiUsagePeriod: {
+            type: :object,
+            required: %w[tokens requests estimated_cost by_operation],
+            properties: {
+              tokens: { type: :integer },
+              requests: { type: :integer },
+              estimated_cost: { type: :number, nullable: true, description: 'USD, where the usage rows have a price' },
+              by_operation: {
+                type: :array,
+                items: {
+                  type: :object,
+                  required: %w[operation tokens requests estimated_cost],
+                  properties: {
+                    operation: { type: :string, example: 'chat' },
+                    tokens: { type: :integer },
+                    requests: { type: :integer },
+                    estimated_cost: { type: :number, nullable: true }
+                  }
+                }
+              }
+            }
+          },
+          AiUsage: {
+            type: :object,
+            required: %w[platform family_key],
+            properties: {
+              platform: {
+                type: :object,
+                required: %w[limited used limit remaining resets_at today],
+                description: "Today's free allowance on the instance's AI key",
+                properties: {
+                  limited: { type: :boolean, description: 'False for a family with a super admin' },
+                  used: { type: :integer },
+                  limit: { type: :integer, nullable: true },
+                  remaining: { type: :integer, nullable: true },
+                  resets_at: { type: :string, format: :'date-time', description: "Next midnight in the family's timezone" },
+                  today: { '$ref' => '#/components/schemas/AiUsagePeriod' }
+                }
+              },
+              family_key: {
+                type: :object,
+                nullable: true,
+                required: %w[provider model features today last_30_days],
+                description: "The family's own key, null without one",
+                properties: {
+                  provider: { type: :string, enum: %w[gemini openai] },
+                  model: { type: :string },
+                  features: { type: :array, items: { type: :string } },
+                  today: { '$ref' => '#/components/schemas/AiUsagePeriod' },
+                  last_30_days: { '$ref' => '#/components/schemas/AiUsagePeriod' }
                 }
               }
             }

@@ -870,6 +870,7 @@ Rails.application.routes.draw do
       resources :tags, only: [ :index, :show, :create, :update, :destroy ]
       resources :exchange_rates, only: [ :index, :show, :create, :update, :destroy ]
       resource :family_ai_key, only: [ :show, :update, :destroy ]
+      resource :ai_usage, only: :show
 
       resources :transactions, only: [ :index, :show, :create, :update, :destroy ] do
         resource :split, only: [ :show, :create, :update, :destroy ]

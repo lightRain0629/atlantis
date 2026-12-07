@@ -56,9 +56,7 @@ class Ai::Quota
 
   # Platform-key tokens the family has used today.
   def used
-    @used ||= LlmUsage.where(family_id: family.id, created_at: day_start..)
-                      .where("llm_usages.metadata->>'key' IS DISTINCT FROM 'family'")
-                      .sum(:total_tokens)
+    @used ||= LlmUsage.on_platform_key.where(family_id: family.id, created_at: day_start..).sum(:total_tokens)
   end
 
   # Nil while the family isn't limited.
@@ -75,10 +73,12 @@ class Ai::Quota
     day_start + 1.day
   end
 
+  # Today's midnight in the family's timezone.
+  def day_start
+    @day_start ||= @now.in_time_zone(time_zone).beginning_of_day
+  end
+
   private
-    def day_start
-      @day_start ||= @now.in_time_zone(time_zone).beginning_of_day
-    end
 
     def time_zone
       ActiveSupport::TimeZone[family&.timezone.to_s] || ActiveSupport::TimeZone["UTC"]

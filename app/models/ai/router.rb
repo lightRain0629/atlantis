@@ -2,9 +2,9 @@
 # nothing may, why. Every feature asks it, through Ai.available? and Ai.availability, instead of
 # looking for a provider itself.
 #
-# It reads only Ai::Config, Ai::Routes, Ai::Consent and the family's daily Ai::Quota, and never
-# looks at liveness: down endpoints are the caller's concern at run time, so availability doesn't
-# flicker.
+# It reads only Ai::Config, Ai::Routes, Ai::Consent, the family's own key (FamilyAiKey) and its
+# daily Ai::Quota, and never looks at liveness: down endpoints are the caller's concern at run
+# time, so availability doesn't flicker. A feature the family's key serves is planned on the key.
 class Ai::Router
   def initialize(family:, user: nil, config: Ai::Config.current)
     @family, @user, @config = family, user, config
@@ -14,6 +14,8 @@ class Ai::Router
   def resolve(feature)
     feature = feature.to_sym
     spec = Ai::Routes.fetch(feature)
+    return family_key_plan(feature, spec) if own_key_serves?(feature)
+
     listed = @config.routes_for(spec[:route_of] || feature)
                     .select { |route| route.agent? == agent_chat?(feature) && route.serves_user?(@user) && route.serves?(@family) }
     return Ai::Availability.unavailable(feature, :not_configured) if listed.empty?   # first: nothing to consent to
@@ -33,12 +35,20 @@ class Ai::Router
     # An agent endpoint serves chat for families whose chat mode is external, and nothing else.
     def agent_chat?(feature) = feature == :chat && @family&.chat_mode_external? || false
 
-    # The platform's daily quota stops a feature unless the family's own key serves it.
-    def over_quota?(feature) = !own_key_serves?(feature) && Ai::Quota.for(@family).exceeded?
+    # The platform's daily quota stops the features that run on the platform's key.
+    def over_quota?(_feature) = Ai::Quota.for(@family).exceeded?
 
-    # Whether the family's own key (FamilyAiKey) pays for this feature. Only parse_capture uses
-    # the key so far, and Capture::LlmProviderChain sends it there without asking the router, so
-    # every plan the router makes runs on the platform key. A feature the key comes to serve
-    # through a family route in Ai::Config answers true here.
-    def own_key_serves?(_feature) = false
+    # Whether the family's own key (FamilyAiKey) pays for this feature.
+    def own_key_serves?(feature) = @family&.ai_key&.serves?(feature) || false
+
+    # The family's key as the feature's only route: the platform's configuration and its quota
+    # don't apply, the person's or family's consent does. Nothing moves to a platform route when
+    # the key fails.
+    def family_key_plan(feature, spec)
+      if (reason = Ai::Consent.denial(feature, family: @family, user: @user))
+        return Ai::Availability.unavailable(feature, reason)
+      end
+
+      Ai::Plan.new(feature:, lane: spec[:lane], routes: [ Ai::Route.new(feature:, model: @family.ai_key.config_model) ])
+    end
 end

@@ -13,7 +13,7 @@ class Api::V1::FamilyAiKeysControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "show returns the key's details but never the key" do
-    @family.create_ai_key!(provider: "gemini", api_key: "AIza-secret-5678", model: "gemini-2.5-flash")
+    @family.create_ai_key!(provider: "gemini", api_key: "AIza-secret-5678", model: "gemini-2.5-flash", last_verified_at: Time.current)
 
     get api_v1_family_ai_key_url, headers: api_headers(@read_only_api_key)
 
@@ -25,6 +25,34 @@ class Api::V1::FamilyAiKeysControllerTest < ActionDispatch::IntegrationTest
     assert body["last_verified_at"].present?
     assert_not_includes response.body, "AIza-secret-5678"
     assert_not body.key?("api_key")
+    assert_equal FamilyAiKey::FEATURES, body["features"]
+  end
+
+  test "put sets the features with the key, and changes them later without the key" do
+    put api_v1_family_ai_key_url, params: { family_ai_key: { provider: "openai", api_key: "sk-first-0001", features: %w[chat categorize] } },
+                                  headers: api_headers(@api_key), as: :json
+
+    assert_response :created
+    assert_equal %w[chat categorize], response.parsed_body["features"]
+
+    Ai::Transport::Compatible.any_instance.expects(:probe).never
+    put api_v1_family_ai_key_url, params: { family_ai_key: { features: %w[parse_capture detect_merchants] } },
+                                  headers: api_headers(@api_key), as: :json
+
+    assert_response :ok
+    assert_equal %w[parse_capture detect_merchants enhance_merchants], response.parsed_body["features"]
+    assert_equal "sk-first-0001", @family.reload.ai_key.api_key
+  end
+
+  test "put without a key can't change the provider, and rejects unknown features" do
+    @family.create_ai_key!(provider: "openai", api_key: "sk-good-1111")
+
+    put api_v1_family_ai_key_url, params: { family_ai_key: { provider: "gemini", features: %w[chat] } }, headers: api_headers(@api_key), as: :json
+    assert_response :unprocessable_entity
+
+    put api_v1_family_ai_key_url, params: { family_ai_key: { features: %w[embed] } }, headers: api_headers(@api_key), as: :json
+    assert_response :unprocessable_entity
+    assert_equal FamilyAiKey::FEATURES, @family.reload.ai_key.features
   end
 
   test "show is 404 without a key" do

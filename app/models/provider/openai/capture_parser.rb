@@ -1,9 +1,9 @@
 class Provider::Openai::CaptureParser
   include Provider::Openai::Concerns::UsageRecorder
 
-  attr_reader :client, :model, :text, :context, :conversation, :langfuse_trace, :family, :usage_metadata
+  attr_reader :client, :model, :text, :context, :conversation, :langfuse_trace, :family
 
-  def initialize(client, model: "", text: "", context: {}, conversation: [], langfuse_trace: nil, family: nil, usage_metadata: {})
+  def initialize(client, model: "", text: "", context: {}, conversation: [], langfuse_trace: nil, family: nil)
     @client = client
     @model = model
     @text = text
@@ -11,7 +11,6 @@ class Provider::Openai::CaptureParser
     @conversation = conversation
     @langfuse_trace = langfuse_trace
     @family = family
-    @usage_metadata = usage_metadata.to_h
   end
 
   # One chat-completions call with a json_object response format, falling back
@@ -40,10 +39,10 @@ class Provider::Openai::CaptureParser
       response = client.chat(parameters: params)
       parsed = parse_json_flexibly(response.dig("choices", 0, "message", "content"))
 
-      record_usage(model, response.dig("usage"), operation: "parse_capture", metadata: usage_metadata.merge(
+      record_usage(model, response.dig("usage"), operation: "parse_capture", metadata: {
         operation_count: Array(parsed["operations"]).size,
         question_count: Array(parsed["questions"]).size
-      ))
+      })
 
       span&.end(output: parsed, usage: response.dig("usage"))
       parsed

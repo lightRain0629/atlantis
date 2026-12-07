@@ -20,7 +20,9 @@ class Assistant::Builtin < Assistant::Base
   def respond_to(message, assistant_message: nil)
     assistant_message ||= AssistantMessage.new(chat: chat, content: "", ai_model: message.ai_model)
 
-    llm_provider = get_model_provider(message.ai_model)
+    # The family's own key answers with its own model while it serves chat.
+    llm_provider = FamilyAiKey.provider_for(chat.user.family, :chat) || get_model_provider(message.ai_model)
+    assistant_message.ai_model = llm_provider.default_model if llm_provider.is_a?(FamilyAiKey::LlmProvider)
     unless llm_provider
       raise StandardError, build_no_provider_error_message(message.ai_model)
     end

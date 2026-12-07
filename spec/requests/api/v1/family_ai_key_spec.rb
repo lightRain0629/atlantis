@@ -42,8 +42,8 @@ RSpec.describe 'API V1 Family AI Key', type: :request do
   path '/api/v1/family_ai_key' do
     get "Retrieve the family's AI key" do
       description <<~DESC.squish
-        Family admins only. A family with its own key parses captures with it, outside the platform's
-        free AI quota. The key itself is never returned, only its last 4 characters.
+        Family admins only. The features a family's own key serves (features) run on it, outside the
+        platform's free AI quota. The key itself is never returned, only its last 4 characters.
       DESC
       tags 'Family AI Key'
       security [ { apiKeyAuth: [] } ]
@@ -76,7 +76,8 @@ RSpec.describe 'API V1 Family AI Key', type: :request do
       description <<~DESC.squish
         Family admins only, with the read_write scope. The key is checked with a tiny request to the
         provider first; a key the provider refuses is not saved and the current key stays.
-        Returns 201 when the family had no key, 200 when it replaced one.
+        Without api_key, a saved key changes only its features (and model). Returns 201 when the
+        family had no key, 200 otherwise.
       DESC
       tags 'Family AI Key'
       security [ { apiKeyAuth: [] } ]
@@ -84,7 +85,7 @@ RSpec.describe 'API V1 Family AI Key', type: :request do
       produces 'application/json'
       parameter name: :body, in: :body, required: true, schema: { '$ref' => '#/components/schemas/FamilyAiKeyRequest' }
 
-      let(:body) { { family_ai_key: { provider: 'gemini', api_key: 'AIza-docs-1a2b', model: 'gemini-2.5-flash' } } }
+      let(:body) { { family_ai_key: { provider: 'gemini', api_key: 'AIza-docs-1a2b', model: 'gemini-2.5-flash', features: %w[parse_capture chat] } } }
 
       response '201', 'family AI key added' do
         schema '$ref' => '#/components/schemas/FamilyAiKey'
@@ -94,6 +95,16 @@ RSpec.describe 'API V1 Family AI Key', type: :request do
 
       response '200', 'family AI key replaced' do
         schema '$ref' => '#/components/schemas/FamilyAiKey'
+
+        before { family.create_ai_key!(provider: 'openai', api_key: 'sk-docs-old') }
+
+        run_test!
+      end
+
+      response '200', "the saved key's features changed" do
+        schema '$ref' => '#/components/schemas/FamilyAiKey'
+
+        let(:body) { { family_ai_key: { features: %w[chat categorize] } } }
 
         before { family.create_ai_key!(provider: 'openai', api_key: 'sk-docs-old') }
 

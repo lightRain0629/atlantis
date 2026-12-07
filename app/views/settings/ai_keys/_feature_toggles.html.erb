@@ -1,0 +1,17 @@
+<%# locals: (selected:) %>
+<fieldset class="space-y-1">
+  <legend class="text-sm font-medium text-primary mb-1"><%= t(".legend") %></legend>
+  <p class="text-xs text-secondary mb-2"><%= t(".help") %></p>
+  <% FamilyAiKey::CHOICES.each do |feature| %>
+    <div class="flex items-center justify-between gap-3 py-1.5">
+      <label for="family_ai_key_features_<%= feature %>" class="text-sm text-primary"><%= t("settings.ai_keys.features.#{feature}") %></label>
+      <%= render DS::Toggle.new(
+        id: "family_ai_key_features_#{feature}",
+        name: "family_ai_key[features][]",
+        checked: selected.include?(feature),
+        checked_value: feature,
+        unchecked_value: ""
+      ) %>
+    </div>
+  <% end %>
+</fieldset>

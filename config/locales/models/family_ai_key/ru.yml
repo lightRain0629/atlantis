@@ -8,10 +8,13 @@ ru:
         provider: Провайдер
         api_key: API-ключ
         model: Модель
+        features: Функции
     errors:
       models:
         family_ai_key:
           attributes:
+            base:
+              already_added: "У вашей семьи уже есть ключ ИИ. Обновите страницу, чтобы заменить его."
             api_key:
               refused: отклонён провайдером. Проверьте, что ключ скопирован полностью
               no_credit: исчерпал баланс у провайдера
@@ -20,3 +23,16 @@ ru:
               unverified: не удалось проверить, провайдер отклонил тестовый запрос
             model:
               model_missing: недоступна с этим ключом
+            features:
+              inclusion: содержат функцию, которую ключ не обслуживает
+  family_ai_key:
+    errors:
+      failed: "Ключ ИИ вашей семьи не сработал (%{reason}). Исправьте ключ или удалите его в разделе «Настройки → Ключ ИИ»."
+    failure_reasons:
+      unauthorized: провайдер отклонил ключ
+      no_credit: закончился баланс
+      rate_limited: превышена частота запросов
+      model_missing: модель недоступна с этим ключом
+      unreachable: провайдер не ответил
+      timeout: провайдер не успел ответить
+      upstream: ошибка у провайдера

@@ -87,7 +87,7 @@ class ProviderMerchant::Enhancer
     def llm_provider
       return @llm_provider if defined?(@llm_provider)
 
-      @llm_provider = (Provider::Registry.preferred_llm_provider if Ai.available?(:enhance_merchants, family: @family))
+      @llm_provider = ((FamilyAiKey.provider_for(@family, :enhance_merchants) || Provider::Registry.preferred_llm_provider) if Ai.available?(:enhance_merchants, family: @family))
     end
 
     def unenhanced_merchants

@@ -7,6 +7,10 @@
           message: t("chats.demo_banner_message") %>
       <% end %>
 
+      <% if @ai_usage %>
+        <%= render "chats/ai_usage_note", usage: @ai_usage %>
+      <% end %>
+
       <% if @chats.any? %>
         <div class="grow flex flex-col">
           <div class="flex items-center justify-between my-6">

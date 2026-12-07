@@ -15,16 +15,23 @@ class Api::V1::FamilyAiKeysController < Api::V1::BaseController
   end
 
   # Adds the key or replaces the saved one, after the provider accepts it.
-  # A refused key changes nothing.
+  # A refused key changes nothing. Without api_key, a saved key keeps its key
+  # and provider and only `features` (and `model`, checked again) change.
   def update
-    attributes = params.require(:family_ai_key).permit(:provider, :api_key, :model)
-    return render_validation_error("Family AI key is invalid", [ "api_key is required" ]) if attributes[:api_key].blank?
-
+    attributes = params.require(:family_ai_key).permit(:provider, :api_key, :model, features: [])
     @family_ai_key = current_family.ai_key || current_family.build_ai_key
     created = @family_ai_key.new_record?
-    @family_ai_key.assign_attributes(provider: attributes[:provider], api_key: attributes[:api_key], model: attributes[:model])
 
-    if @family_ai_key.save
+    if attributes[:api_key].present?
+      @family_ai_key.assign_attributes(provider: attributes[:provider], api_key: attributes[:api_key], model: attributes[:model])
+    elsif created || (attributes[:provider].present? && attributes[:provider] != @family_ai_key.provider)
+      return render_validation_error("Family AI key is invalid", [ "api_key is required" ])
+    elsif attributes.key?(:model)
+      @family_ai_key.model = attributes[:model]
+    end
+    @family_ai_key.features = attributes[:features] if attributes.key?(:features)
+
+    if @family_ai_key.verify_and_save
       render :show, status: created ? :created : :ok
     else
       render_validation_error("Family AI key could not be saved", @family_ai_key.errors.full_messages)

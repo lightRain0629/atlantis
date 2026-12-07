@@ -15,9 +15,15 @@ class LlmUsage < ApplicationRecord
   # The per-provider usage recorders mark a failed request by its error in metadata, under a
   # symbol key until the row is saved and read back.
   before_validation -> { self.status = "failed" }, if: -> { succeeded? && metadata.is_a?(Hash) && metadata.with_indifferent_access[:error].present? }
+  # A call on the family's own key, whichever recorder writes its row, is
+  # marked so Ai::Quota leaves it out.
+  before_create -> { self.metadata = (metadata || {}).merge("key" => "family") }, if: -> { FamilyAiKey::LlmProvider.calling? }
   after_create -> { Ai::Quota.forget(family_id) }
 
   scope :for_family, ->(family) { where(family: family) }
+  # Rows of calls on the family's own AI key, and the rest (the platform's key).
+  scope :on_family_key, -> { where("llm_usages.metadata->>'key' = 'family'") }
+  scope :on_platform_key, -> { where("llm_usages.metadata->>'key' IS DISTINCT FROM 'family'") }
   scope :for_operation, ->(operation) { where(operation: operation) }
   scope :recent, -> { order(created_at: :desc) }
   scope :for_date_range, ->(start_date, end_date) { where(created_at: start_date..end_date) }

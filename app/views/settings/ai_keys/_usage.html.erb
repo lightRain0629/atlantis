@@ -1,0 +1,35 @@
+<%# locals: (usage:) %>
+<div class="grid gap-4 md:grid-cols-2">
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <div>
+      <h3 class="font-medium text-primary"><%= t(".platform_title") %></h3>
+      <p class="text-xs text-secondary"><%= t(".platform_subtitle") %></p>
+    </div>
+    <% if usage.platform_exempt? %>
+      <p class="text-sm text-secondary"><%= t(".platform_unlimited") %></p>
+    <% else %>
+      <dl class="space-y-2">
+        <%= render DS::DetailRow.new(label: t(".used_today"), value: t(".tokens_of", used: number_with_delimiter(usage.platform_used), limit: number_with_delimiter(usage.platform_limit)), align: :center) %>
+        <%= render DS::DetailRow.new(label: t(".remaining"), value: ai_usage_tokens(usage.platform_remaining), align: :center) %>
+        <%= render DS::DetailRow.new(label: t(".resets_at"), value: l(usage.resets_at, format: :short), align: :center) %>
+      </dl>
+    <% end %>
+    <%= render "settings/ai_keys/usage_operations", period: usage.platform_today, title: t(".by_feature_today") %>
+  <% end %>
+
+  <% if usage.family_key? %>
+    <%= render DS::Card.new(class: "gap-3") do %>
+      <div>
+        <h3 class="font-medium text-primary"><%= t(".family_key_title") %></h3>
+        <p class="text-xs text-secondary"><%= t(".family_key_subtitle", provider: t("settings.ai_keys.providers.#{usage.family_key.provider}"), model: usage.family_key.model) %></p>
+      </div>
+      <dl class="space-y-2">
+        <%= render DS::DetailRow.new(label: t(".today"), value: usage_period_text(usage.family_key_today), align: :center) %>
+        <%= render DS::DetailRow.new(label: t(".last_30_days"), value: usage_period_text(usage.family_key_last_30_days), align: :center) %>
+      </dl>
+      <%= render "settings/ai_keys/usage_operations", period: usage.family_key_last_30_days, title: t(".by_feature_30_days") %>
+    <% end %>
+  <% else %>
+    <%= render DS::Alert.new(message: t(".add_key_hint"), variant: :info) %>
+  <% end %>
+</div>

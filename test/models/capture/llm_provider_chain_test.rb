@@ -13,8 +13,8 @@ class Capture::LlmProviderChainTest < ActiveSupport::TestCase
   test "tries the platform's routes in order and moves on when one is down" do
     openai = provider_returning(failed_with(:upstream))
     gpu = provider_returning(success)
-    Provider::Openai.expects(:new).with("test-key", uri_base: nil, model: "gpt-4.1-mini").returns(openai)
-    Provider::Openai.expects(:new).with("test-key", uri_base: "http://gpu.local:8080/v1", model: "qwen3-8b").returns(gpu)
+    Provider::Openai.expects(:new).with("test-key", has_entries(uri_base: nil, model: "gpt-4.1-mini")).returns(openai)
+    Provider::Openai.expects(:new).with("test-key", has_entries(uri_base: "http://gpu.local:8080/v1", model: "qwen3-8b")).returns(gpu)
 
     assert_difference -> { DebugLogEntry.where(level: "warn", source: "capture_parser").count }, 1 do
       assert @chain.parse_capture(**PARAMS, family: @family).success?
@@ -40,6 +40,18 @@ class Capture::LlmProviderChainTest < ActiveSupport::TestCase
     assert_empty gpu.calls
   end
 
+  test "builds each route's provider with that endpoint's headers and timeout" do
+    endpoint = Ai::Config::Endpoint.new(name: "gateway", protocol: :compatible, base_url: "http://gateway.local/v1", api_key: "gw-key",
+                                        extra_headers: { "X-Gateway-Token" => "route-token" }, timeout_seconds: 7)
+    route = Ai::Route.new(feature: :parse_capture, model: Ai::Config::Model.new(endpoint: endpoint, name: "m1", capabilities: %i[structured_output]))
+    Ai::Router.any_instance.stubs(:resolve).returns(Ai::Plan.new(feature: :parse_capture, lane: :interactive, routes: [ route ]))
+    Provider::Openai.expects(:new).with("gw-key", uri_base: "http://gateway.local/v1", model: "m1",
+                                        extra_headers: { "X-Gateway-Token" => "route-token" }, request_timeout: 7)
+                    .returns(provider_returning(success))
+
+    assert @chain.parse_capture(**PARAMS, family: @family).success?
+  end
+
   test "raises when the platform has no route that can parse" do
     use_ai_routes(parse_capture: [])
 
@@ -53,11 +65,22 @@ class Capture::LlmProviderChainTest < ActiveSupport::TestCase
     Provider::Openai.expects(:new).never
 
     assert chain.parse_capture(**PARAMS, family: @family).success?
-    assert_equal({ key: "family" }, own.calls.sole[:usage_metadata])
+    assert_equal 1, own.calls.size
+  end
+
+  test "a family key that doesn't serve capture parsing leaves it on the platform" do
+    create_family_key.update!(features: %w[chat])
+    gpu = provider_returning(success)
+    Provider::Openai.stubs(:new).returns(gpu)
+    FamilyAiKey.any_instance.expects(:llm_provider).never
+
+    assert chain.parse_capture(**PARAMS, family: @family).success?
+    assert_equal 1, gpu.calls.size
   end
 
   test "a failing family key fails the parse instead of falling back to the platform" do
-    FamilyAiKey.any_instance.stubs(:llm_provider).returns(provider_returning(failed_with(:unauthorized)))
+    key_failure = Provider::Response.new(success?: false, data: nil, error: FamilyAiKey::FailedError.new(:unauthorized))
+    FamilyAiKey.any_instance.stubs(:llm_provider).returns(provider_returning(key_failure))
     create_family_key
     Provider::Openai.expects(:new).never
 
@@ -65,6 +88,17 @@ class Capture::LlmProviderChainTest < ActiveSupport::TestCase
     assert_equal "family_ai_key_failed", error.code
     assert_match "(unauthorized)", error.message
     assert_match "remove it in Settings", error.message
+  end
+
+  test "an unusable answer on the family key is an ordinary parse failure" do
+    FamilyAiKey.any_instance.stubs(:llm_provider).returns(provider_returning(failed_with(:invalid_output)))
+    create_family_key
+    Provider::Openai.expects(:new).never
+
+    response = chain.parse_capture(**PARAMS, family: @family)
+
+    assert_not response.success?
+    assert_equal :invalid_output, response.error.failure_code
   end
 
   test "a family key makes parsing available without platform AI, but still needs the person's switch" do

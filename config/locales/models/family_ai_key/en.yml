@@ -8,10 +8,13 @@ en:
         provider: Provider
         api_key: API key
         model: Model
+        features: Features
     errors:
       models:
         family_ai_key:
           attributes:
+            base:
+              already_added: "Your family already has an AI key. Reload the page to replace it."
             api_key:
               refused: was refused by the provider. Check that you copied the whole key
               no_credit: has no credit left with the provider
@@ -20,3 +23,16 @@ en:
               unverified: could not be checked because the provider refused the test request
             model:
               model_missing: is not available with this key
+            features:
+              inclusion: include one the key can't serve
+  family_ai_key:
+    errors:
+      failed: "Your family's AI key didn't work (%{reason}). Fix the key or remove it in Settings → AI key."
+    failure_reasons:
+      unauthorized: the provider refused the key
+      no_credit: no credit left
+      rate_limited: rate limited
+      model_missing: the model isn't available with this key
+      unreachable: the provider didn't answer
+      timeout: the provider took too long
+      upstream: the provider had an error

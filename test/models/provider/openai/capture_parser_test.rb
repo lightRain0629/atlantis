@@ -29,15 +29,15 @@ class Provider::Openai::CaptureParserTest < ActiveSupport::TestCase
     assert_nil @provider.parse_capture(text: "coffee 25", family: @family).error.failure_code
   end
 
-  test "merges the caller's usage metadata into the usage row" do
+  test "records the operation and question counts on the usage row" do
     OpenAI::Client.any_instance.stubs(:chat).returns(
       "choices" => [ { "message" => { "content" => { operations: [ {} ], questions: [] }.to_json } } ],
       "usage" => { "prompt_tokens" => 10, "completion_tokens" => 2, "total_tokens" => 12 }
     )
 
-    @provider.parse_capture(text: "coffee 25", family: @family, usage_metadata: { key: "family" })
+    @provider.parse_capture(text: "coffee 25", family: @family)
 
     metadata = @family.llm_usages.order(:created_at).last.metadata
-    assert_equal({ "key" => "family", "operation_count" => 1, "question_count" => 0 }, metadata)
+    assert_equal({ "operation_count" => 1, "question_count" => 0 }, metadata)
   end
 end

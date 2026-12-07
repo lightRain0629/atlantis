@@ -67,7 +67,7 @@ class PdfImport::AiProcessor
     # The first provider in extract_pdf's route. Settings can clear the last key between the
     # availability check and this lookup, so a missing provider is the same refusal.
     def route_provider
-      Provider::Registry.preferred_llm_provider or
+      FamilyAiKey.provider_for(pdf_import.family, :extract_pdf) || Provider::Registry.preferred_llm_provider or
         raise Provider::Error, Ai::Availability.unavailable(:extract_pdf, :not_configured).message_for(nil)
     end
 end

@@ -1,0 +1,11 @@
+<%# locals: (usage:) %>
+<% if !usage.platform_exempt? || usage.family_key? %>
+  <p class="text-xs text-secondary mb-2" id="ai-usage-note">
+    <% unless usage.platform_exempt? %>
+      <%= t("chats.ai_usage_note.free_left", remaining: number_with_delimiter(usage.platform_remaining), limit: number_with_delimiter(usage.platform_limit)) %>
+    <% end %>
+    <% if usage.family_key? %>
+      <%= t("chats.ai_usage_note.family_key", tokens: ai_usage_tokens(usage.family_key_today.tokens)) %>
+    <% end %>
+  </p>
+<% end %>

@@ -14,5 +14,9 @@
     <%= f.text_field :model, label: t(".model"), help_text: t(".model_help", defaults: default_models), autocomplete: "off" %>
   </section>
 
+  <% unless replacing %>
+    <%= render "settings/ai_keys/feature_toggles", selected: ai_key.features %>
+  <% end %>
+
   <%= f.submit t(replacing ? ".replace" : ".add") %>
 <% end %>

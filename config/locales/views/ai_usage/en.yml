@@ -1,0 +1,20 @@
+---
+en:
+  ai_usage:
+    tokens:
+      one: "%{formatted} token"
+      other: "%{formatted} tokens"
+    tokens_with_cost: "%{tokens} (≈ %{cost})"
+    operations:
+      chat: Chat
+      auto_categorize: Categories
+      auto_detect_merchants: Merchant detection
+      enhance_provider_merchants: Merchant details
+      suggest_bill_setup: Bills
+      parse_capture: Quick capture
+      process_pdf: PDF import
+      extract_bank_statement: Bank statement import
+  chats:
+    ai_usage_note:
+      free_left: "Free AI today: %{remaining} of %{limit} tokens left."
+      family_key: "Your family's key: %{tokens} today."

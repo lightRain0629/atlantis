@@ -40,6 +40,9 @@ module Ai::Error
     /no credits remaining/i, /insufficient credits/i, /exceeded your current quota/i
   ].freeze
 
+  # Gemini answers a bad key with 400 "API key not valid" (reason API_KEY_INVALID) instead of 401.
+  INVALID_KEY = [ /API key not valid/i, /API_KEY_INVALID/ ].freeze
+
   # Ollama: 404 "model 'x' not found". OpenAI: 404 model_not_found, "The model `x` does not exist".
   MODEL_MISSING = [ /model_not_found/i, /model\b.{0,120}\bnot found/im, /model\b.{0,120}\bdoes not exist/im ].freeze
 
@@ -55,7 +58,8 @@ module Ai::Error
     when 408 then Timeout
     when 429 then matches?(text, NO_CREDIT) ? NoCredit : RateLimited
     when 400, 413
-      if matches?(text, CONTEXT_TOO_LONG) then ContextTooLong
+      if matches?(text, INVALID_KEY) then Unauthorized
+      elsif matches?(text, CONTEXT_TOO_LONG) then ContextTooLong
       elsif matches?(text, NO_CREDIT) then NoCredit
       else Refused
       end

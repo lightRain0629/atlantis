@@ -55,7 +55,7 @@ module Family::AiSettings
 
     # Honors Setting.llm_provider (#2113); Provider::Anthropic gained
     # auto_categorize in #1984, so either LLM provider can serve this.
-    jev || Provider::Registry.preferred_llm_provider
+    jev || FamilyAiKey.provider_for(self, :categorize) || Provider::Registry.preferred_llm_provider
   end
 
   # Answers below this confidence are not applied. Zero applies everything and
