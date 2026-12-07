@@ -300,11 +300,13 @@ class Transaction::Search
         tax_advantaged_ids = family.tax_advantaged_account_ids
         scope = scope.where.not(accounts: { id: tax_advantaged_ids }) if tax_advantaged_ids.present?
 
-        # Left out, not counted at 1, when the currency has no rate.
-        rate = ExchangeRate.rate_sql(
-          from: "entries.currency",
-          to: ActiveRecord::Base.connection.quote(family.currency),
-          on: "entries.date"
+        # Left out, not counted at 1, when the currency has no rate. A
+        # transaction's own rate comes first (Transaction::StoredRate).
+        rate = Transaction::StoredRate.conversion_sql(
+          transaction: "transactions",
+          entry: "entries",
+          account: "accounts",
+          to: ActiveRecord::Base.connection.quote(family.currency)
         )
 
         result = scope

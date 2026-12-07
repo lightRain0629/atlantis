@@ -95,6 +95,7 @@
             </div>
           <% end %>
         <% end %>
+        <%= render "transactions/exchange_rate", entry: @entry, disabled: split_locked || edit_locked %>
         <% if @entry.transaction.category_editable? || @entry.transaction.category_set_on_transfer_outflow? %>
           <%= styled_form_with model: @entry,
                 url: transaction_path(@entry),

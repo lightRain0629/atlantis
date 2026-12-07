@@ -20,7 +20,8 @@ module IncomeStatement::ScopedTransactionsQuery
       "CASE WHEN #{t}.kind = 'investment_contribution' THEN '#{contribution}' WHEN #{t}.kind = 'loan_payment' THEN 'expense' WHEN ae.amount < 0 THEN 'income' ELSE 'expense' END"
     end
 
-    # Entry amount converted to the family currency (see ExchangeRate.rate_sql).
+    # Entry amount converted to the family currency, at the transaction's own
+    # rate where it has one (see Transaction::StoredRate.conversion_sql).
     # Contribution/loan-payment outflows are flipped positive so they add to
     # expense totals. NULL for a currency with no rate at all, so the entry is
     # left out of a SUM rather than counted at 1. Totals wrap their SUM
@@ -28,7 +29,7 @@ module IncomeStatement::ScopedTransactionsQuery
     # it NULL, so a period with nothing convertible is skipped by the median
     # and average rather than counted as a period with no spending.
     def converted_amount_sql(t)
-      rate = ExchangeRate.rate_sql(from: "ae.currency", to: ":target_currency", on: "ae.date")
+      rate = Transaction::StoredRate.conversion_sql(transaction: t, entry: "ae", account: "a", to: ":target_currency")
       "CASE WHEN #{t}.kind IN ('investment_contribution', 'loan_payment') THEN ABS(ae.amount * #{rate}) ELSE ae.amount * #{rate} END"
     end
 

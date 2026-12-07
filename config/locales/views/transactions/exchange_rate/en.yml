@@ -1,0 +1,6 @@
+---
+en:
+  transactions:
+    exchange_rate:
+      label: "Exchange rate (%{to} per 1 %{from})"
+      help: "The rate this transaction was actually converted at. Leave it empty to use the exchange rate table for %{from} to %{to}."

@@ -630,25 +630,23 @@ class ReportsController < ApplicationController
     end
 
     # An entry's amount in family currency at the rate the summary totals use:
-    # ExchangeRate.rate_sql, the stored rate nearest the entry's date, however
-    # old, as IncomeStatement::ScopedTransactionsQuery reads it. Nil when there
-    # is none, so the entry is left out, as the summary leaves it out, rather
-    # than counted at 1. No provider is called.
+    # the transaction's own rate where it has one, then ExchangeRate.rate_sql,
+    # the stored rate nearest the entry's date, however old, as
+    # IncomeStatement::ScopedTransactionsQuery reads it (see
+    # Transaction::StoredRate). Nil when there is none, so the entry is left
+    # out, as the summary leaves it out, rather than counted at 1. No provider
+    # is called.
     def report_amount_converter(family_currency)
       rates = {}
       rate_query = "SELECT #{ExchangeRate.rate_sql(from: ':from', to: ':to', on: 'CAST(:on AS date)')}"
-      lambda do |entry|
-        amount = entry.amount.abs
-        next amount if entry.currency == family_currency
-
-        key = [ entry.date, entry.currency ]
-        unless rates.key?(key)
-          sql = ExchangeRate.sanitize_sql_array([ rate_query, { from: entry.currency, to: family_currency, on: entry.date } ])
+      rate_lookup = lambda do |from, to, date|
+        rates.fetch([ date, from ]) do
+          sql = ExchangeRate.sanitize_sql_array([ rate_query, { from: from, to: to, on: date } ])
           value = ExchangeRate.connection.select_value(sql)
-          rates[key] = value && BigDecimal(value.to_s)
+          rates[[ date, from ]] = value && BigDecimal(value.to_s)
         end
-        rates[key] && amount * rates[key]
       end
+      ->(entry) { Transaction::StoredRate.convert(entry, entry.amount.abs, to: family_currency, rate_lookup: rate_lookup) }
     end
 
     # The period's reportable transactions with every Reports filter applied
