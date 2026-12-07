@@ -36,6 +36,12 @@ module Provider::LlmConcept
     raise NotImplementedError, "Subclasses must implement #suggest_bill_setup"
   end
 
+  # Parses a capture sentence into a raw { "operations" => [...], "questions" => [...] }
+  # hash; Capture::LlmParser validates it against the family's data.
+  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil)
+    raise NotImplementedError, "Subclasses must implement #parse_capture"
+  end
+
   PdfProcessingResult = Data.define(:summary, :document_type, :extracted_data)
 
   def supports_pdf_processing?

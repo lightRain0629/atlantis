@@ -1,0 +1,10 @@
+---
+ru:
+  ai:
+    consent_rows:
+      parse_capture: Быстрая запись
+    sends:
+      account_names: Названия, типы и валюты ваших счетов
+      capture_text: То, что вы говорите или пишете для записи
+      counterparty_names: Имена людей, с которыми вы ведёте долги
+      manual_exchange_rates: Ваши ручные курсы валют

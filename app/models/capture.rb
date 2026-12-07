@@ -100,9 +100,10 @@ class Capture < ApplicationRecord
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
   class << self
-    # The parser create and answer use. A4b swaps in the LLM parser; tests stub this.
+    # The parser create and answer use; tests stub this. Without AI available
+    # the LLM parser returns the stub parser's empty draft.
     def parser
-      Capture::Parser.new
+      Capture::LlmParser.new
     end
 
     # Creates a capture for `user`, parses it, and saves it straight away when

@@ -285,6 +285,31 @@ class Provider::Openai < Provider
     end
   end
 
+  def parse_capture(text:, context: {}, conversation: [], model: "", family: nil)
+    with_provider_response do
+      effective_model = model.presence || @default_model
+
+      trace = create_langfuse_trace(name: "openai.parse_capture", input: { text: text })
+
+      result = CaptureParser.new(
+        client,
+        model: effective_model,
+        text: text,
+        context: context,
+        conversation: conversation,
+        langfuse_trace: trace,
+        family: family
+      ).parse
+
+      finish_langfuse_trace(trace: trace, output: result)
+
+      result
+    rescue => error
+      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
+      raise
+    end
+  end
+
   def auto_detect_merchants(transactions: [], user_merchants: [], model: "", family: nil, json_mode: nil)
     with_provider_response do
       effective_model = model.presence || @default_model
