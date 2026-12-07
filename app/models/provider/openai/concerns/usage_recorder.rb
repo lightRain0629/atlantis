@@ -24,7 +24,7 @@ module Provider::Openai::Concerns::UsageRecorder
 
       # Log when we can't estimate the cost (e.g., custom/self-hosted models)
       if estimated_cost.nil?
-        Rails.logger.info("Recording LLM usage without cost estimate for unknown model: #{model_name} (custom provider: #{custom_provider})")
+        Rails.logger.info("Recording LLM usage without cost estimate for unknown model: #{model_name} (custom provider: #{try(:custom_provider)})")
       end
 
       inferred_provider = LlmUsage.infer_provider(model_name)

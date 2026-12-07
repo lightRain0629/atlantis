@@ -29,6 +29,21 @@ class Provider::Openai::CaptureParserTest < ActiveSupport::TestCase
     assert_nil @provider.parse_capture(text: "coffee 25", family: @family).error.failure_code
   end
 
+  test "records usage for a model with no known price" do
+    provider = Provider::Openai.new("test-token", uri_base: "http://localhost:11434/v1", model: "qwen3.5:4b")
+    OpenAI::Client.any_instance.stubs(:chat).returns(
+      "choices" => [ { "message" => { "content" => { operations: [], questions: [] }.to_json } } ],
+      "usage" => { "prompt_tokens" => 10, "completion_tokens" => 2, "total_tokens" => 12 }
+    )
+
+    assert_difference -> { @family.llm_usages.count }, 1 do
+      provider.parse_capture(text: "coffee 25", family: @family)
+    end
+    usage = @family.llm_usages.order(:created_at).last
+    assert_equal 12, usage.total_tokens
+    assert_nil usage.estimated_cost
+  end
+
   test "records the operation and question counts on the usage row" do
     OpenAI::Client.any_instance.stubs(:chat).returns(
       "choices" => [ { "message" => { "content" => { operations: [ {} ], questions: [] }.to_json } } ],
