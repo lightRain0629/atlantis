@@ -25,6 +25,21 @@ final class CaptureOutputTests: XCTestCase {
     XCTAssertTrue(questions.isEmpty)
   }
 
+  func testYesterdayInTheWordsWinsOverTodaysDate() throws {
+    let raw = #"{"operations": [{"kind": "expense", "amount": 15, "currency": "TMT", "account": "Cash (TMT)", "category": null, "date": "2026-12-08", "name": "Taxi", "confidence": 0.9}], "questions": []}"#
+    let (data, _) = try CaptureOutput.resolve(raw: raw, context: context, text: "вчера такси 15 манат")
+    let ops = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+    XCTAssertEqual(ops[0]["date"] as? String, "2026-12-07")
+    XCTAssertEqual(CaptureOutput.relativeDate(in: "düýn kofe 18 manat", today: "2026-12-01"), "2026-11-30")
+    XCTAssertNil(CaptureOutput.relativeDate(in: "coffee 25 manat", today: "2026-12-08"))
+  }
+
+  func testKnownPeopleMatchDespiteCaseEndings() {
+    XCTAssertEqual(CaptureOutput.knownPerson("Batyrdan", in: context), "Batyr")
+    XCTAssertEqual(CaptureOutput.knownPerson("Батыру", in: context), "Batyr")
+    XCTAssertNil(CaptureOutput.knownPerson("Merdan", in: context))
+  }
+
   func testGrammarListsOnlyTheFamilyNames() {
     let grammar = CaptureGrammar.build(context: context)
     XCTAssertTrue(grammar.contains(#"account ::= "\"Cash (TMT)\"" | "\"Cash (USD)\"" | "\"Savings \\\"USD\\\"\"""#), grammar)
