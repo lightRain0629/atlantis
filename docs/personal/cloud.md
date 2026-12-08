@@ -32,7 +32,7 @@ The image already ships rbenv with `RBENV_ROOT=/opt/rbenv`, so Ruby lands in `/o
 Then `bin/rails test <paths>` works.
 
 ## Keeping work inside the fork
-- **The GitHub App boundary (the hard limit):** cloud sessions can open PRs only on repos where the Claude GitHub App is installed. Install it on `lightRain0629/sure` only, never on `we-promise`.
+- **The GitHub App boundary (the hard limit):** cloud sessions can open PRs only on repos where the Claude GitHub App is installed. Install it on `lightRain0629/sure` only, never on `we-promise`. The repo was recreated as a private standalone repo on 2026-12-08, so the app installation must list the new repo (same name, new id).
 - **Deny rules** in `.claude/settings.json`: no `git push upstream`, no `gh … --repo/-R we-promise…`, no `gh api` calls to upstream pulls or issues. These rules load only in **single-repository** cloud sessions, so start fork sessions with this repo alone.
 - **Instructions:** `FORK.md` (imported from `CLAUDE.md`) tells every session to open PRs with `gh pr create --repo lightRain0629/sure --base main` and never to write cross-repo references.
 - **Locally:** the `upstream` remote's push URL is disabled, and `gh repo set-default` points at the fork.
