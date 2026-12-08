@@ -73,4 +73,13 @@ class Capture::ParseContextTest < ActiveSupport::TestCase
     assert_equal [ pets.id, [ accounts(:depository).id, twin.id ].min ], vet.values_at(:category_id, :account_id),
                  "a tie prefers the categorized row, then the first account"
   end
+
+  test "a currency held only outside depository accounts still gets an everyday account" do
+    usdt = @family.accounts.create!(name: "Exchange", accountable: Crypto.new, balance: 0, currency: "USDT", owner: @user)
+
+    context = Capture::ParseContext.new(family: @family, user: @user)
+
+    assert_equal usdt, context.everyday_account_for("USDT")
+    assert context.to_h[:accounts].find { |row| row[:id] == usdt.id }[:everyday]
+  end
 end

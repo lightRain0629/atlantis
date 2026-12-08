@@ -17,6 +17,8 @@ class FamilyAiKey::LlmProvider < Provider::Openai
   # Failures of the key or the provider behind it, as Ai::Error names them.
   # Anything else (an unusable answer, a too-long input) is an ordinary failure.
   KEY_FAILURES = %i[unauthorized no_credit rate_limited model_missing unreachable timeout upstream].freeze
+  # Key failures where the provider didn't answer: worth another try, not a fix.
+  TRANSIENT_FAILURES = %i[unreachable timeout upstream].freeze
 
   # Whether usage rows written now belong to a call on a family key.
   def self.calling?

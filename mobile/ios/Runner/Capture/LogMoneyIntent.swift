@@ -47,7 +47,7 @@ enum CaptureConversation {
         capture = try await client.confirm(capture.id)
         return String(localized: "Saved.")
       case "failed":
-        return String(localized: "I couldn't understand that. Please try again.")
+        return capture.error?.message ?? String(localized: "I couldn't understand that. Please try again.")
       default:
         return openAppMessage
       }

@@ -28,6 +28,7 @@ en:
   family_ai_key:
     errors:
       failed: "Your family's AI key didn't work (%{reason}). Fix the key or remove it in Settings → AI key."
+      unavailable: "Your family's AI provider didn't answer (%{reason}). Try again in a moment."
     failure_reasons:
       unauthorized: the provider refused the key
       no_credit: no credit left

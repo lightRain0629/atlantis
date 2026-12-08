@@ -63,12 +63,18 @@ class Capture::ParseContext
   end
 
   # Per currency, the account everyday spending comes from: a depository
-  # account named like "cash", else the first depository account.
+  # account named like "cash", else the first depository account, else (for a
+  # currency only held elsewhere, like USDT on an exchange) its first asset account.
   def everyday_account_ids
-    @everyday_account_ids ||= accounts.select { |a| a.accountable_type == "Depository" }
+    @everyday_account_ids ||= accounts.reject { |a| a.classification == "liability" }
                                       .group_by(&:currency)
                                       .values
-                                      .map { |list| (list.find { |a| a.name.match?(/cash|наличн|nagt/i) } || list.first).id }
+                                      .map { |list| everyday_in(list).id }
+  end
+
+  def everyday_in(accounts)
+    depository = accounts.select { |a| a.accountable_type == "Depository" }
+    depository.find { |a| a.name.match?(/cash|наличн|nagt/i) } || depository.first || accounts.first
   end
 
   def everyday_account_for(currency)

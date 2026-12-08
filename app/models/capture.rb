@@ -88,7 +88,11 @@ class Capture < ApplicationRecord
 
     def default_message
       reason = " (#{@reason.to_s.humanize(capitalize: false)})" if @reason.present?
-      "Your family's AI key did not work#{reason}. Fix the key or remove it in Settings to use the free AI quota again"
+      if FamilyAiKey::LlmProvider::TRANSIENT_FAILURES.include?(@reason&.to_sym)
+        "Your family's AI provider didn't answer#{reason}. Try again in a moment"
+      else
+        "Your family's AI key did not work#{reason}. Fix the key or remove it in Settings to use the free AI quota again"
+      end
     end
   end
 

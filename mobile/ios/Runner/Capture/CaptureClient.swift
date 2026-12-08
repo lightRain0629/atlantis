@@ -34,9 +34,14 @@ struct CaptureClient {
       let text: String
     }
 
+    struct ParseError: Decodable {
+      let message: String?
+    }
+
     let id: String
     let status: String
     let speech: String?
+    let error: ParseError?
     let operations: [Operation]
     let questions: [Question]
   }

@@ -52,6 +52,13 @@ class FamilyAiKey::LlmProviderTest < ActiveSupport::TestCase
     assert_equal :invalid_output, response.error.failure_code
   end
 
+  test "a provider that doesn't answer asks to try again, not to fix the key" do
+      assert_match(/didn't answer.*Try again/, FamilyAiKey::FailedError.new(:timeout).message)
+      assert_match(/Fix the key/, FamilyAiKey::FailedError.new(:unauthorized).message)
+      assert_match(/Try again in a moment/, Capture::FamilyAiKeyFailedError.new(reason: :timeout).message)
+      assert_match(/Fix the key/, Capture::FamilyAiKeyFailedError.new(reason: :no_credit).message)
+    end
+
   private
     def chat_completion(text)
       {
