@@ -201,7 +201,7 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_includes body["accounts"].map { |a| a["id"] }, @account.id
     assert_not_includes body["accounts"].map { |a| a["id"] }, foreign_account.id
     assert_equal %w[today timezone family_currency accounts categories counterparties rates history version].sort, body.keys.sort
-    assert body["history"].all? { |row| row.keys.sort == %w[account_id category_id count last_used name] }
+    assert body["history"].all? { |row| row.keys.sort == %w[account_id amount category_id count currency kind last_used name] }
   end
 
   test "context answers 304 while nothing changed" do

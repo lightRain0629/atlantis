@@ -7,6 +7,11 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { _ in
+      if #available(iOS 16.0, *) { WidgetSessionSync.refresh() }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

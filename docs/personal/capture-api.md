@@ -145,11 +145,11 @@ What the phone's own parser needs, in one response for its cache (`read` scope):
   "categories": [{ "id": "uuid", "name": "Coffee" }],
   "counterparties": [{ "name": "Batyr", "aliases": ["Батыр"] }],
   "rates": [{ "from": "USD", "to": "TMT", "rate": "19.5", "since": "2026-12-01" }],
-  "history": [{ "name": "Coffee", "category_id": "uuid", "account_id": "uuid", "count": 41, "last_used": "2026-12-06" }]
+  "history": [{ "name": "Coffee", "category_id": "uuid", "account_id": "uuid", "count": 41, "last_used": "2026-12-06", "kind": "expense", "amount": "25.0", "currency": "TMT" }]
 }
 ```
 - Everything except `version` and `history` is exactly the context the LLM parser gets (`Capture::ParseContext`): the visible accounts the user can record into (owned, or shared with full control; not read-only shares, which confirm would refuse, and not people's debt accounts), with the everyday account per currency marked; up to 200 categories; the family's people; the latest 20 manual rates.
-- `history`: names of the user's ordinary transactions (not transfers) in those accounts from the last 90 days, most frequent first, at most 200. A name appears once (ignoring case), with the category and account it most often went to; `count` is how often that combination was used.
+- `history`: names of the user's ordinary transactions (not transfers) in those accounts from the last 90 days, most frequent first, at most 200. A name appears once (ignoring case), with the category and account it most often went to; `count` is how often that combination was used. `kind` (`expense` or `income`), `amount` (positive) and `currency` are those of its latest entry, for one-tap presets such as the iOS widget.
 - `version` changes whenever any of the content does (`today` included, so at least daily), and only then: every list has a fixed order, with ties broken by id (history prefers the categorized row of a tie), so two requests over the same data get the same `version`.
 - For caching, use the `ETag` response header, not `version`: the server derives a weak ETag from the version (`W/"…"`), so the raw version never matches. Send the `ETag` header back unchanged in `If-None-Match`, and an unchanged context is `304 Not Modified` with no body.
 

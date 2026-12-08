@@ -299,13 +299,16 @@ RSpec.configure do |config|
                 description: 'Recent transaction names, most frequent first, with the category and account each most often went to',
                 items: {
                   type: :object,
-                  required: %w[name category_id account_id count last_used],
+                  required: %w[name category_id account_id count last_used kind amount currency],
                   properties: {
                     name: { type: :string },
                     category_id: { type: :string, format: :uuid, nullable: true },
                     account_id: { type: :string, format: :uuid },
                     count: { type: :integer },
-                    last_used: { type: :string, format: :date }
+                    last_used: { type: :string, format: :date },
+                    kind: { type: :string, enum: %w[expense income], description: 'Direction of the latest entry' },
+                    amount: { type: :string, description: 'Latest entry amount, positive' },
+                    currency: { type: :string, description: 'Latest entry currency' }
                   }
                 }
               }

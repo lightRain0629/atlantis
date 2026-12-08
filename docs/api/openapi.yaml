@@ -491,6 +491,9 @@ components:
             - account_id
             - count
             - last_used
+            - kind
+            - amount
+            - currency
             properties:
               name:
                 type: string
@@ -506,6 +509,18 @@ components:
               last_used:
                 type: string
                 format: date
+              kind:
+                type: string
+                enum:
+                - expense
+                - income
+                description: Direction of the latest entry
+              amount:
+                type: string
+                description: Latest entry amount, positive
+              currency:
+                type: string
+                description: Latest entry currency
     CaptureCollection:
       type: object
       required:

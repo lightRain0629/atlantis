@@ -82,4 +82,15 @@ class Capture::ParseContextTest < ActiveSupport::TestCase
     assert_equal usdt, context.everyday_account_for("USDT")
     assert context.to_h[:accounts].find { |row| row[:id] == usdt.id }[:everyday]
   end
+
+  test "each history row carries its latest amount, currency and direction" do
+    create_transaction(name: "Coffee", amount: 20, date: 3.days.ago.to_date)
+    create_transaction(name: "Coffee", amount: 25, date: 1.day.ago.to_date)
+    create_transaction(name: "Salary", amount: -1000, date: 2.days.ago.to_date)
+
+    history = Capture::ParseContext.new(family: @family, user: @user).history.index_by { |row| row[:name] }
+
+    assert_equal [ "expense", "25.0", @account.currency ], history["Coffee"].values_at(:kind, :amount, :currency)
+    assert_equal [ "income", "1000.0" ], history["Salary"].values_at(:kind, :amount)
+  end
 end

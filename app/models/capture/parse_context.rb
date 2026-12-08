@@ -119,9 +119,13 @@ class Capture::ParseContext
            .group("entries.name", "transactions.category_id", "entries.account_id")
            .order(Arel.sql("COUNT(*) DESC, MAX(entries.date) DESC, entries.name, transactions.category_id IS NULL, transactions.category_id, entries.account_id"))
            .limit(MAX_HISTORY * 3)
-           .pluck("entries.name", "transactions.category_id", "entries.account_id", Arel.sql("COUNT(*)"), Arel.sql("MAX(entries.date)"))
-           .map do |name, category_id, account_id, count, last_date|
-             { name: name, category_id: category_id, account_id: account_id, count: count, last_used: last_date.iso8601 }
+           .pluck("entries.name", "transactions.category_id", "entries.account_id", Arel.sql("COUNT(*)"), Arel.sql("MAX(entries.date)"),
+                  Arel.sql("(ARRAY_AGG(entries.amount ORDER BY entries.date DESC, entries.created_at DESC))[1]"),
+                  Arel.sql("(ARRAY_AGG(entries.currency ORDER BY entries.date DESC, entries.created_at DESC))[1]"))
+           .map do |name, category_id, account_id, count, last_date, last_amount, last_currency|
+             # The latest amount, for one-tap presets; a positive entry amount is money out.
+             { name: name, category_id: category_id, account_id: account_id, count: count, last_used: last_date.iso8601,
+               kind: last_amount.positive? ? "expense" : "income", amount: last_amount.abs.to_s("F"), currency: last_currency }
            end
     end
 end

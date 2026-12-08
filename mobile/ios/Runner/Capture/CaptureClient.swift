@@ -64,21 +64,24 @@ struct CaptureClient {
   private let auth: (header: String, value: String)
 
   init() throws {
-    guard let raw = UserDefaults.standard.string(forKey: Self.backendURLKey),
-          let url = URL(string: raw) else {
-      throw Failure.notSignedIn
-    }
-    baseURL = url
+    guard let credentials = Self.savedCredentials() else { throw Failure.notSignedIn }
+    baseURL = credentials.baseURL
+    auth = (credentials.header, credentials.value)
+  }
 
-    if Self.keychainString("auth_mode") == "api_key", let key = Self.keychainString("api_key") {
-      auth = ("X-Api-Key", key)
-    } else if let json = Self.keychainString("auth_tokens")?.data(using: .utf8),
-              let tokens = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
-              let accessToken = tokens["access_token"] as? String {
-      auth = ("Authorization", "Bearer \(accessToken)")
-    } else {
-      throw Failure.notSignedIn
+  /// The server URL and auth header the Flutter app saved, or nil while signed out.
+  static func savedCredentials() -> AtlantisSession.Credentials? {
+    guard let raw = UserDefaults.standard.string(forKey: backendURLKey), let url = URL(string: raw) else { return nil }
+
+    if keychainString("auth_mode") == "api_key", let key = keychainString("api_key") {
+      return .init(baseURL: url, header: "X-Api-Key", value: key)
     }
+    if let json = keychainString("auth_tokens")?.data(using: .utf8),
+       let tokens = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+       let accessToken = tokens["access_token"] as? String {
+      return .init(baseURL: url, header: "Authorization", value: "Bearer \(accessToken)")
+    }
+    return nil
   }
 
   func create(text: String, source: String) async throws -> Capture {

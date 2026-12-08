@@ -8,17 +8,47 @@
 
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		1E4A63DD01B401BED90F8707 /* PresetsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C385EDC9186DC4299CB93A7 /* PresetsWidget.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		4039FC25E8CABF45B8D27D62 /* AtlantisSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B1C59DE2EB817398302EB6 /* AtlantisSession.swift */; };
 		4DEFAB65981F3F3560F0600B /* CaptureClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA52BF0D93242A3FF47DDFEB /* CaptureClient.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		8D954A5BEED34100F8347B1C /* AtlantisSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B1C59DE2EB817398302EB6 /* AtlantisSession.swift */; };
 		8DDD6AE026E53835686F984E /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ECA0200469BC2067F6002294 /* Pods_Runner.framework */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		B3D21A13709BD42F0DC321C1 /* WidgetSessionSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA281C996F7DB47C283315BF /* WidgetSessionSync.swift */; };
+		C194701BD6412868193B6E2C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F8558076973BB9EB7500FA9 /* Foundation.framework */; };
+		CA420FCBF94634425EE92256 /* WidgetAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75D5687EB630638A906595CF /* WidgetAPI.swift */; };
+		D80489B33FC161BD969A6C79 /* LogMoneyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E21CB70E7993722D6CBD0FE /* LogMoneyWidget.swift */; };
+		DD8405EDA3BD4139A81EF6D7 /* AtlantisWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9770844AD17171B8595D8CFE /* AtlantisWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DE092665E75ABD2AB9A3E875 /* AtlantisWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77D1FCBFD929797F3956BED /* AtlantisWidgetsBundle.swift */; };
 		FB97827EB0A37C9946EBE2D3 /* LogMoneyIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF7CD3142DCCA46CE932E0D /* LogMoneyIntent.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		8D5CC775C44DF28293DAA44B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8693167913CA15E452499375;
+			remoteInfo = AtlantisWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXCopyFilesBuildPhase section */
+		7DBA4C81F2DC1469EDC3227A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DD8405EDA3BD4139A81EF6D7 /* AtlantisWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -32,29 +62,48 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0769CB520C02B86D5B51F1DB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		1DC166D4710E23F2EDEDA52D /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
+		25B1C59DE2EB817398302EB6 /* AtlantisSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtlantisSession.swift; sourceTree = "<group>"; };
+		2F8558076973BB9EB7500FA9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		3F0A60788C64346D2EF28906 /* AtlantisWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = AtlantisWidgets.entitlements; sourceTree = "<group>"; };
 		6AF7CD3142DCCA46CE932E0D /* LogMoneyIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogMoneyIntent.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		75D5687EB630638A906595CF /* WidgetAPI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetAPI.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		8C385EDC9186DC4299CB93A7 /* PresetsWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PresetsWidget.swift; sourceTree = "<group>"; };
 		8D7D5C9B2EAF8B6A00F0A1B3 /* Profile.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
+		9770844AD17171B8595D8CFE /* AtlantisWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AtlantisWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		97C146FB1CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		99A02551E7ACB443127C8C42 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		9E21CB70E7993722D6CBD0FE /* LogMoneyWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogMoneyWidget.swift; sourceTree = "<group>"; };
+		A77D1FCBFD929797F3956BED /* AtlantisWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtlantisWidgetsBundle.swift; sourceTree = "<group>"; };
 		BEEF4E3D580B721E5A0852CA /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		DA52BF0D93242A3FF47DDFEB /* CaptureClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureClient.swift; sourceTree = "<group>"; };
 		ECA0200469BC2067F6002294 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA281C996F7DB47C283315BF /* WidgetSessionSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetSessionSync.swift; sourceTree = "<group>"; };
 		FE30D351EF409EF61606DE07 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		7C26A2A5E021B427BD7D50F6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C194701BD6412868193B6E2C /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EB1CF9000F007C117D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -80,8 +129,26 @@
 			isa = PBXGroup;
 			children = (
 				ECA0200469BC2067F6002294 /* Pods_Runner.framework */,
+				5B35AD4083A3D6D749459CE2 /* iOS */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		5B35AD4083A3D6D749459CE2 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				2F8558076973BB9EB7500FA9 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		9443643013D0FFBA0C5481C9 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				25B1C59DE2EB817398302EB6 /* AtlantisSession.swift */,
+			);
+			name = Shared;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
@@ -104,6 +171,8 @@
 				97C146EF1CF9000F007C117D /* Products */,
 				10A9A853ACC5019AE46A5DDA /* Pods */,
 				4D2624EB4309F79988F7AC61 /* Frameworks */,
+				9443643013D0FFBA0C5481C9 /* Shared */,
+				F35745EEE1C1B9FC79535D89 /* AtlantisWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -111,6 +180,7 @@
 			isa = PBXGroup;
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
+				9770844AD17171B8595D8CFE /* AtlantisWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -127,6 +197,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				C40DDB742494EF3F6753C351 /* Capture */,
+				99A02551E7ACB443127C8C42 /* Runner.entitlements */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -136,14 +207,46 @@
 			children = (
 				DA52BF0D93242A3FF47DDFEB /* CaptureClient.swift */,
 				6AF7CD3142DCCA46CE932E0D /* LogMoneyIntent.swift */,
+				FA281C996F7DB47C283315BF /* WidgetSessionSync.swift */,
 			);
 			name = Capture;
 			path = Capture;
 			sourceTree = "<group>";
 		};
+		F35745EEE1C1B9FC79535D89 /* AtlantisWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A77D1FCBFD929797F3956BED /* AtlantisWidgetsBundle.swift */,
+				75D5687EB630638A906595CF /* WidgetAPI.swift */,
+				8C385EDC9186DC4299CB93A7 /* PresetsWidget.swift */,
+				9E21CB70E7993722D6CBD0FE /* LogMoneyWidget.swift */,
+				0769CB520C02B86D5B51F1DB /* Info.plist */,
+				3F0A60788C64346D2EF28906 /* AtlantisWidgets.entitlements */,
+			);
+			name = AtlantisWidgets;
+			path = AtlantisWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		8693167913CA15E452499375 /* AtlantisWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9C3CDC018BF515B4BD803C44 /* Build configuration list for PBXNativeTarget "AtlantisWidgets" */;
+			buildPhases = (
+				863B0F1FD2A5C82C49830AC8 /* Sources */,
+				7C26A2A5E021B427BD7D50F6 /* Frameworks */,
+				14DC1693F470284D28D451C4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AtlantisWidgets;
+			productName = AtlantisWidgets;
+			productReference = 9770844AD17171B8595D8CFE /* AtlantisWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		97C146ED1CF9000F007C117D /* Runner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
@@ -154,12 +257,14 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				7DBA4C81F2DC1469EDC3227A /* Embed Foundation Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				0C5310326ADD4D85F74E6637 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7F4E56C6B182A1B8026EF6D5 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -196,11 +301,19 @@
 			projectRoot = "";
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
+				8693167913CA15E452499375 /* AtlantisWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		14DC1693F470284D28D451C4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EC1CF9000F007C117D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -288,6 +401,18 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		863B0F1FD2A5C82C49830AC8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DE092665E75ABD2AB9A3E875 /* AtlantisWidgetsBundle.swift in Sources */,
+				CA420FCBF94634425EE92256 /* WidgetAPI.swift in Sources */,
+				1E4A63DD01B401BED90F8707 /* PresetsWidget.swift in Sources */,
+				D80489B33FC161BD969A6C79 /* LogMoneyWidget.swift in Sources */,
+				4039FC25E8CABF45B8D27D62 /* AtlantisSession.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -296,10 +421,21 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				4DEFAB65981F3F3560F0600B /* CaptureClient.swift in Sources */,
 				FB97827EB0A37C9946EBE2D3 /* LogMoneyIntent.swift in Sources */,
+				B3D21A13709BD42F0DC321C1 /* WidgetSessionSync.swift in Sources */,
+				8D954A5BEED34100F8347B1C /* AtlantisSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7F4E56C6B182A1B8026EF6D5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AtlantisWidgets;
+			target = 8693167913CA15E452499375 /* AtlantisWidgets */;
+			targetProxy = 8D5CC775C44DF28293DAA44B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		97C146FA1CF9000F007C117D /* Main.storyboard */ = {
@@ -321,6 +457,34 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		1E112A1A8DBAA9B0A2C39D2E /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AtlantisWidgets/AtlantisWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = RYNL54USUS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AtlantisWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.umyt.atlantis.AtlantisWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 		249021D3217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -379,6 +543,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = RYNL54USUS;
 				ENABLE_BITCODE = NO;
@@ -400,6 +565,61 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Profile;
+		};
+		37D2C6FF0A050683EC2ED798 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AtlantisWidgets/AtlantisWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = RYNL54USUS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AtlantisWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.umyt.atlantis.AtlantisWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		86F9541F72528481CEC4E3D3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AtlantisWidgets/AtlantisWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = RYNL54USUS;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AtlantisWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.umyt.atlantis.AtlantisWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		97C147031CF9000F007C117D /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -518,6 +738,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = RYNL54USUS;
 				ENABLE_BITCODE = NO;
@@ -547,6 +768,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = RYNL54USUS;
 				ENABLE_BITCODE = NO;
@@ -588,6 +810,16 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9C3CDC018BF515B4BD803C44 /* Build configuration list for PBXNativeTarget "AtlantisWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				37D2C6FF0A050683EC2ED798 /* Release */,
+				86F9541F72528481CEC4E3D3 /* Debug */,
+				1E112A1A8DBAA9B0A2C39D2E /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
