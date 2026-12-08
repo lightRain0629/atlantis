@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_ru.dart';
 import 'app_localizations_sv.dart';
 
 // ignore_for_file: type=lint
@@ -95,6 +96,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('ru'),
     Locale('sv')
   ];
 
@@ -2545,6 +2547,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t check whether this transaction is split. Please try again.'**
   String get transactionsListSplitStatusUnknown;
+
+  /// Title of the quick capture screen, where the user types what happened in their own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick capture'**
+  String get captureTitle;
+
+  /// Label of the home screen button that opens quick capture.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get captureEntryLabel;
+
+  /// Label above the quick capture text field.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get captureInputLabel;
+
+  /// Placeholder in the quick capture text field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. coffee 25 manat, or borrowed 120 TMT from Batyr'**
+  String get captureInputHint;
+
+  /// Tooltip of the button that sends the quick capture text to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get captureSend;
+
+  /// Shown while the server turns the text into records.
+  ///
+  /// In en, this message translates to:
+  /// **'Working it out…'**
+  String get captureParsing;
+
+  /// Heading above the records parsed from the text, before they are saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Here\'s what I understood'**
+  String get captureDraftTitle;
+
+  /// Button that throws away the parsed records without saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get captureDiscard;
+
+  /// Shown when the parsed draft has no records.
+  ///
+  /// In en, this message translates to:
+  /// **'I couldn\'t find anything to record. Try saying it differently.'**
+  String get captureNoOperations;
+
+  /// Placeholder of the free-text answer field under a follow-up question.
+  ///
+  /// In en, this message translates to:
+  /// **'Or type your answer'**
+  String get captureAnswerHint;
+
+  /// Tooltip of the button that sends the answer to a follow-up question.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get captureAnswerSend;
+
+  /// Heading after the records were saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get captureSavedTitle;
+
+  /// Heading when the server saved the records without asking, because they match the user's usual spending.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved automatically'**
+  String get captureAutoSavedTitle;
+
+  /// Snackbar after undoing saved records.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone. Nothing was saved.'**
+  String get captureUndone;
+
+  /// Button that clears the field to capture something else.
+  ///
+  /// In en, this message translates to:
+  /// **'Log another'**
+  String get captureLogAnother;
+
+  /// Heading when the server failed to turn the text into records.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t process that'**
+  String get captureFailedTitle;
+
+  /// Shown when the family's daily AI allowance is spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s AI allowance is used up. It resets at {time}.'**
+  String captureQuotaExceeded(String time);
+
+  /// Shown when the session token is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please log in again.'**
+  String get captureSessionExpired;
+
+  /// Shown when the request didn't reach the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server. Check your connection and try again.'**
+  String get captureNetworkError;
+
+  /// Shown when the server is still parsing a previous attempt of the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is still working on this. Try again in a moment.'**
+  String get captureStillWorking;
+
+  /// Fallback error on the quick capture screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get captureGenericError;
+
+  /// Record kind: money out of an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get captureKindExpense;
+
+  /// Record kind: money into an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get captureKindIncome;
+
+  /// Record kind: between two of the user's accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get captureKindTransfer;
+
+  /// Record kind: between two accounts in different currencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get captureKindExchange;
+
+  /// Record kind: a person lent the user money.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrowed'**
+  String get captureKindBorrow;
+
+  /// Record kind: the user lent a person money.
+  ///
+  /// In en, this message translates to:
+  /// **'Lent'**
+  String get captureKindLend;
+
+  /// Record kind: the user paid back what they owe.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt repaid'**
+  String get captureKindRepayDebt;
+
+  /// Record kind: a person paid the user back.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt collected'**
+  String get captureKindCollectDebt;
 }
 
 class _AppLocalizationsDelegate
@@ -2558,7 +2734,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'sv'].contains(locale.languageCode);
+      <String>['en', 'ru', 'sv'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2569,6 +2745,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'ru':
+      return AppLocalizationsRu();
     case 'sv':
       return AppLocalizationsSv();
   }

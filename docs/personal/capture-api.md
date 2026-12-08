@@ -231,6 +231,7 @@ At most 20 operations per capture; `text` up to 10,000 characters; `client_ref` 
 
 ## Client flows
 - **App:** POST (mode auto) → show the cards → edit (PATCH) → Confirm. If auto-saved, show a toast with Undo.
+  - Built so far (`mobile/lib/screens/quick_capture_screen.dart`, opened from the Home tab's "Log" button or the deep link `sureapp://capture`, optionally `?text=...` to prefill): POST → cards → Save (confirm) or Discard (DELETE); `needs_input` shows the first question with its options as chips and a free-text answer; `auto_saved` / `confirmed` show `speech` with Undo; `failed` shows `error.message` (the reset time for `quota_exceeded`) with Try again (`{ "answers": [] }`). Editing operations (PATCH) isn't in the app yet. The link opens after login and the biometric unlock; Android doesn't register the `capture` host yet.
 - **Parsed on the phone:** refresh `GET /captures/context` when its ETag changes; parse locally; POST with `operations` and `parser` (and a `client_ref`, so an outbox retry is safe). The response is handled like any other create.
 - **Siri / App Intent:** POST (source `siri`, mode auto). If the result is `auto_saved`, Siri says the `speech` text. If it's `draft`, `requestConfirmation(speech)` → confirm. If it's `needs_input`, Siri asks `questions[0].text` → `answer` → repeat.
 - **Share target:** POST with files (mode draft) → open the app on the draft.

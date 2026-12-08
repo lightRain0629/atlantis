@@ -1330,5 +1330,95 @@
   "@transactionsListSplitDeleteBlocked": { "description": "Snackbar when deleting a split parent or child directly." },
 
 "transactionsListSplitStatusUnknown": "Couldn't check whether this transaction is split. Please try again.",
-  "@transactionsListSplitStatusUnknown": { "description": "Snackbar when a delete is blocked because the split lookup failed while online." }
+  "@transactionsListSplitStatusUnknown": { "description": "Snackbar when a delete is blocked because the split lookup failed while online." },
+
+  "captureTitle": "Quick capture",
+  "@captureTitle": { "description": "Title of the quick capture screen, where the user types what happened in their own words." },
+
+  "captureEntryLabel": "Log",
+  "@captureEntryLabel": { "description": "Label of the home screen button that opens quick capture." },
+
+  "captureInputLabel": "What happened?",
+  "@captureInputLabel": { "description": "Label above the quick capture text field." },
+
+  "captureInputHint": "e.g. coffee 25 manat, or borrowed 120 TMT from Batyr",
+  "@captureInputHint": { "description": "Placeholder in the quick capture text field." },
+
+  "captureSend": "Send",
+  "@captureSend": { "description": "Tooltip of the button that sends the quick capture text to the server." },
+
+  "captureParsing": "Working it out…",
+  "@captureParsing": { "description": "Shown while the server turns the text into records." },
+
+  "captureDraftTitle": "Here's what I understood",
+  "@captureDraftTitle": { "description": "Heading above the records parsed from the text, before they are saved." },
+
+  "captureDiscard": "Discard",
+  "@captureDiscard": { "description": "Button that throws away the parsed records without saving." },
+
+  "captureNoOperations": "I couldn't find anything to record. Try saying it differently.",
+  "@captureNoOperations": { "description": "Shown when the parsed draft has no records." },
+
+  "captureAnswerHint": "Or type your answer",
+  "@captureAnswerHint": { "description": "Placeholder of the free-text answer field under a follow-up question." },
+
+  "captureAnswerSend": "Answer",
+  "@captureAnswerSend": { "description": "Tooltip of the button that sends the answer to a follow-up question." },
+
+  "captureSavedTitle": "Saved",
+  "@captureSavedTitle": { "description": "Heading after the records were saved." },
+
+  "captureAutoSavedTitle": "Saved automatically",
+  "@captureAutoSavedTitle": { "description": "Heading when the server saved the records without asking, because they match the user's usual spending." },
+
+  "captureUndone": "Undone. Nothing was saved.",
+  "@captureUndone": { "description": "Snackbar after undoing saved records." },
+
+  "captureLogAnother": "Log another",
+  "@captureLogAnother": { "description": "Button that clears the field to capture something else." },
+
+  "captureFailedTitle": "Couldn't process that",
+  "@captureFailedTitle": { "description": "Heading when the server failed to turn the text into records." },
+
+  "captureQuotaExceeded": "Today's AI allowance is used up. It resets at {time}.",
+  "@captureQuotaExceeded": {
+    "description": "Shown when the family's daily AI allowance is spent.",
+    "placeholders": { "time": { "type": "String" } }
+  },
+
+  "captureSessionExpired": "Your session has expired. Please log in again.",
+  "@captureSessionExpired": { "description": "Shown when the session token is no longer valid." },
+
+  "captureNetworkError": "Couldn't reach the server. Check your connection and try again.",
+  "@captureNetworkError": { "description": "Shown when the request didn't reach the server." },
+
+  "captureStillWorking": "The server is still working on this. Try again in a moment.",
+  "@captureStillWorking": { "description": "Shown when the server is still parsing a previous attempt of the same text." },
+
+  "captureGenericError": "Something went wrong. Please try again.",
+  "@captureGenericError": { "description": "Fallback error on the quick capture screen." },
+
+  "captureKindExpense": "Expense",
+  "@captureKindExpense": { "description": "Record kind: money out of an account." },
+
+  "captureKindIncome": "Income",
+  "@captureKindIncome": { "description": "Record kind: money into an account." },
+
+  "captureKindTransfer": "Transfer",
+  "@captureKindTransfer": { "description": "Record kind: between two of the user's accounts." },
+
+  "captureKindExchange": "Exchange",
+  "@captureKindExchange": { "description": "Record kind: between two accounts in different currencies." },
+
+  "captureKindBorrow": "Borrowed",
+  "@captureKindBorrow": { "description": "Record kind: a person lent the user money." },
+
+  "captureKindLend": "Lent",
+  "@captureKindLend": { "description": "Record kind: the user lent a person money." },
+
+  "captureKindRepayDebt": "Debt repaid",
+  "@captureKindRepayDebt": { "description": "Record kind: the user paid back what they owe." },
+
+  "captureKindCollectDebt": "Debt collected",
+  "@captureKindCollectDebt": { "description": "Record kind: a person paid the user back." }
 }

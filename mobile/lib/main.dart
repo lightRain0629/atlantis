@@ -16,6 +16,7 @@ import 'screens/backend_config_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/biometric_lock_screen.dart';
 import 'screens/main_navigation_screen.dart';
+import 'screens/quick_capture_screen.dart';
 import 'screens/sso_onboarding_screen.dart';
 import 'services/api_config.dart';
 import 'services/connectivity_service.dart';
@@ -23,6 +24,7 @@ import 'services/log_service.dart';
 import 'services/preferences_service.dart';
 import 'services/telemetry_service.dart';
 import 'theme/sure_theme.dart';
+import 'utils/capture_link.dart';
 import 'l10n/app_localizations.dart';
 import 'package:upgrader/upgrader.dart';
 
@@ -145,6 +147,11 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   late final AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
 
+  /// A `sureapp://capture` link waiting for login (or unlock) to open.
+  CaptureLink? _pendingCaptureLink;
+  Uri? _lastCaptureUri;
+  DateTime? _lastCaptureLinkAt;
+
   final _upgrader = Upgrader(
     durationUntilAlertAgain: const Duration(days: 7),
     countryCode: 'us',
@@ -238,16 +245,43 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
 
   void _handleDeepLink(Uri uri) {
     final isSsoCallback = _isSsoCallback(uri);
+    final captureLink = CaptureLink.parse(uri);
     TelemetryService.instance.addBreadcrumb(
       'deep_links',
       'link_received',
-      data: {'recognized': isSsoCallback},
+      data: {'recognized': isSsoCallback || captureLink != null},
     );
 
     if (isSsoCallback) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       authProvider.handleSsoCallback(uri);
+    } else if (captureLink != null && mounted) {
+      // At cold start app_links can report the same link from both
+      // getInitialLink and the stream; open it once.
+      final now = DateTime.now();
+      final last = _lastCaptureLinkAt;
+      if (uri == _lastCaptureUri &&
+          last != null &&
+          now.difference(last) < const Duration(seconds: 3)) {
+        return;
+      }
+      _lastCaptureUri = uri;
+      _lastCaptureLinkAt = now;
+      // Opened from build() once the user is signed in and unlocked.
+      setState(() => _pendingCaptureLink = captureLink);
     }
+  }
+
+  void _openPendingCapture() {
+    final link = _pendingCaptureLink;
+    if (link == null || !mounted || _isLocked) return;
+    _pendingCaptureLink = null;
+    final navigator = Navigator.of(context);
+    // A capture screen already on top is replaced, so the link's text shows.
+    navigator.popUntil(
+      (route) => route.settings.name != QuickCaptureScreen.routeName,
+    );
+    navigator.push(QuickCaptureScreen.route(initialText: link.text));
   }
 
   bool _isSsoCallback(Uri uri) =>
@@ -306,6 +340,10 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         }
 
         if (authProvider.isAuthenticated) {
+          if (_pendingCaptureLink != null && !_isLocked) {
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _openPendingCapture());
+          }
           return Stack(
             children: [
               UpgradeAlert(

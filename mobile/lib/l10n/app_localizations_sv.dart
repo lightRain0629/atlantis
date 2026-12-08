@@ -1409,4 +1409,98 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get transactionsListSplitStatusUnknown =>
       'Det gick inte att kontrollera om transaktionen är uppdelad. Försök igen.';
+
+  @override
+  String get captureTitle => 'Quick capture';
+
+  @override
+  String get captureEntryLabel => 'Log';
+
+  @override
+  String get captureInputLabel => 'What happened?';
+
+  @override
+  String get captureInputHint =>
+      'e.g. coffee 25 manat, or borrowed 120 TMT from Batyr';
+
+  @override
+  String get captureSend => 'Send';
+
+  @override
+  String get captureParsing => 'Working it out…';
+
+  @override
+  String get captureDraftTitle => 'Here\'s what I understood';
+
+  @override
+  String get captureDiscard => 'Discard';
+
+  @override
+  String get captureNoOperations =>
+      'I couldn\'t find anything to record. Try saying it differently.';
+
+  @override
+  String get captureAnswerHint => 'Or type your answer';
+
+  @override
+  String get captureAnswerSend => 'Answer';
+
+  @override
+  String get captureSavedTitle => 'Saved';
+
+  @override
+  String get captureAutoSavedTitle => 'Saved automatically';
+
+  @override
+  String get captureUndone => 'Undone. Nothing was saved.';
+
+  @override
+  String get captureLogAnother => 'Log another';
+
+  @override
+  String get captureFailedTitle => 'Couldn\'t process that';
+
+  @override
+  String captureQuotaExceeded(String time) {
+    return 'Today\'s AI allowance is used up. It resets at $time.';
+  }
+
+  @override
+  String get captureSessionExpired =>
+      'Your session has expired. Please log in again.';
+
+  @override
+  String get captureNetworkError =>
+      'Couldn\'t reach the server. Check your connection and try again.';
+
+  @override
+  String get captureStillWorking =>
+      'The server is still working on this. Try again in a moment.';
+
+  @override
+  String get captureGenericError => 'Something went wrong. Please try again.';
+
+  @override
+  String get captureKindExpense => 'Expense';
+
+  @override
+  String get captureKindIncome => 'Income';
+
+  @override
+  String get captureKindTransfer => 'Transfer';
+
+  @override
+  String get captureKindExchange => 'Exchange';
+
+  @override
+  String get captureKindBorrow => 'Borrowed';
+
+  @override
+  String get captureKindLend => 'Lent';
+
+  @override
+  String get captureKindRepayDebt => 'Debt repaid';
+
+  @override
+  String get captureKindCollectDebt => 'Debt collected';
 }

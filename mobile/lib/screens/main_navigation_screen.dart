@@ -8,6 +8,7 @@ import 'chat_list_screen.dart';
 import 'dashboard_screen.dart';
 import 'intro_screen.dart';
 import 'more_screen.dart';
+import 'quick_capture_screen.dart';
 import 'settings_screen.dart';
 import '../l10n/app_localizations.dart';
 
@@ -259,6 +260,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             index: _currentIndex,
             children: screens,
           ),
+          floatingActionButton: !introLayout && _currentIndex == 0
+              ? FloatingActionButton.extended(
+                  onPressed: () =>
+                      Navigator.of(context).push(QuickCaptureScreen.route()),
+                  tooltip: l.captureTitle,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text(l.captureEntryLabel),
+                )
+              : null,
           bottomNavigationBar: NavigationBar(
             selectedIndex: bottomNavIndex,
             onDestinationSelected: (index) {
