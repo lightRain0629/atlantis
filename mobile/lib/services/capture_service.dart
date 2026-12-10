@@ -111,6 +111,20 @@ class CaptureService {
     );
   }
 
+  /// Replaces a draft's operations (`PATCH /captures/:id`).
+  Future<Map<String, dynamic>> update({
+    required String accessToken,
+    required String captureId,
+    required List<Map<String, dynamic>> operations,
+  }) {
+    return _send(
+      'PATCH',
+      _path(captureId),
+      accessToken,
+      body: {'operations': operations},
+    );
+  }
+
   Future<Map<String, dynamic>> confirm({
     required String accessToken,
     required String captureId,

@@ -91,7 +91,10 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
     _coordinator = widget.coordinator ?? _defaultCoordinator();
     _service = widget.service ?? _coordinator.service;
     _textController.text = widget.initialText ?? '';
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncAndLoadWaiting());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_coordinator.prewarm());
+      unawaited(_syncAndLoadWaiting());
+    });
   }
 
   /// The app's coordinator, or a throwaway one (tests, or no provider).

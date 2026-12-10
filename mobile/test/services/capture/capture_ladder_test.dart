@@ -27,6 +27,22 @@ class _FixedTier implements CaptureDeviceTier {
       result;
 }
 
+class _CountingTier implements CaptureDeviceTier {
+  _CountingTier(this.onParse);
+
+  final void Function() onParse;
+
+  @override
+  String get parser => 'device:apple_fm';
+
+  @override
+  Future<DeviceParseResult?> parse(String text, CaptureContext context,
+      {required String today}) async {
+    onParse();
+    return null;
+  }
+}
+
 void main() {
   group('route', () {
     final sure = _result(0.9);
@@ -57,6 +73,53 @@ void main() {
         model);
     expect(await const CaptureLadder().deviceResult('x', null, today: 'd'),
         isNull);
+  });
+
+  test('tier 0 sure: tier 1 is not asked', () async {
+    var asked = 0;
+    final ladder = CaptureLadder(tiers: [
+      _FixedTier('device:rules', _result(0.9)),
+      _CountingTier(() => asked++),
+    ]);
+    final result = await ladder.run('x', const CaptureContext(), today: 'd');
+    expect(result.usable?.parser, 'device:rules');
+    expect(asked, 0);
+  });
+
+  test('below the threshold the best result is kept as a fallback', () async {
+    final debt = _result(0.8, parser: 'device:apple_fm');
+    final ladder = CaptureLadder(tiers: [
+      _FixedTier('device:rules', _result(0.7)),
+      _FixedTier('device:apple_fm', debt),
+    ]);
+    final result = await ladder.run('x', const CaptureContext(), today: 'd');
+    expect(result.usable, isNull);
+    expect(result.fallback, debt);
+    expect(result.trail.last, startsWith('device:apple_fm 0.80 '));
+
+    final online = CaptureLadder.routeFor(result, reachable: true);
+    expect(online.kind, CaptureRouteKind.server);
+    expect(online.fallback, debt);
+    final offline = CaptureLadder.routeFor(result, reachable: false);
+    expect(offline.kind, CaptureRouteKind.queue);
+    expect(offline.device, isNull);
+  });
+
+  test('server reply check matches the Swift one', () {
+    final debt = _result(0.8, parser: 'device:apple_fm');
+    CaptureServerReplyAction action(String status, int ops,
+            [DeviceParseResult? fallback]) =>
+        CaptureServerReplyCheck.action(
+            status: status, operationCount: ops, fallback: fallback ?? debt);
+    expect(action('draft', 1), CaptureServerReplyAction.keep);
+    expect(action('needs_input', 0), CaptureServerReplyAction.keep);
+    expect(action('auto_saved', 1), CaptureServerReplyAction.keep);
+    expect(action('failed', 0), CaptureServerReplyAction.resendWithDevice);
+    expect(action('draft', 0), CaptureServerReplyAction.patchWithDevice);
+    expect(
+        CaptureServerReplyCheck.action(
+            status: 'failed', operationCount: 0, fallback: null),
+        CaptureServerReplyAction.keep);
   });
 
   test('captureDay formats the local date', () {

@@ -7,14 +7,16 @@ import '../../models/capture.dart';
 import '../../models/capture_context.dart';
 import '../capture_service.dart';
 import '../connectivity_service.dart';
+import 'capture_apple_fm_tier.dart';
 import 'capture_circuit_breaker.dart';
+import 'capture_device_tier.dart';
 import 'capture_ladder.dart';
 import 'capture_local_store.dart';
 import 'capture_outbox.dart';
 
 /// Runs the phone side of the capture parse ladder for the app
-/// (docs/personal/ai-routing.md): tier 0 on the cached parse context, the
-/// server when it's reachable, the outbox when it isn't. It keeps the context
+/// (docs/personal/ai-routing.md): tier 0 and tier 1 on the cached parse
+/// context, the server when it's reachable, the outbox when it isn't. It keeps the context
 /// fresh and sends the outbox, in order, when the phone comes back online,
 /// when the app resumes and after each capture that reached the server.
 ///
@@ -125,9 +127,21 @@ class CaptureCoordinator extends ChangeNotifier {
     }
   }
 
+  /// Loads tier 1's model ahead of a parse (the quick capture screen
+  /// opening). Does nothing where there is no such model.
+  Future<void> prewarm() async {
+    final context = await loadContext();
+    if (context == null) return;
+    for (final tier in _ladder.tiers.whereType<CapturePrewarmable>()) {
+      await tier.prewarm(context);
+    }
+  }
+
   /// Parses on the phone when it can, otherwise sends the text, otherwise
   /// queues. A send that can't reach the server queues the capture with the
   /// same [clientRef], so nothing is lost and nothing is recorded twice.
+  /// When the server parses, the best device result below the threshold is
+  /// kept and used if the server can't parse at all.
   Future<Map<String, dynamic>> submit({
     required String accessToken,
     required String text,
@@ -137,10 +151,10 @@ class CaptureCoordinator extends ChangeNotifier {
     String mode = 'auto',
   }) async {
     final context = await loadContext();
-    final device =
-        await _ladder.deviceResult(text, context, today: captureDay(_now()));
+    final ladder = await _ladder.run(text, context, today: captureDay(_now()));
     final reachable = await _online() && !_breaker.isOpen;
-    final route = CaptureLadder.route(device: device, reachable: reachable);
+    final route = CaptureLadder.routeFor(ladder, reachable: reachable);
+    debugPrint('Capture ladder: ${ladder.trail.join(', ')} -> ${route.kind.name}');
 
     Future<Map<String, dynamic>> queue() => _enqueue(
           CaptureOutboxItem.queued(
@@ -170,13 +184,60 @@ class CaptureCoordinator extends ChangeNotifier {
       case CaptureSendOutcome.delivered:
         _breaker.recordSuccess();
         unawaited(sync(accessToken: accessToken));
-        return result;
+        return _keepBetter(
+          result,
+          fallback: route.fallback,
+          resend: (device) => service.create(
+            accessToken: accessToken,
+            text: text,
+            clientRef: clientRef,
+            locale: locale,
+            source: source,
+            mode: mode,
+            operations: device.operations,
+            parser: device.parser,
+          ),
+          patch: (captureId, device) => service.update(
+            accessToken: accessToken,
+            captureId: captureId,
+            operations: device.operations,
+          ),
+        );
       case CaptureSendOutcome.unreachable:
         _breaker.recordFailure();
         return queue();
       default:
         return result;
     }
+  }
+
+  /// The server's capture, unless it couldn't parse and the phone has
+  /// operations of its own ([CaptureServerReplyCheck]). A failed second
+  /// request keeps the server's answer.
+  Future<Map<String, dynamic>> _keepBetter(
+    Map<String, dynamic> result, {
+    required DeviceParseResult? fallback,
+    required Future<Map<String, dynamic>> Function(DeviceParseResult) resend,
+    required Future<Map<String, dynamic>> Function(String, DeviceParseResult)
+        patch,
+  }) async {
+    final capture = result['capture'];
+    if (fallback == null || capture is! Capture) return result;
+    final action = CaptureServerReplyCheck.action(
+      status: capture.status,
+      operationCount: capture.operations.length,
+      fallback: fallback,
+    );
+    final Map<String, dynamic> better;
+    switch (action) {
+      case CaptureServerReplyAction.keep:
+        return result;
+      case CaptureServerReplyAction.resendWithDevice:
+        better = await resend(fallback);
+      case CaptureServerReplyAction.patchWithDevice:
+        better = await patch(capture.id, fallback);
+    }
+    return better['success'] == true ? better : result;
   }
 
   /// Sends the outbox oldest first. Stops at the first capture that can't
