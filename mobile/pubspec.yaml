@@ -73,5 +73,5 @@ flutter_launcher_icons:
   image_path_ios_dark_transparent: "assets/icon/app_icon_dark.png"
   image_path_ios_tinted_grayscale: "assets/icon/app_icon_tinted.png"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
   remove_alpha_ios: true

@@ -1,0 +1,3 @@
+<%# Atlantis mark: black on the light theme, white on the dark theme. %>
+<%= image_tag "atlantis-mark.svg", alt: product_name, class: "block theme-dark:hidden #{local_assigns[:class]}" %>
+<%= image_tag "atlantis-mark-white.svg", alt: product_name, class: "hidden theme-dark:block #{local_assigns[:class]}" %>

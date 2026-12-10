@@ -8,7 +8,7 @@ void main() {
   testWidgets('renders the logomark at the requested size under the Sure theme',
       (tester) async {
     // Building under SureTheme.dark exercises the SureColors lookup that themes
-    // the wordmark's `currentColor` strokes — the regression guard for routing
+    // the mark's `currentColor` strokes — the regression guard for routing
     // every logomark consumer through SureLogo rather than a bare SvgPicture.
     await tester.pumpWidget(
       MaterialApp(
