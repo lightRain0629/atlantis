@@ -19,6 +19,7 @@ import 'screens/main_navigation_screen.dart';
 import 'screens/quick_capture_screen.dart';
 import 'screens/sso_onboarding_screen.dart';
 import 'services/api_config.dart';
+import 'services/capture/capture_coordinator.dart';
 import 'services/connectivity_service.dart';
 import 'services/log_service.dart';
 import 'services/preferences_service.dart';
@@ -68,6 +69,13 @@ class SureApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LogService.instance),
         ChangeNotifierProvider(create: (_) => ConnectivityService()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(
+          create: (ctx) => CaptureCoordinator()
+            ..attach(
+              connectivity: ctx.read<ConnectivityService>(),
+              tokenLoader: () => ctx.read<AuthProvider>().getValidAccessToken(),
+            ),
+        ),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider(create: (_) => CategoriesProvider()),
         ChangeNotifierProvider(create: (_) => MerchantsProvider()),
@@ -175,6 +183,10 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Sends captures saved offline and refreshes the phone's parse context.
+      unawaited(context.read<CaptureCoordinator>().sync());
+    }
     if (state == AppLifecycleState.paused) {
       _markLockedIfEnabled();
     } else if (state == AppLifecycleState.resumed && _isLocked) {

@@ -9,6 +9,8 @@ import '../models/capture.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/categories_provider.dart';
+import '../services/capture/capture_coordinator.dart';
+import '../services/capture/capture_local_store.dart';
 import '../services/capture_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
@@ -20,11 +22,14 @@ import '../widgets/sure_text_field.dart';
 /// Type (or dictate with the keyboard mic) what happened in your own words;
 /// the server's capture API turns it into records, shown here to save,
 /// discard or answer a follow-up question. Auto-saved records can be undone.
+/// Simple sentences are parsed on the phone first, and without a server the
+/// capture waits in the outbox ([CaptureCoordinator]).
 class QuickCaptureScreen extends StatefulWidget {
   const QuickCaptureScreen({
     super.key,
     this.initialText,
     this.service,
+    this.coordinator,
     this.accessTokenLoader,
   });
 
@@ -44,6 +49,9 @@ class QuickCaptureScreen extends StatefulWidget {
   /// Injected for tests.
   final CaptureService? service;
 
+  /// Injected for tests; defaults to the app's [CaptureCoordinator].
+  final CaptureCoordinator? coordinator;
+
   /// Injected for tests; defaults to [AuthProvider.getValidAccessToken].
   final Future<String?> Function()? accessTokenLoader;
 
@@ -53,6 +61,8 @@ class QuickCaptureScreen extends StatefulWidget {
 
 class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
   late final CaptureService _service;
+  late final CaptureCoordinator _coordinator;
+  bool _ownsCoordinator = false;
   final _textController = TextEditingController();
   final _answerController = TextEditingController();
   final _textFocus = FocusNode();
@@ -60,6 +70,12 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
   Capture? _capture;
   bool _busy = false;
   String? _error;
+
+  /// The last capture went to the outbox instead of the server.
+  bool _queued = false;
+
+  /// Unconfirmed captures from earlier (a synced outbox draft, say).
+  List<Capture> _waiting = const [];
 
   /// Reused while the same text is re-sent after a failed request, so the
   /// server returns the capture it may already have made.
@@ -72,12 +88,32 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
   @override
   void initState() {
     super.initState();
-    _service = widget.service ?? CaptureService();
+    _coordinator = widget.coordinator ?? _defaultCoordinator();
+    _service = widget.service ?? _coordinator.service;
     _textController.text = widget.initialText ?? '';
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncAndLoadWaiting());
+  }
+
+  /// The app's coordinator, or a throwaway one (tests, or no provider).
+  CaptureCoordinator _defaultCoordinator() {
+    if (widget.service == null) {
+      try {
+        return Provider.of<CaptureCoordinator>(context, listen: false);
+      } on ProviderNotFoundException {
+        // Falls through to a coordinator of its own.
+      }
+    }
+    _ownsCoordinator = true;
+    return CaptureCoordinator(
+      service: widget.service,
+      store: MemoryCaptureLocalStore(),
+      isOnline: () async => true,
+    );
   }
 
   @override
   void dispose() {
+    if (_ownsCoordinator) _coordinator.dispose();
     _textController.dispose();
     _answerController.dispose();
     _textFocus.dispose();
@@ -159,7 +195,7 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
 
   Future<void> _submit() async {
     final text = _textController.text.trim();
-    if (text.isEmpty || _busy || _capture != null) return;
+    if (text.isEmpty || _busy || _capture != null || _queued) return;
 
     if (_clientRef == null || _clientRefText != text) {
       _clientRef = CaptureService.newClientRef();
@@ -169,7 +205,7 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
     final locale = Localizations.localeOf(context).languageCode;
 
     final result = await _request(
-      (token) => _service.create(
+      (token) => _coordinator.submit(
         accessToken: token,
         text: text,
         clientRef: clientRef,
@@ -177,10 +213,45 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
       ),
     );
     if (result == null) return;
-    // The capture exists now; sending the same text again is a new capture.
+    // The capture exists (or waits in the outbox under this client_ref) now;
+    // sending the same text again is a new capture.
     _clientRef = null;
     _clientRefText = null;
+    if (result['queued'] == true) {
+      setState(() => _queued = true);
+      return;
+    }
     _apply(result['capture'] as Capture);
+  }
+
+  /// Refreshes the parse context, sends the outbox and lists the captures
+  /// still waiting for a confirmation.
+  Future<void> _syncAndLoadWaiting({bool force = false}) async {
+    final token = await _accessToken();
+    if (token == null || !mounted) return;
+    if (force) {
+      await _coordinator.flush(accessToken: token, force: true);
+    } else {
+      await _coordinator.sync(accessToken: token);
+    }
+    final waiting = await _coordinator.waiting(accessToken: token);
+    if (mounted) setState(() => _waiting = waiting);
+  }
+
+  Future<void> _syncNow() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await _syncAndLoadWaiting(force: true);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  void _openWaiting(Capture capture) {
+    if (_busy) return;
+    setState(() {
+      _waiting = _waiting.where((c) => c.id != capture.id).toList();
+      _error = null;
+    });
+    _apply(capture);
   }
 
   Future<void> _answer(CaptureQuestion question, String text) async {
@@ -229,6 +300,7 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
     if (result == null || !mounted) return;
     setState(() => _capture = null);
     _textFocus.requestFocus();
+    unawaited(_syncAndLoadWaiting());
   }
 
   Future<void> _undo() async {
@@ -248,11 +320,13 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
   void _logAnother() {
     setState(() {
       _capture = null;
+      _queued = false;
       _error = null;
     });
     _textController.clear();
     _answerController.clear();
     _textFocus.requestFocus();
+    unawaited(_syncAndLoadWaiting());
   }
 
   void _apply(Capture capture) {
@@ -334,14 +408,129 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
               const SizedBox(height: SureSpacing.xxxl),
               ..._buildCapture(l, capture),
             ],
+            if (_queued) ...[
+              const SizedBox(height: SureSpacing.xxxl),
+              _buildQueued(l),
+            ],
+            ListenableBuilder(
+              listenable: _coordinator,
+              builder: (context, _) => _buildPending(l),
+            ),
+            if (capture == null && !_queued && _waiting.isNotEmpty)
+              ..._buildWaiting(l),
           ],
         ),
       ),
     );
   }
 
+  Widget _buildQueued(AppLocalizations l) {
+    final palette = SureColors.of(context).palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SureCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Notice(
+                icon: Icons.cloud_off_outlined,
+                color: palette.textSecondary,
+                text: l.captureQueuedTitle,
+                emphasized: true,
+              ),
+              const SizedBox(height: SureSpacing.md),
+              Text(l.captureQueuedBody),
+            ],
+          ),
+        ),
+        const SizedBox(height: SureSpacing.lg),
+        _actions([
+          SureButton(
+            label: l.captureLogAnother,
+            leading: const Icon(Icons.add),
+            onPressed: _busy ? null : _logAnother,
+          ),
+        ]),
+      ],
+    );
+  }
+
+  /// "2 waiting to sync" with a button that sends them now.
+  Widget _buildPending(AppLocalizations l) {
+    final count = _coordinator.pendingCount;
+    if (count == 0) return const SizedBox.shrink();
+    final palette = SureColors.of(context).palette;
+    return Padding(
+      padding: const EdgeInsets.only(top: SureSpacing.lg),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_upload_outlined,
+              size: 18, color: palette.textSecondary),
+          const SizedBox(width: SureSpacing.md),
+          Expanded(
+            child: Text(
+              l.capturePendingCount(count),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: palette.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: _busy ? null : _syncNow,
+            child: Text(l.captureSyncNow),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Earlier captures that still need a confirmation; tap one to finish it.
+  List<Widget> _buildWaiting(AppLocalizations l) {
+    final textTheme = Theme.of(context).textTheme;
+    final palette = SureColors.of(context).palette;
+    return [
+      const SizedBox(height: SureSpacing.xxxl),
+      Text(l.captureWaitingTitle, style: textTheme.titleSmall),
+      const SizedBox(height: SureSpacing.md),
+      for (final capture in _waiting)
+        Padding(
+          padding: const EdgeInsets.only(bottom: SureSpacing.md),
+          child: InkWell(
+            onTap: _busy ? null : () => _openWaiting(capture),
+            borderRadius: BorderRadius.circular(SureSpacing.md),
+            child: SureCard(
+              padding: const EdgeInsets.all(SureSpacing.lg),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _waitingLabel(capture),
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: palette.textSecondary),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  static String _waitingLabel(Capture capture) {
+    final summaries = capture.operations
+        .map((op) => op.summary)
+        .whereType<String>()
+        .where((s) => s.isNotEmpty);
+    if (summaries.isNotEmpty) return summaries.join('; ');
+    if (capture.questions.isNotEmpty) return capture.questions.first.text;
+    return capture.speech ?? '';
+  }
+
   Widget _buildInput(AppLocalizations l) {
-    final editable = _capture == null && !_busy;
+    final editable = _capture == null && !_queued && !_busy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -358,7 +547,7 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
           textInputAction: TextInputAction.send,
           onFieldSubmitted: (_) => _submit(),
         ),
-        if (_capture == null) ...[
+        if (_capture == null && !_queued) ...[
           const SizedBox(height: SureSpacing.lg),
           Align(
             alignment: Alignment.centerRight,

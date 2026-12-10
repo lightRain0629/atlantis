@@ -1488,4 +1488,30 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get captureKindCollectDebt => 'Получил долг';
+
+  @override
+  String get captureQueuedTitle => 'Сохранено офлайн, отправлю позже';
+
+  @override
+  String get captureQueuedBody =>
+      'Запись уйдёт на сервер, как только он станет доступен. Если её нужно проверить, она появится здесь в разделе «Ждут вас».';
+
+  @override
+  String capturePendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count записи ждут отправки',
+      many: '$count записей ждут отправки',
+      few: '$count записи ждут отправки',
+      one: '$count запись ждёт отправки',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get captureSyncNow => 'Отправить сейчас';
+
+  @override
+  String get captureWaitingTitle => 'Ждут вас';
 }
