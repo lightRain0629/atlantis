@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// Application title shown in the OS task switcher.
   ///
   /// In en, this message translates to:
-  /// **'Sure Finances'**
+  /// **'Atlantis'**
   String get appTitle;
 
   /// Generic cancel action label.

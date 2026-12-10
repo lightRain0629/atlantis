@@ -9,9 +9,9 @@
   `any` size, so maskable gets its own more-padded file; pointing both at the
   one full-bleed image is what clipped the wordmark's outer letters on Android.
 
-  Current geometry (artwork is 160x145, from public/logo-offline.svg):
-    any / apple-touch  -> artwork at 72% of the canvas (~14% side margin)
-    maskable           -> artwork at 59%, so its corners need a 79.6% circle
+  Current geometry (the Atlantis mark, app/assets/images/atlantis-mark.svg):
+    any / apple-touch  -> mark at 68% of the canvas (16% side margin)
+    maskable           -> mark at 50%, so its corners need a ~71% circle
                           and clear the 80% safe zone
 
   iOS reads this file (manifest `icons` since 15.4), but the
