@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -273,6 +274,35 @@ void main() {
       await c.refreshContext(accessToken: 't');
       expect((await c.loadContext())?.familyCurrency, 'TMT');
     });
+  });
+
+  test('syncs once, as soon as the session has a token', () async {
+    await store.enqueue(CaptureOutboxItem(
+      clientRef: 'old',
+      text: 'taxi 15',
+      source: 'siri',
+      createdAt: now,
+    ));
+    api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+    final session = ValueNotifier(0);
+    String? token;
+    final c = coordinator()
+      ..attach(tokenLoader: () async => token, session: session);
+    await pumpEventQueue();
+    expect(api.requests, isEmpty, reason: 'signed out: nothing to do');
+
+    token = 't';
+    session.value++;
+    await pumpEventQueue();
+    session.value++;
+    await pumpEventQueue();
+
+    expect(api.posts.map((p) => p['client_ref']), ['old']);
+    expect(
+      api.requests.where((r) => r.url.path.endsWith('/context')),
+      hasLength(1),
+    );
+    expect(c.pendingCount, 0);
   });
 
   test('sync after a delivered capture sends the outbox', () async {

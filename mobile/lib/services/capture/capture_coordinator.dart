@@ -48,6 +48,8 @@ class CaptureCoordinator extends ChangeNotifier {
 
   ConnectivityService? _connectivity;
   Future<String?> Function()? _tokenLoader;
+  Listenable? _session;
+  bool _startupSyncDone = false;
   bool _wasOnline = true;
 
   CaptureContext? _context;
@@ -61,24 +63,46 @@ class CaptureCoordinator extends ChangeNotifier {
 
   bool get serverMarkedDown => _breaker.isOpen;
 
-  /// Follows [connectivity] (sending the outbox when it comes back) and gets
-  /// tokens from [tokenLoader]. Called once by the app.
+  /// Follows [connectivity] (sending the outbox when it comes back), gets
+  /// tokens from [tokenLoader], and syncs once as soon as [session] (the
+  /// auth provider) has a token, since a cold start isn't a resume. Called
+  /// once by the app.
   void attach({
     ConnectivityService? connectivity,
     Future<String?> Function()? tokenLoader,
+    Listenable? session,
   }) {
     _connectivity?.removeListener(_onConnectivityChanged);
+    _session?.removeListener(_onSessionChanged);
     _connectivity = connectivity;
     _tokenLoader = tokenLoader;
+    _session = session;
     _wasOnline = connectivity?.isOnline ?? true;
     connectivity?.addListener(_onConnectivityChanged);
+    session?.addListener(_onSessionChanged);
     unawaited(refreshPendingCount());
+    if (session != null) _onSessionChanged();
   }
 
   @override
   void dispose() {
     _connectivity?.removeListener(_onConnectivityChanged);
+    _session?.removeListener(_onSessionChanged);
     super.dispose();
+  }
+
+  /// Deferred, so loading the token never notifies auth listeners while the
+  /// widget tree is building or the auth provider is notifying.
+  void _onSessionChanged() {
+    if (!_startupSyncDone) unawaited(Future.microtask(_startupSync));
+  }
+
+  Future<void> _startupSync() async {
+    final token = await _tokenLoader?.call();
+    if (token == null || _startupSyncDone) return;
+    _startupSyncDone = true;
+    _session?.removeListener(_onSessionChanged);
+    await sync(accessToken: token);
   }
 
   void _onConnectivityChanged() {

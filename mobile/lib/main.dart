@@ -70,10 +70,13 @@ class SureApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ConnectivityService()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(
+          // Created at start, so it follows connectivity from the beginning.
+          lazy: false,
           create: (ctx) => CaptureCoordinator()
             ..attach(
               connectivity: ctx.read<ConnectivityService>(),
               tokenLoader: () => ctx.read<AuthProvider>().getValidAccessToken(),
+              session: ctx.read<AuthProvider>(),
             ),
         ),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
