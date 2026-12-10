@@ -10,7 +10,11 @@ import UIKit
     NotificationCenter.default.addObserver(
       forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
     ) { _ in
-      if #available(iOS 16.0, *) { WidgetSessionSync.refresh() }
+      if #available(iOS 16.0, *) {
+        WidgetSessionSync.refresh()
+        // Sends what Siri queued offline and refreshes the parse context.
+        CaptureSync.runInBackground()
+      }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
