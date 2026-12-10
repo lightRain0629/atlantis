@@ -11,11 +11,12 @@ enum CaptureConversation {
   static func run(
     text: String,
     source: String,
+    fields: StructuredCapture? = nil,
     ask: (String) async throws -> String,
     confirm: (String) async throws -> Void
   ) async throws -> String {
     do {
-      return try await converse(text: text, source: source, ask: ask, confirm: confirm)
+      return try await converse(text: text, source: source, fields: fields, ask: ask, confirm: confirm)
     } catch let failure as CaptureClient.Failure {
       // Said as the answer: a thrown error reaches Siri wrapped in a system error name.
       return String(localized: failure.localizedStringResource)
@@ -25,11 +26,15 @@ enum CaptureConversation {
   private static func converse(
     text: String,
     source: String,
+    fields: StructuredCapture?,
     ask: (String) async throws -> String,
     confirm: (String) async throws -> Void
   ) async throws -> String {
     let client = try CaptureClient()
-    guard case .sent(var capture) = try await CapturePipeline.submit(text: text, source: source, client: client) else {
+    let ladder = CaptureTiers.ladder(prefilled: prefilled(fields, text: text))
+    guard case .sent(var capture) = try await CapturePipeline.submit(
+      text: text, source: source, client: client, ladder: ladder
+    ) else {
       return String(localized: "Saved offline, I'll sync it.")
     }
     // The server is reachable: a good moment to send what's queued.
@@ -63,6 +68,16 @@ enum CaptureConversation {
       }
     }
     return openAppMessage
+  }
+
+  /// The operation Siri AI's fields describe, as the ladder's first rung, or
+  /// nil when Siri filled too little and the words should be parsed instead.
+  private static func prefilled(_ fields: StructuredCapture?, text: String) -> DeviceParseResult? {
+    guard let fields, !fields.isEmpty, let context = CaptureEnvironment.store.cachedContext()?.context else { return nil }
+    let result = fields.result(text: text, context: context, today: captureDay())
+    let outcome = result.map { "operation \($0.confidence)" } ?? "not enough"
+    CaptureTiers.log.info("Siri AI fields: \(outcome, privacy: .public)")
+    return result
   }
 
   private static var openAppMessage: String {
@@ -110,7 +125,7 @@ struct LogMoneyIntent: AppIntent {
 struct LogMoneyToolIntent: AppIntent {
   static let title: LocalizedStringResource = "Log Money in Atlantis"
   static let description = IntentDescription(
-    "Use when the person tells you about money they spent, received, moved between their accounts, borrowed, lent or paid back, in any currency (TMT/manat, USD, USDT, EUR). Pass their words unchanged. Atlantis works out the records and asks to confirm when unsure."
+    "Use when the person tells you about money they spent, received, moved between their accounts, borrowed, lent or paid back, in any currency (TMT/manat, USD, USDT, EUR). Pass their words unchanged, and fill amount, currency, kind, account, category and person only when the words make them clear. Atlantis works out the records and asks to confirm when unsure."
   )
   static let openAppWhenRun = false
   // The saved session is in the Keychain, readable only while the phone is unlocked.
@@ -119,13 +134,36 @@ struct LogMoneyToolIntent: AppIntent {
   @Parameter(title: "What happened", description: "The person's own words, unchanged.")
   var text: String
 
+  @Parameter(title: "Amount", description: "The amount of money, a positive number, when it is clear.")
+  var amount: Double?
+
+  @Parameter(title: "Currency", description: "The currency as an ISO code (TMT for manat, USD, USDT, EUR), when said.")
+  var currency: String?
+
+  @Parameter(title: "Kind", description: "Spent, received, borrowed, lent, paid back or got paid back, when clear.")
+  var kind: CaptureKindOption?
+
+  @Parameter(title: "Account", description: "The person's account the money left or arrived in, only when they name it.")
+  var account: CaptureAccountEntity?
+
+  @Parameter(title: "Category", description: "The category of the spending or income, when one fits.")
+  var category: CaptureCategoryEntity?
+
+  @Parameter(title: "Person", description: "Who lent, borrowed or paid back, for debts only.")
+  var person: CapturePersonEntity?
+
   @Parameter(title: "Follow-up answer")
   var answer: String?
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    let fields = StructuredCapture(
+      amount: amount, currency: currency, kind: kind?.rawValue, accountID: account?.id,
+      categoryID: category?.id, counterparty: person?.id
+    )
     let message = try await CaptureConversation.run(
       text: text,
       source: "siri",
+      fields: fields,
       ask: { question in try await $answer.requestValue(IntentDialog(stringLiteral: question)) },
       confirm: { summary in
         try await requestConfirmation(
