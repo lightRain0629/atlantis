@@ -1,5 +1,15 @@
 import Foundation
 
+/// A person on a debt operation: `{ "id": null, "name": "Batyr" }`. The
+/// server matches the name or an alias on confirm, or creates the person.
+public struct DeviceCounterparty: Codable, Equatable {
+  public var name: String
+
+  public init(name: String) {
+    self.name = name
+  }
+}
+
 /// One operation a phone-side parser produced, in the shape
 /// `POST /api/v1/captures` accepts in `operations`.
 public struct DeviceOperation: Codable, Equatable {
@@ -12,11 +22,18 @@ public struct DeviceOperation: Codable, Equatable {
   public var name: String?
   public var date: String
   public var confidence: Double
+  /// Debt kinds only.
+  public var counterparty: DeviceCounterparty?
+  /// `exchange`: units of the destination currency per unit of `currency`.
+  public var rate: String?
+  /// `exchange`: the amount that arrived.
+  public var toAmount: String?
 
   public init(
     kind: String, amount: String, currency: String, accountID: String,
     toAccountID: String? = nil, categoryID: String? = nil, name: String? = nil,
-    date: String, confidence: Double
+    date: String, confidence: Double,
+    counterparty: DeviceCounterparty? = nil, rate: String? = nil, toAmount: String? = nil
   ) {
     self.kind = kind
     self.amount = amount
@@ -27,13 +44,17 @@ public struct DeviceOperation: Codable, Equatable {
     self.name = name
     self.date = date
     self.confidence = confidence
+    self.counterparty = counterparty
+    self.rate = rate
+    self.toAmount = toAmount
   }
 
   enum CodingKeys: String, CodingKey {
-    case kind, amount, currency, name, date, confidence
+    case kind, amount, currency, name, date, confidence, counterparty, rate
     case accountID = "account_id"
     case toAccountID = "to_account_id"
     case categoryID = "category_id"
+    case toAmount = "to_amount"
   }
 
   /// For `JSONSerialization` request bodies.
@@ -45,6 +66,9 @@ public struct DeviceOperation: Codable, Equatable {
     object["to_account_id"] = toAccountID
     object["category_id"] = categoryID
     object["name"] = name
+    object["counterparty"] = counterparty.map { ["id": NSNull(), "name": $0.name] as [String: Any] }
+    object["rate"] = rate
+    object["to_amount"] = toAmount
     return object
   }
 }
@@ -66,14 +90,16 @@ public struct DeviceParseResult: Codable, Equatable {
 
 /// One rung of the on-device part of the parse ladder
 /// (docs/personal/ai-routing.md). `CaptureLadder` asks each tier in order and
-/// uses the first result at or above the auto threshold. Tier 1 (Apple
-/// Foundation Models) conforms to this and goes after `RulesTier`.
+/// uses the first result at or above the auto threshold, keeping the best one
+/// below it as a fallback. Tier 1 (`ModelTier` with Apple Foundation Models)
+/// goes after `RulesTier`.
 public protocol CaptureDeviceTier {
   /// The `parser` value its operations are sent with.
   var parser: String { get }
 
-  /// Parses `text` against the cached `context`; nil when it can't.
-  /// `today` is the phone's `YYYY-MM-DD`.
+  /// Parses `text` against the cached `context`; nil when it can't. Results
+  /// below the auto threshold are fine: the ladder keeps the best as a
+  /// fallback. `today` is the phone's `YYYY-MM-DD`.
   func parse(_ text: String, context: CaptureContext, today: String) async -> DeviceParseResult?
 }
 
@@ -85,5 +111,21 @@ public struct RulesTier: CaptureDeviceTier {
 
   public func parse(_ text: String, context: CaptureContext, today: String) async -> DeviceParseResult? {
     Tier0Parser.parse(text, context: context, today: today)
+  }
+}
+
+/// A result worked out before the ladder runs (Siri AI filling the tool
+/// intent's fields), asked first like any other tier.
+public struct PrefilledTier: CaptureDeviceTier {
+  public let result: DeviceParseResult
+
+  public init(_ result: DeviceParseResult) {
+    self.result = result
+  }
+
+  public var parser: String { result.parser }
+
+  public func parse(_ text: String, context: CaptureContext, today: String) async -> DeviceParseResult? {
+    result
   }
 }

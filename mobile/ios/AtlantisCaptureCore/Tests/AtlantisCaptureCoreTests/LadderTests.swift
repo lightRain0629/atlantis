@@ -14,8 +14,8 @@ final class LadderTests: XCTestCase {
 
   func testRoutes() {
     XCTAssertEqual(CaptureLadder.route(device: sure, reachable: true), .device(sure))
-    XCTAssertEqual(CaptureLadder.route(device: unsure, reachable: true), .server)
-    XCTAssertEqual(CaptureLadder.route(device: nil, reachable: true), .server)
+    XCTAssertEqual(CaptureLadder.route(device: unsure, reachable: true), .server(fallback: unsure))
+    XCTAssertEqual(CaptureLadder.route(device: nil, reachable: true), .server(fallback: nil))
     XCTAssertEqual(CaptureLadder.route(device: sure, reachable: false), .queue(sure))
     XCTAssertEqual(CaptureLadder.route(device: unsure, reachable: false), .queue(nil))
     XCTAssertEqual(CaptureLadder.route(device: nil, reachable: false), .queue(nil))
@@ -24,17 +24,74 @@ final class LadderTests: XCTestCase {
   struct FixedTier: CaptureDeviceTier {
     let parser: String
     let result: DeviceParseResult?
-    func parse(_ text: String, context: CaptureContext, today: String) async -> DeviceParseResult? { result }
+    var asked: Counter? = nil
+    func parse(_ text: String, context: CaptureContext, today: String) async -> DeviceParseResult? {
+      asked?.count += 1
+      return result
+    }
+  }
+
+  final class Counter: @unchecked Sendable {
+    var count = 0
+  }
+
+  func model(_ confidence: Double) -> DeviceParseResult {
+    DeviceParseResult(parser: "device:apple_fm", confidence: confidence, operations: sure.operations)
   }
 
   func testTiersAreAskedInOrderAndNeedTheThreshold() async {
-    let model = DeviceParseResult(parser: "device:apple_fm", confidence: 0.88, operations: sure.operations)
+    let model = model(0.88)
     let ladder = CaptureLadder(tiers: [FixedTier(parser: "device:rules", result: unsure), FixedTier(parser: "device:apple_fm", result: model)])
     let result = await ladder.deviceResult(for: "x", context: CaptureContext(), today: "2026-12-11")
     XCTAssertEqual(result, model)
 
     let none = await CaptureLadder().deviceResult(for: "coffee 25 tmt", context: nil, today: "2026-12-11")
     XCTAssertNil(none)
+  }
+
+  func testTierZeroSureSkipsTierOne() async {
+    let asked = Counter()
+    let ladder = CaptureLadder(tiers: [
+      FixedTier(parser: "device:rules", result: sure),
+      FixedTier(parser: "device:apple_fm", result: model(0.9), asked: asked),
+    ])
+    let outcome = await ladder.run(for: "coffee 25 tmt", context: CaptureContext(), today: "2026-12-11")
+    XCTAssertEqual(outcome.usable, sure)
+    XCTAssertEqual(asked.count, 0)
+    XCTAssertEqual(outcome.trail.count, 1)
+  }
+
+  func testBelowThresholdKeepsTheBestAsFallback() async {
+    let debt = model(0.8)
+    let uncategorized = DeviceParseResult(parser: "device:rules", confidence: 0.7, operations: sure.operations)
+    let ladder = CaptureLadder(tiers: [
+      FixedTier(parser: "device:rules", result: uncategorized),
+      FixedTier(parser: "device:apple_fm", result: debt),
+    ])
+    let outcome = await ladder.run(for: "lent 300 manat to Merdan", context: CaptureContext(), today: "2026-12-11")
+    XCTAssertNil(outcome.usable)
+    XCTAssertEqual(outcome.fallback, debt)
+    XCTAssertTrue(outcome.trail[1].hasPrefix("device:apple_fm 0.80 "), outcome.trail[1])
+
+    // Online: the server parses, with the phone's result kept for later.
+    XCTAssertEqual(CaptureLadder.route(outcome, reachable: true), .server(fallback: debt))
+    // Offline: only a sure result goes into the outbox with the text.
+    XCTAssertEqual(CaptureLadder.route(outcome, reachable: false), .queue(nil))
+
+    let empty = DeviceParseResult(parser: "device:apple_fm", confidence: 0.95, operations: [])
+    let none = await CaptureLadder(tiers: [FixedTier(parser: "device:apple_fm", result: empty)])
+      .run(for: "x", context: CaptureContext(), today: "2026-12-11")
+    XCTAssertEqual(none, LadderResult(usable: nil, fallback: nil, trail: none.trail))
+  }
+
+  func testServerReplyCheckKeepsTheServerUnlessItCouldNotParse() {
+    let debt = model(0.8)
+    XCTAssertEqual(ServerReplyCheck.action(status: "draft", operationCount: 1, fallback: debt), .keep)
+    XCTAssertEqual(ServerReplyCheck.action(status: "needs_input", operationCount: 0, fallback: debt), .keep)
+    XCTAssertEqual(ServerReplyCheck.action(status: "auto_saved", operationCount: 1, fallback: debt), .keep)
+    XCTAssertEqual(ServerReplyCheck.action(status: "failed", operationCount: 0, fallback: debt), .resendWithDevice(debt))
+    XCTAssertEqual(ServerReplyCheck.action(status: "draft", operationCount: 0, fallback: debt), .patchWithDevice(debt))
+    XCTAssertEqual(ServerReplyCheck.action(status: "failed", operationCount: 0, fallback: nil), .keep)
   }
 
   func testCaptureDay() {
