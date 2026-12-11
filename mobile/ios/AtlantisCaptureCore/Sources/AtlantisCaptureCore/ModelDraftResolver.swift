@@ -10,7 +10,8 @@ import Foundation
 /// - 0.9 at most, like tier 0, until device tiers are proven;
 /// - 0.8 when the currency or the account was guessed (not in the words);
 /// - 0.8 for exchanges and debts, below the 0.85 auto threshold, so the
-///   server parses those too whenever it's reachable;
+///   server parses those too whenever it's reachable; a debt whose direction
+///   tier 0's cues make clear takes that direction;
 /// - 0.7 for spending or income without a category.
 /// A draft that contradicts the sentence (an amount or currency it doesn't
 /// contain, income words on an expense) or can't be resolved drops the whole
@@ -57,6 +58,7 @@ public enum ModelDraftResolver {
     if checks.amountInText && reply.operations.count > max(words.amounts.count, 1) { return nil }
 
     let date = words.saysYesterday ? Tier0Parser.dayBefore(today) : today
+    let debtKind = Tier0Parser.debtKind(text, context: context)
     var operations: [DeviceOperation] = []
     for (index, draft) in reply.operations.enumerated() {
       // Models sometimes add the reverse leg of a transfer or exchange as a second record.
@@ -64,7 +66,9 @@ public enum ModelDraftResolver {
         (earlier.kind == "transfer" || earlier.kind == "exchange") && earlier.kind == draft.kind && earlier.amount == draft.amount
       }
       if echo { continue }
-      guard let operation = resolve(draft, words: words, context: context, date: date, checks: checks) else { return nil }
+      guard let operation = resolve(draft, words: words, context: context, date: date, checks: checks, debtKind: debtKind) else {
+        return nil
+      }
       operations.append(operation)
     }
     let confidence = operations.map(\.confidence).min() ?? 0
@@ -72,10 +76,16 @@ public enum ModelDraftResolver {
   }
 
   static func resolve(
-    _ draft: ModelDraft, words: Words, context: CaptureContext, date: String, checks: Checks
+    _ draft: ModelDraft, words: Words, context: CaptureContext, date: String, checks: Checks, debtKind: String? = nil
   ) -> DeviceOperation? {
-    let kind = draft.kind
+    var kind = draft.kind
     guard supportedKinds.contains(kind), let amount = decimal(draft.amount) else { return nil }
+    // Models flip lend and borrow; the words' own direction wins. A model
+    // that missed the debt altogether is dropped.
+    if let debtKind, kind != debtKind {
+      guard debtKinds.contains(kind) else { return nil }
+      kind = debtKind
+    }
     if checks.amountInText && !words.amounts.contains(amount) { return nil }
     if kind == "expense" && words.saysIncome && !words.saysExpense { return nil }
     if kind == "income" && words.saysExpense && !words.saysIncome { return nil }

@@ -141,7 +141,8 @@ class CaptureTier0Lexicon {
     'перекинула',
     'geçirdim',
   ];
-  /// Debts, exchanges, money to people: never tier 0.
+  /// Debts, exchanges, money to people: never tier 0, except debts a debt
+  /// cue and a known person make clear.
   static const List<String> blockWords = [
     'lend',
     'lent',
@@ -199,6 +200,106 @@ class CaptureTier0Lexicon {
     'alyşdym',
     'ugratdym',
     'iberdim',
+    'returned',
+    'return',
+    'loaned',
+    'взаймы',
+    'погасил',
+    'погасила',
+    'gaýtardy',
+    'gaýtaryp',
+  ];
+  /// A debt and its direction, said by the person writing: every word
+  /// appears in the sentence. The longest matching cue wins; cues of
+  /// different kinds tied at that length leave the sentence to the server.
+  static const List<CaptureTier0DebtCue> debtCues = [
+    CaptureTier0DebtCue(kind: 'borrow', words: ['borrowed'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['borrow'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['took', 'loan'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['got', 'loan'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['lent'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['lend'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['loaned'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['gave', 'loan'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['repaid'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['repay'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['paid', 'back'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['pay', 'back'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['gave', 'back'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['returned'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['paid', 'debt'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'collect_debt', words: ['got', 'back'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'collect_debt', words: ['received', 'back'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['занял', 'у'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['заняла', 'у'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['одолжил', 'у'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['одолжила', 'у'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['взял', 'долг'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['взяла', 'долг'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'borrow', words: ['взял', 'взаймы'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'borrow', words: ['взяла', 'взаймы'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['дал', 'долг'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['дала', 'долг'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['дал', 'взаймы'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['дала', 'взаймы'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['одолжил'], fixed: false),
+    CaptureTier0DebtCue(kind: 'lend', words: ['одолжила'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['вернул'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['вернула'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['отдал', 'долг'], fixed: false),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['отдала', 'долг'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['погасил'], fixed: false),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['погасила'], fixed: false),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['karz', 'aldym'], fixed: true),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['karza', 'aldym'], fixed: true),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['karz', 'berdi'], fixed: true),
+    CaptureTier0DebtCue(kind: 'borrow', words: ['karza', 'berdi'], fixed: true),
+    CaptureTier0DebtCue(kind: 'lend', words: ['karz', 'berdim'], fixed: true),
+    CaptureTier0DebtCue(kind: 'lend', words: ['karza', 'berdim'], fixed: true),
+    CaptureTier0DebtCue(kind: 'lend', words: ['karz', 'aldy'], fixed: true),
+    CaptureTier0DebtCue(kind: 'lend', words: ['karza', 'aldy'], fixed: true),
+    CaptureTier0DebtCue(kind: 'repay_debt', words: ['gaýtardym'], fixed: true),
+    CaptureTier0DebtCue(
+        kind: 'repay_debt', words: ['gaýtaryp', 'berdim'], fixed: true),
+    CaptureTier0DebtCue(kind: 'collect_debt', words: ['gaýtardy'], fixed: true),
+    CaptureTier0DebtCue(
+        kind: 'collect_debt', words: ['gaýtaryp', 'berdi'], fixed: true),
+  ];
+  /// Block words a debt sentence may also have.
+  static const List<String> debtNouns = [
+    'loan',
+    'debt',
+    'долг',
+    'долга',
+    'займ',
+    'заем',
+    'взаймы',
+    'karz',
+    'karza',
+    'karzyna',
+    'bergi',
+    'bergim',
+  ];
+  /// The writer is the one paid or lent to: "Batyr lent me", "вернул мне".
+  static const List<String> meWords = [
+    'me',
+    'мне',
+    'меня',
+  ];
+  /// The writer is the one acting: "I lent", "я вернул".
+  static const List<String> selfWords = [
+    'i',
+    'я',
   ];
   /// Before an account: it's the source.
   static const List<String> fromWords = [
@@ -604,6 +705,13 @@ class CaptureTier0Lexicon {
         'expense_words': expenseWords,
         'transfer_words': transferWords,
         'block_words': blockWords,
+        'debt_cues': [
+          for (final c in debtCues)
+            {'kind': c.kind, 'words': c.words, 'fixed': c.fixed},
+        ],
+        'debt_nouns': debtNouns,
+        'me_words': meWords,
+        'self_words': selfWords,
         'from_words': fromWords,
         'to_words': toWords,
         'yesterday_words': yesterdayWords,
@@ -633,4 +741,21 @@ class CaptureTier0Group {
   final String kind;
   final List<String> words;
   final List<String> names;
+}
+
+/// A debt and its direction; see [CaptureTier0Lexicon.debtCues].
+class CaptureTier0DebtCue {
+  const CaptureTier0DebtCue({
+    required this.kind,
+    required this.words,
+    required this.fixed,
+  });
+
+  /// `borrow`, `lend`, `repay_debt` or `collect_debt`.
+  final String kind;
+  final List<String> words;
+
+  /// The verb's ending already says who gave (Turkmen "berdim" / "berdi"),
+  /// so who's speaking doesn't flip it.
+  final bool fixed;
 }

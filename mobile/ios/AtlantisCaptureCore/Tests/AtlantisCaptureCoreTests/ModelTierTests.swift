@@ -203,13 +203,37 @@ final class ModelTierTests: XCTestCase {
     XCTAssertNil(resolve([ModelDraft(kind: "lend", amount: 300, currency: "TMT")], "lent 300 manat"), "a debt needs a person")
   }
 
+  func testTheWordsSetADebtsDirection() throws {
+    let flipped = try XCTUnwrap(resolve(
+      [ModelDraft(kind: "borrow", amount: 40, currency: "USD", person: ModelSchema.newPerson, newPerson: "Arslan")],
+      "gave Arslan 40 dollars as a loan"
+    ))
+    XCTAssertEqual(flipped.operations[0].kind, "lend")
+    XCTAssertEqual(flipped.confidence, 0.8, "still below the threshold: the server checks it when online")
+
+    let received = try XCTUnwrap(resolve(
+      [ModelDraft(kind: "repay_debt", amount: 70, currency: "TMT", person: "Batyr")], "Батыр вернул мне 70 манат"
+    ))
+    XCTAssertEqual(received.operations[0].kind, "collect_debt")
+
+    XCTAssertNil(resolve(
+      [ModelDraft(kind: "income", amount: 30, currency: "USD", category: "Salary")], "Arslana 30 dollar gaýtardym"
+    ), "a model that missed the debt is dropped")
+
+    let unsure = try XCTUnwrap(resolve(
+      [ModelDraft(kind: "borrow", amount: 90, currency: "USD", person: ModelSchema.newPerson, newPerson: "Merdan")],
+      "Merdan borrowed 90 USD"
+    ))
+    XCTAssertEqual(unsure.operations[0].kind, "borrow", "a new person may be the subject: the model's kind stays")
+  }
+
   func testGuessesAndMissingCategoriesLowerTheConfidence() throws {
     let noCurrency = try XCTUnwrap(resolve([ModelDraft(kind: "expense", amount: 25, currency: "TMT", category: "Coffee")], "coffee 25"))
     XCTAssertEqual(noCurrency.confidence, 0.8)
     let noCategory = try XCTUnwrap(resolve([ModelDraft(kind: "expense", amount: 25, currency: "TMT")], "lunch 25 manat"))
     XCTAssertEqual(noCategory.confidence, 0.7)
     let debtWords = try XCTUnwrap(resolve(
-      [ModelDraft(kind: "income", amount: 30, currency: "USD", category: "Salary")], "Arslana 30 dollar gaýtardym"
+      [ModelDraft(kind: "income", amount: 30, currency: "USD", category: "Salary")], "Arslan sent my salary, 30 dollars"
     ))
     XCTAssertEqual(debtWords.confidence, 0.8, "a word tier 0 leaves to the server caps plain income")
     let person = try XCTUnwrap(resolve(

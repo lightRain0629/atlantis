@@ -32,8 +32,78 @@ public enum Tier0Lexicon {
   public static let expenseWords: [String] = ["spent", "spend", "paid", "pay", "bought", "buy", "purchased", "expense", "потратил", "потратила", "заплатил", "заплатила", "оплатил", "оплатила", "купил", "купила", "расход", "harçladym", "tölädim", "töledim", "aldym", "satyn"]
   /// Allowed only when two of the person's accounts are named.
   public static let transferWords: [String] = ["transfer", "transferred", "transfered", "moved", "move", "перевел", "перевела", "перевод", "перекинул", "перекинула", "geçirdim"]
-  /// Debts, exchanges, money to people: never tier 0.
-  public static let blockWords: [String] = ["lend", "lent", "borrow", "borrowed", "loan", "debt", "owe", "owes", "owed", "repay", "repaid", "back", "refund", "exchange", "exchanged", "swap", "sent", "send", "gave", "give", "split", "взял", "взяла", "занял", "заняла", "одолжил", "одолжила", "дал", "дала", "отдал", "отдала", "вернул", "вернула", "долг", "долга", "должен", "должна", "займ", "заем", "обмен", "обменял", "поменял", "поменяла", "отправил", "отправила", "karz", "karza", "karzyna", "bergi", "bergim", "berdim", "gaýtardym", "çalyşdym", "alyşdym", "ugratdym", "iberdim"]
+  /// Debts, exchanges, money to people: never tier 0, except debts a debt
+  /// cue and a known person make clear.
+  public static let blockWords: [String] = ["lend", "lent", "borrow", "borrowed", "loan", "debt", "owe", "owes", "owed", "repay", "repaid", "back", "refund", "exchange", "exchanged", "swap", "sent", "send", "gave", "give", "split", "взял", "взяла", "занял", "заняла", "одолжил", "одолжила", "дал", "дала", "отдал", "отдала", "вернул", "вернула", "долг", "долга", "должен", "должна", "займ", "заем", "обмен", "обменял", "поменял", "поменяла", "отправил", "отправила", "karz", "karza", "karzyna", "bergi", "bergim", "berdim", "gaýtardym", "çalyşdym", "alyşdym", "ugratdym", "iberdim", "returned", "return", "loaned", "взаймы", "погасил", "погасила", "gaýtardy", "gaýtaryp"]
+  /// A debt and its direction, said by the person writing: every word
+  /// appears in the sentence. The longest matching cue wins; cues of
+  /// different kinds tied at that length leave the sentence to the server.
+  public struct DebtCue: Equatable {
+    /// `borrow`, `lend`, `repay_debt` or `collect_debt`.
+    public let kind: String
+    public let words: [String]
+    /// The verb's ending already says who gave (Turkmen "berdim" / "berdi"),
+    /// so who's speaking doesn't flip it.
+    public let fixed: Bool
+  }
+
+  public static let debtCues: [DebtCue] = [
+    DebtCue(kind: "borrow", words: ["borrowed"], fixed: false),
+    DebtCue(kind: "borrow", words: ["borrow"], fixed: false),
+    DebtCue(kind: "borrow", words: ["took", "loan"], fixed: false),
+    DebtCue(kind: "borrow", words: ["got", "loan"], fixed: false),
+    DebtCue(kind: "lend", words: ["lent"], fixed: false),
+    DebtCue(kind: "lend", words: ["lend"], fixed: false),
+    DebtCue(kind: "lend", words: ["loaned"], fixed: false),
+    DebtCue(kind: "lend", words: ["gave", "loan"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["repaid"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["repay"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["paid", "back"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["pay", "back"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["gave", "back"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["returned"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["paid", "debt"], fixed: false),
+    DebtCue(kind: "collect_debt", words: ["got", "back"], fixed: false),
+    DebtCue(kind: "collect_debt", words: ["received", "back"], fixed: false),
+    DebtCue(kind: "borrow", words: ["занял", "у"], fixed: false),
+    DebtCue(kind: "borrow", words: ["заняла", "у"], fixed: false),
+    DebtCue(kind: "borrow", words: ["одолжил", "у"], fixed: false),
+    DebtCue(kind: "borrow", words: ["одолжила", "у"], fixed: false),
+    DebtCue(kind: "borrow", words: ["взял", "долг"], fixed: false),
+    DebtCue(kind: "borrow", words: ["взяла", "долг"], fixed: false),
+    DebtCue(kind: "borrow", words: ["взял", "взаймы"], fixed: false),
+    DebtCue(kind: "borrow", words: ["взяла", "взаймы"], fixed: false),
+    DebtCue(kind: "lend", words: ["дал", "долг"], fixed: false),
+    DebtCue(kind: "lend", words: ["дала", "долг"], fixed: false),
+    DebtCue(kind: "lend", words: ["дал", "взаймы"], fixed: false),
+    DebtCue(kind: "lend", words: ["дала", "взаймы"], fixed: false),
+    DebtCue(kind: "lend", words: ["одолжил"], fixed: false),
+    DebtCue(kind: "lend", words: ["одолжила"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["вернул"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["вернула"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["отдал", "долг"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["отдала", "долг"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["погасил"], fixed: false),
+    DebtCue(kind: "repay_debt", words: ["погасила"], fixed: false),
+    DebtCue(kind: "borrow", words: ["karz", "aldym"], fixed: true),
+    DebtCue(kind: "borrow", words: ["karza", "aldym"], fixed: true),
+    DebtCue(kind: "borrow", words: ["karz", "berdi"], fixed: true),
+    DebtCue(kind: "borrow", words: ["karza", "berdi"], fixed: true),
+    DebtCue(kind: "lend", words: ["karz", "berdim"], fixed: true),
+    DebtCue(kind: "lend", words: ["karza", "berdim"], fixed: true),
+    DebtCue(kind: "lend", words: ["karz", "aldy"], fixed: true),
+    DebtCue(kind: "lend", words: ["karza", "aldy"], fixed: true),
+    DebtCue(kind: "repay_debt", words: ["gaýtardym"], fixed: true),
+    DebtCue(kind: "repay_debt", words: ["gaýtaryp", "berdim"], fixed: true),
+    DebtCue(kind: "collect_debt", words: ["gaýtardy"], fixed: true),
+    DebtCue(kind: "collect_debt", words: ["gaýtaryp", "berdi"], fixed: true),
+  ]
+  /// Block words a debt sentence may also have.
+  public static let debtNouns: [String] = ["loan", "debt", "долг", "долга", "займ", "заем", "взаймы", "karz", "karza", "karzyna", "bergi", "bergim"]
+  /// The writer is the one paid or lent to: "Batyr lent me", "вернул мне".
+  public static let meWords: [String] = ["me", "мне", "меня"]
+  /// The writer is the one acting: "I lent", "я вернул".
+  public static let selfWords: [String] = ["i", "я"]
   /// Before an account: it's the source.
   public static let fromWords: [String] = ["from", "of", "с", "со", "из", "от"]
   /// Before an account: it's the destination.
@@ -139,6 +209,10 @@ public enum Tier0Lexicon {
       "expense_words": expenseWords,
       "transfer_words": transferWords,
       "block_words": blockWords,
+      "debt_cues": debtCues.map { ["kind": $0.kind, "words": $0.words, "fixed": $0.fixed] as [String: Any] },
+      "debt_nouns": debtNouns,
+      "me_words": meWords,
+      "self_words": selfWords,
       "from_words": fromWords,
       "to_words": toWords,
       "yesterday_words": yesterdayWords,

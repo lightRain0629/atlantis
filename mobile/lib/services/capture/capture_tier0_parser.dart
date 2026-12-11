@@ -3,16 +3,17 @@ import 'capture_device_tier.dart';
 import 'capture_tier0_lexicon.dart';
 
 /// Tier 0 of the capture parse ladder: plain rules plus the family's history,
-/// no model. It handles one expense, one income, or one transfer between two
-/// of the person's own accounts named in the sentence, and returns null for
-/// anything else (debts, exchanges, people, two amounts…), leaving it to the
-/// server.
+/// no model. It handles one expense, one income, one transfer between two of
+/// the person's own accounts named in the sentence, or one debt with a known
+/// person and a clear direction, and returns null for anything else
+/// (exchanges, new people, two amounts…), leaving it to the server.
 ///
 /// The Swift copy (`ios/AtlantisCaptureCore/.../Tier0Parser.swift`) follows
 /// the same steps; both run the shared vectors in
 /// `test/fixtures/capture_tier0_cases.json`. Steps:
 /// 1. Lowercase, `ё`→`е`, split into numbers, words and currency symbols.
-/// 2. A block word or a known person's name → null.
+/// 2. A debt cue (all its words present) → a debt, see [_debtResult].
+///    Otherwise a block word or a known person's name → null.
 /// 3. Account names (full, without the "(TMT)" part, cash aliases, a Turkmen
 ///    "-dan" ending) are taken out; more than two → null.
 /// 4. Exactly one number left is the amount (`k`/`тыс` after it × 1000).
@@ -51,6 +52,17 @@ class CaptureTier0Parser {
   static final _to = CaptureTier0Lexicon.toWords.toSet();
   static final _yesterday = CaptureTier0Lexicon.yesterdayWords.toSet();
   static final _multipliers = CaptureTier0Lexicon.multipliers.toSet();
+  static final _debtNouns = CaptureTier0Lexicon.debtNouns.toSet();
+  static final _meWords = CaptureTier0Lexicon.meWords.toSet();
+  static final _selfWords = CaptureTier0Lexicon.selfWords.toSet();
+
+  /// The same debt seen from the other person's side.
+  static const _reversedDebt = {
+    'borrow': 'lend',
+    'lend': 'borrow',
+    'repay_debt': 'collect_debt',
+    'collect_debt': 'repay_debt',
+  };
   static final _notNames = {
     ..._income,
     ..._expense,
@@ -69,6 +81,8 @@ class CaptureTier0Parser {
     final tokens = _tokenize(text);
     if (tokens.isEmpty) return null;
 
+    final cues = _debtCues(tokens);
+    if (cues.isNotEmpty) return _debtResult(tokens, cues, context, today);
     if (tokens.any((t) => _block.contains(t.text))) return null;
     for (final person in context.counterparties) {
       for (final name in [person.name, ...person.aliases]) {
@@ -82,43 +96,9 @@ class CaptureTier0Parser {
     final mentions = _accountMentions(tokens, context.accounts);
     if (mentions.length > 2) return null;
 
-    final numbers = [
-      for (var i = 0; i < tokens.length; i++)
-        if (tokens[i].isNumber && !tokens[i].consumed) i,
-    ];
-    if (numbers.length != 1) return null;
-    final amountIndex = numbers.single;
-    var amount = _parseNumber(tokens[amountIndex].text);
-    if (amount == null) return null;
-    tokens[amountIndex].consumed = true;
-    var amountEnd = amountIndex;
-    if (amountIndex + 1 < tokens.length &&
-        !tokens[amountIndex + 1].consumed &&
-        _multipliers.contains(tokens[amountIndex + 1].text)) {
-      amount = _times1000(amount);
-      amountEnd = amountIndex + 1;
-      tokens[amountEnd].consumed = true;
-    }
-    if (!_isPositive(amount) || _fractionDigits(amount) > 4) return null;
-
-    final codes = <String>{};
-    for (var i = 0; i < tokens.length; i++) {
-      final token = tokens[i];
-      if (token.consumed) continue;
-      final code = _currencyWords[token.text] ??
-          (i == amountEnd + 1
-              ? CaptureTier0Lexicon.adjacentCurrencies[token.text]
-              : null);
-      if (code == null) continue;
-      codes.add(code);
-      token.consumed = true;
-    }
-    if (codes.length > 1) return null;
-    final currency = codes.isEmpty ? null : codes.first;
-    if (currency != null &&
-        !context.accounts.any((a) => a.currency == currency)) {
-      return null;
-    }
+    final read = _readAmount(tokens, context);
+    if (read == null) return null;
+    final (amount, currency) = read;
 
     final free = tokens.where((t) => !t.consumed).map((t) => t.text).toList();
     final saysIncome = free.any(_income.contains);
@@ -295,6 +275,52 @@ class CaptureTier0Parser {
       'date': date,
       'confidence': maxConfidence,
     });
+  }
+
+  /// The one amount ("25", `k` after it × 1000) and the currency the words
+  /// say, which some account must hold, taking their tokens.
+  static (String, String?)? _readAmount(
+    List<_Token> tokens,
+    CaptureContext context,
+  ) {
+    final numbers = [
+      for (var i = 0; i < tokens.length; i++)
+        if (tokens[i].isNumber && !tokens[i].consumed) i,
+    ];
+    if (numbers.length != 1) return null;
+    final amountIndex = numbers.single;
+    var amount = _parseNumber(tokens[amountIndex].text);
+    if (amount == null) return null;
+    tokens[amountIndex].consumed = true;
+    var amountEnd = amountIndex;
+    if (amountIndex + 1 < tokens.length &&
+        !tokens[amountIndex + 1].consumed &&
+        _multipliers.contains(tokens[amountIndex + 1].text)) {
+      amount = _times1000(amount);
+      amountEnd = amountIndex + 1;
+      tokens[amountEnd].consumed = true;
+    }
+    if (!_isPositive(amount) || _fractionDigits(amount) > 4) return null;
+
+    final codes = <String>{};
+    for (var i = 0; i < tokens.length; i++) {
+      final token = tokens[i];
+      if (token.consumed) continue;
+      final code = _currencyWords[token.text] ??
+          (i == amountEnd + 1
+              ? CaptureTier0Lexicon.adjacentCurrencies[token.text]
+              : null);
+      if (code == null) continue;
+      codes.add(code);
+      token.consumed = true;
+    }
+    if (codes.length > 1) return null;
+    final currency = codes.isEmpty ? null : codes.first;
+    if (currency != null &&
+        !context.accounts.any((a) => a.currency == currency)) {
+      return null;
+    }
+    return (amount, currency);
   }
 
   static DeviceParseResult _result(Map<String, dynamic> operation) {
@@ -491,6 +517,140 @@ class CaptureTier0Parser {
     return name[0].toUpperCase() + name.substring(1);
   }
 
+  // Debts
+
+  /// One debt with one known person: the cue gives the kind, the rest is
+  /// read as for spending. Anything else a debt sentence says (another block
+  /// word, spending or income words) leaves it to the server.
+  static DeviceParseResult? _debtResult(
+    List<_Token> tokens,
+    List<CaptureTier0DebtCue> cues,
+    CaptureContext context,
+    String today,
+  ) {
+    final people = _people(tokens, context.counterparties);
+    if (people.isEmpty || people.any((p) => p.name != people.first.name)) {
+      return null;
+    }
+    final direction = _debtDirection(tokens, cues, people);
+    if (direction == null) return null;
+    final (kind, cue) = direction;
+    final allowed = {...cue.words, ..._debtNouns};
+    if (tokens.any((t) =>
+        (_block.contains(t.text) ||
+            _income.contains(t.text) ||
+            _expense.contains(t.text) ||
+            _transfer.contains(t.text)) &&
+        !allowed.contains(t.text))) {
+      return null;
+    }
+    for (final match in people) {
+      _consume(tokens, match.start, match.length);
+    }
+
+    final mentions = _accountMentions(tokens, context.accounts);
+    if (mentions.length > 1) return null;
+    final read = _readAmount(tokens, context);
+    if (read == null) return null;
+    final (amount, saidCurrency) = read;
+    final CaptureContextAccount account;
+    final String currency;
+    if (mentions.isNotEmpty) {
+      final named = _resolve(mentions.single, saidCurrency);
+      if (named == null) return null;
+      account = named;
+      currency = saidCurrency ?? named.currency;
+    } else {
+      final resolved = saidCurrency ?? context.familyCurrency;
+      if (resolved == null) return null;
+      final picked = _everyday(context.accounts, resolved);
+      if (picked == null) return null;
+      account = picked;
+      currency = resolved;
+    }
+    final currencyKnown = saidCurrency != null || mentions.isNotEmpty;
+    final date =
+        tokens.any((t) => _yesterday.contains(t.text)) ? _dayBefore(today) : today;
+
+    return _result({
+      'kind': kind,
+      'amount': amount,
+      'currency': currency,
+      'account_id': account.id,
+      'date': date,
+      'confidence': currencyKnown ? maxConfidence : _guessedConfidence,
+      'counterparty': {'id': null, 'name': people.first.name},
+    });
+  }
+
+  /// The debt cues whose words all appear.
+  static List<CaptureTier0DebtCue> _debtCues(List<_Token> tokens) {
+    final words = tokens.map((t) => t.text).toSet();
+    return [
+      for (final cue in CaptureTier0Lexicon.debtCues)
+        if (cue.words.every(words.contains)) cue,
+    ];
+  }
+
+  /// The kind the longest cue says, as seen by the writer. The writer is the
+  /// one acting unless "me" is the one paid or lent to, or a known person is
+  /// named as is before the verb ("Batyr lent 100"): then it's reversed.
+  /// Null when the longest cues disagree, or when nothing says who acted
+  /// (no "I", the verb not first and no known person).
+  static (String, CaptureTier0DebtCue)? _debtDirection(
+    List<_Token> tokens,
+    List<CaptureTier0DebtCue> cues,
+    List<_PersonMatch> people,
+  ) {
+    final longest =
+        cues.map((c) => c.words.length).reduce((a, b) => a > b ? a : b);
+    final top = cues.where((c) => c.words.length == longest).toList();
+    final cue = top.first;
+    if (top.any((c) => c.kind != cue.kind)) return null;
+    if (cue.fixed) return (cue.kind, cue);
+    final verb = tokens.indexWhere((t) => cue.words.contains(t.text));
+
+    final writerReceives = tokens.any((t) => _meWords.contains(t.text)) ||
+        people.any((p) => p.exact && p.start < verb);
+    final reversed = _reversedDebt[cue.kind];
+    if (writerReceives && reversed != null) return (reversed, cue);
+    final writerActs = verb == 0 ||
+        tokens.any((t) => _selfWords.contains(t.text)) ||
+        people.isNotEmpty;
+    return writerActs ? (cue.kind, cue) : null;
+  }
+
+  /// Known people the words name; the last word of a name may carry a case
+  /// ending of up to three letters ("Batyrdan", "Батыру", "Merdana").
+  static List<_PersonMatch> _people(
+    List<_Token> tokens,
+    List<CaptureContextCounterparty> counterparties,
+  ) {
+    final matches = <_PersonMatch>[];
+    for (final person in counterparties) {
+      for (final spelling in [person.name, ...person.aliases]) {
+        final key = _keyTokens(spelling);
+        if (key.isEmpty) continue;
+        final last = key.last;
+        for (var i = 0; i + key.length <= tokens.length; i++) {
+          final word = tokens[i + key.length - 1].text;
+          final exact = word == last;
+          final inflected = last.length >= 3 &&
+              word.startsWith(last) &&
+              word.length - last.length <= 3;
+          var head = true;
+          for (var j = 0; j < key.length - 1; j++) {
+            if (tokens[i + j].text != key[j]) head = false;
+          }
+          if ((exact || inflected) && head) {
+            matches.add(_PersonMatch(person.name, i, key.length, exact: exact));
+          }
+        }
+      }
+    }
+    return matches;
+  }
+
   // Numbers and dates
 
   /// A canonical positive decimal string ("1000", "25.5"), or null.
@@ -601,4 +761,16 @@ class _HistoryMatch {
   final CaptureContextHistory entry;
   final int start;
   final int length;
+}
+
+class _PersonMatch {
+  _PersonMatch(this.name, this.start, this.length, {required this.exact});
+
+  /// The person's own name, not the spelling in the sentence.
+  final String name;
+  final int start;
+  final int length;
+
+  /// Written as is, without a case ending ("Batyr", not "Batyrdan").
+  final bool exact;
 }
