@@ -444,6 +444,24 @@ class CaptureTest < ActiveSupport::TestCase
     error = assert_raises(Capture::InvalidError) { capture.replace_operations!([ transfer_operation(to: tmt) ]) }
 
     assert_equal [ "operations[0].to_account_id has a different currency (TMT); use kind exchange" ], error.errors
+    assert_equal "Checking Account (USD) and Cash (TMT) use different currencies. Say how much arrived, or record it as an exchange.", error.message
+    assert_equal [ { operation_index: 0, field: "to_account_id", code: "currency_mismatch", message: error.message,
+                     account: { id: accounts(:depository).id, name: "Checking Account", currency: "USD" },
+                     to_account: { id: tmt.id, name: "Cash (TMT)", currency: "TMT" } } ], error.details
+  end
+
+  test "an exchange within one currency and an amount its source doesn't hold are explained in the capture's locale" do
+    savings = create_account("Savings", "USD")
+    capture = create_capture(locale: "ru")
+
+    error = assert_raises(Capture::InvalidError) do
+      capture.replace_operations!([ transfer_operation(to: savings, kind: "exchange", rate: "1", currency: "EUR") ])
+    end
+
+    assert_equal %w[currency_not_source same_currency], error.details.map { |d| d[:code] }
+    assert_equal "Деньги уходят со счёта Checking Account (USD), поэтому сумма должна быть в USD, а не в EUR.", error.message
+    assert_equal "EUR", error.details.first[:currency]
+    assert_equal 2, error.errors.size
   end
 
   test "replace_operations! stores the edited operations without saving records" do

@@ -53,7 +53,16 @@ class Capture < ApplicationRecord
     def default_message = "Captures can only be undone within #{UNDO_WINDOW.inspect}"
   end
 
+  # `details` describe known problems for clients to explain in their own
+  # words: { operation_index:, field:, code:, message:, ... } (see the API doc).
   class InvalidError < Error
+    attr_reader :details
+
+    def initialize(message = nil, errors: nil, details: nil)
+      super(message, errors: errors)
+      @details = details || []
+    end
+
     def code = "validation_failed"
     def status = :unprocessable_entity
     def default_message = "Capture is invalid"
@@ -389,7 +398,7 @@ class Capture < ApplicationRecord
       ops = operation_objects
       raise InvalidError.new("Capture has no operations") if ops.empty?
 
-      resolved = Capture::OperationResolver.new(family: family, user: user).resolve!(ops)
+      resolved = Capture::OperationResolver.new(family: family, user: user, locale: effective_locale).resolve!(ops)
       Capture::Recorder.new(self, resolved).tap(&:record!)
     end
 
@@ -397,7 +406,7 @@ class Capture < ApplicationRecord
       raise InvalidError, "operations must be an array" unless raw_operations.is_a?(Array)
 
       normalized = normalize_operations(raw_operations)
-      Capture::OperationResolver.new(family: family, user: user).resolve!(operation_objects(normalized))
+      Capture::OperationResolver.new(family: family, user: user, locale: effective_locale).resolve!(operation_objects(normalized))
       self.operations = normalized
     end
 

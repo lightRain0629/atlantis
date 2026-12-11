@@ -170,6 +170,8 @@ class Api::V1::CapturesController < Api::V1::BaseController
 
     def render_capture_error(exception)
       response.set_header("Retry-After", exception.retry_after.to_s) if exception.respond_to?(:retry_after)
-      render_json({ error: exception.code, message: exception.message, errors: exception.errors }, status: exception.status)
+      body = { error: exception.code, message: exception.message, errors: exception.errors }
+      body[:details] = exception.details if exception.try(:details).present?
+      render_json(body, status: exception.status)
     end
 end

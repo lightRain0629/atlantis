@@ -13,13 +13,13 @@ class Capture::DeviceParser
 
   def call(capture)
     context = Capture::ParseContext.new(family: capture.family, user: capture.user)
-    sanitizer = Capture::OperationSanitizer.new(context, input_text: capture.input_text)
-    sanitized = operations.first(Capture::MAX_OPERATIONS).filter_map { |op| sanitizer.operation(op) }
+    sanitizer = Capture::OperationSanitizer.new(context, input_text: capture.input_text, locale: capture.effective_locale)
+    sanitized, questions = sanitizer.operations(operations.first(Capture::MAX_OPERATIONS))
 
     if sanitized.empty? && capture.input_text.present?
       Capture.parser.call(capture)
     else
-      { operations: sanitized, questions: [], speech: nil, parser: parser, auto_save: sanitized.size == operations.size }
+      { operations: sanitized, questions: questions, speech: nil, parser: parser, auto_save: sanitized.size == operations.size }
     end
   end
 

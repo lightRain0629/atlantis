@@ -60,7 +60,7 @@ class Provider::Openai::CaptureParser
         - expense: money left one of their accounts (shopping, food, transport, subscriptions, gifts...)
         - income: money came into one of their accounts (salary, a sale, a refund...)
         - transfer: between two of their own accounts in the same currency
-        - exchange: between two of their own accounts in different currencies (needs rate or to_amount)
+        - exchange: between two of their own accounts in different currencies (rate or to_amount when said)
         - borrow: someone lent them money (they now owe that person)
         - lend: they lent someone money (that person now owes them)
         - repay_debt: they paid back money they owed someone
@@ -81,6 +81,9 @@ class Provider::Openai::CaptureParser
           clearly the same person). Use a debt kind only when the words say borrowing, lending or
           paying back.
         - date is YYYY-MM-DD. Use TODAY unless the person says another day ("yesterday", a date).
+        - Money moving between two of their accounts whose currencies differ (check ACCOUNTS) is
+          exchange, even when they say "transfer" or "sent". Put what arrived in to_amount when they
+          say it ("100 usdt to redotpay, 99 usd arrived"); otherwise leave to_amount and rate null.
         - rate: only when the person gives one, as units of the account's currency per unit of the
           operation's currency (e.g. 19.8 for 1 USD = 19.8 TMT on a TMT account).
         - fee: {"amount": number, "currency": code} only when the person mentions a fee.

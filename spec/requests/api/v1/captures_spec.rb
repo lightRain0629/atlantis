@@ -295,7 +295,7 @@ RSpec.describe 'API V1 Captures', type: :request do
       end
 
       response '422', 'invalid operations' do
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+        schema '$ref' => '#/components/schemas/CaptureValidationError'
         quota_headers.call(self)
 
         let(:body) { { operations: [ expense_operation.merge(amount: '-1') ] } }
@@ -418,11 +418,12 @@ RSpec.describe 'API V1 Captures', type: :request do
         run_test!
       end
 
-      response '422', 'invalid operations, an operation a record refuses, or a kind that cannot be saved yet' do
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+      response '422', 'invalid operations (e.g. a transfer between currencies), an operation a record refuses, or a kind that cannot be saved yet' do
+        schema '$ref' => '#/components/schemas/CaptureValidationError'
         quota_headers.call(self)
 
-        let(:body) { { operations: [ { kind: 'transfer', amount: '50.00', currency: 'USD', account_id: cash.id, to_account_id: savings.id, category_id: SecureRandom.uuid } ] } }
+        let(:tmt) { family.accounts.create!(owner: user, name: 'Cash (TMT)', balance: 0, currency: 'TMT', accountable: Depository.create!) }
+        let(:body) { { operations: [ { kind: 'transfer', amount: '50.00', currency: 'USD', account_id: cash.id, to_account_id: tmt.id } ] } }
 
         run_test!
       end

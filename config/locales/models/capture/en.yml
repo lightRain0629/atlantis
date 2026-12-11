@@ -12,6 +12,12 @@ en:
       collect_debt: Debt collected
     errors:
       quota_exceeded: "Today's free AI allowance is used up. It starts over at midnight in your time zone."
+      currency_mismatch: "%{account} and %{to_account} use different currencies. Say how much arrived, or record it as an exchange."
+      same_currency: "%{account} and %{to_account} use the same currency (%{currency}). Record it as a transfer, not an exchange."
+      currency_not_source: "The money leaves %{account}, so the amount must be in %{account_currency}, not %{currency}."
+    sanitizer:
+      estimated_to_amount: "Received amount estimated at 1 %{from} = %{rate} %{to}. If a different amount arrived, change it or say how much."
+      received_amount_question: "How much arrived in %{account}?"
     fee_name: "Fee — %{name}"
     speech:
       draft: "%{summary}. Save?"

@@ -37,6 +37,12 @@ class Capture::Operation
 
   attr_reader :index, :attributes
 
+  # "Trust Wallet (USDT)", or just the name when it already ends with its currency ("Cash (TMT)").
+  def self.account_with_currency(account)
+    suffix = "(#{account.currency})"
+    account.name.end_with?(suffix) ? account.name : "#{account.name} #{suffix}"
+  end
+
   def initialize(raw, index:)
     @index = index
     raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
@@ -157,6 +163,7 @@ class Capture::Operation
   def summary(family:, locale:)
     I18n.with_locale(locale) do
       parts = [ [ I18n.t("captures.kinds.#{kind}", default: kind.humanize.presence || "?"), amount && decimal_display(amount), currency ].compact.join(" ") ]
+      parts[0] += " → #{received_label(family)}" if kind == "exchange" && to_amount
       parts << family.categories.find_by(id: category_id)&.name if valid_uuid?(category_id)
       parts << account_label(family, account_id)
       parts << "→ #{account_label(family, to_account_id)}" if transfer_kind? && to_account_id
@@ -237,6 +244,12 @@ class Capture::Operation
       return unless valid_uuid?(id)
 
       family.accounts.find_by(id: id)&.name
+    end
+
+    # What arrives on an exchange, e.g. "14.99 USD".
+    def received_label(family)
+      to_currency = family.accounts.find_by(id: to_account_id)&.currency if valid_uuid?(to_account_id)
+      [ decimal_display(to_amount), to_currency ].compact.join(" ")
     end
 
     def valid_uuid?(value)
