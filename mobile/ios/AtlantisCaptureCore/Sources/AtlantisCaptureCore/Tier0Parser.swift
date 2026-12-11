@@ -1,10 +1,10 @@
 import Foundation
 
 /// Tier 0 of the capture parse ladder: plain rules plus the family's history,
-/// no model. It handles one expense, one income, or one transfer between two
-/// of the person's own accounts named in the sentence, and returns nil for
-/// anything else (debts, exchanges, people, two amounts…), leaving it to the
-/// server.
+/// no model. It handles one expense, one income, one transfer between two of
+/// the person's own accounts named in the sentence, or one debt with a known
+/// person and a clear direction, and returns nil for anything else
+/// (exchanges, new people, two amounts…), leaving it to the server.
 ///
 /// A copy of the Dart parser (`mobile/lib/services/capture/capture_tier0_parser.dart`),
 /// step for step; both run the shared vectors in
@@ -35,6 +35,11 @@ public enum Tier0Parser {
   private static let to = Set(Tier0Lexicon.toWords)
   private static let yesterday = Set(Tier0Lexicon.yesterdayWords)
   private static let multipliers = Set(Tier0Lexicon.multipliers)
+  private static let debtNouns = Set(Tier0Lexicon.debtNouns)
+  private static let meWords = Set(Tier0Lexicon.meWords)
+  private static let selfWords = Set(Tier0Lexicon.selfWords)
+  /// The same debt seen from the other person's side.
+  static let reversedDebt = ["borrow": "lend", "lend": "borrow", "repay_debt": "collect_debt", "collect_debt": "repay_debt"]
   private static let notNames = income.union(expense).union(from).union(to).union(yesterday)
     .union(multipliers).union(Tier0Lexicon.fillerWords)
 
@@ -42,6 +47,8 @@ public enum Tier0Parser {
     var tokens = tokenize(text)
     if tokens.isEmpty { return nil }
 
+    let cues = debtCues(tokens)
+    if !cues.isEmpty { return debtResult(tokens, cues: cues, context: context, today: today) }
     if tokens.contains(where: { block.contains($0.text) }) { return nil }
     for person in context.counterparties {
       for name in [person.name] + person.aliases {
@@ -53,30 +60,9 @@ public enum Tier0Parser {
     let mentions = accountMentions(&tokens, context.accounts)
     if mentions.count > 2 { return nil }
 
-    let numbers = tokens.indices.filter { tokens[$0].isNumber && !tokens[$0].consumed }
-    guard numbers.count == 1, var amount = parseNumber(tokens[numbers[0]].text) else { return nil }
-    let amountIndex = numbers[0]
-    tokens[amountIndex].consumed = true
-    var amountEnd = amountIndex
-    if amountIndex + 1 < tokens.count, !tokens[amountIndex + 1].consumed,
-       multipliers.contains(tokens[amountIndex + 1].text) {
-      amount = times1000(amount)
-      amountEnd = amountIndex + 1
-      tokens[amountEnd].consumed = true
-    }
-    if !isPositive(amount) || fractionDigits(amount) > 4 { return nil }
-
-    var codes: [String] = []
-    for i in tokens.indices where !tokens[i].consumed {
-      let code = currencyWords[tokens[i].text]
-        ?? (i == amountEnd + 1 ? Tier0Lexicon.adjacentCurrencies[tokens[i].text] : nil)
-      guard let code else { continue }
-      if !codes.contains(code) { codes.append(code) }
-      tokens[i].consumed = true
-    }
-    if codes.count > 1 { return nil }
-    let currency = codes.first
-    if let currency, !context.accounts.contains(where: { $0.currency == currency }) { return nil }
+    guard let read = readAmount(&tokens, context: context) else { return nil }
+    let amount = read.amount
+    let currency = read.currency
 
     let free = tokens.filter { !$0.consumed }.map(\.text)
     let saysIncome = free.contains(where: income.contains)
@@ -208,6 +194,36 @@ public enum Tier0Parser {
       kind: "transfer", amount: amount, currency: fromAccount.currency, accountID: fromAccount.id,
       toAccountID: toAccount.id, date: date, confidence: maxConfidence
     ))
+  }
+
+  /// The one amount ("25", `k` after it × 1000) and the currency the words
+  /// say, which some account must hold, taking their tokens.
+  private static func readAmount(_ tokens: inout [Token], context: CaptureContext) -> (amount: String, currency: String?)? {
+    let numbers = tokens.indices.filter { tokens[$0].isNumber && !tokens[$0].consumed }
+    guard numbers.count == 1, var amount = parseNumber(tokens[numbers[0]].text) else { return nil }
+    let amountIndex = numbers[0]
+    tokens[amountIndex].consumed = true
+    var amountEnd = amountIndex
+    if amountIndex + 1 < tokens.count, !tokens[amountIndex + 1].consumed,
+       multipliers.contains(tokens[amountIndex + 1].text) {
+      amount = times1000(amount)
+      amountEnd = amountIndex + 1
+      tokens[amountEnd].consumed = true
+    }
+    if !isPositive(amount) || fractionDigits(amount) > 4 { return nil }
+
+    var codes: [String] = []
+    for i in tokens.indices where !tokens[i].consumed {
+      let code = currencyWords[tokens[i].text]
+        ?? (i == amountEnd + 1 ? Tier0Lexicon.adjacentCurrencies[tokens[i].text] : nil)
+      guard let code else { continue }
+      if !codes.contains(code) { codes.append(code) }
+      tokens[i].consumed = true
+    }
+    if codes.count > 1 { return nil }
+    let currency = codes.first
+    if let currency, !context.accounts.contains(where: { $0.currency == currency }) { return nil }
+    return (amount, currency)
   }
 
   private static func result(_ operation: DeviceOperation) -> DeviceParseResult {
@@ -379,6 +395,119 @@ public enum Tier0Parser {
     if words.isEmpty { return nil }
     let name = words.joined(separator: " ")
     return name.prefix(1).uppercased() + name.dropFirst()
+  }
+
+  // MARK: Debts
+
+  struct PersonMatch {
+    /// The person's own name, not the spelling in the sentence.
+    let name: String
+    let start: Int
+    let length: Int
+    /// Written as is, without a case ending ("Batyr", not "Batyrdan").
+    let exact: Bool
+  }
+
+  /// The debt kind the words say, or nil; checks an on-device model's draft.
+  public static func debtKind(_ text: String, context: CaptureContext) -> String? {
+    let tokens = tokenize(text)
+    let cues = debtCues(tokens)
+    if cues.isEmpty { return nil }
+    return debtDirection(tokens, cues: cues, people: people(tokens, context.counterparties))?.kind
+  }
+
+  /// One debt with one known person: the cue gives the kind, the rest is
+  /// read as for spending. Anything else a debt sentence says (another block
+  /// word, spending or income words) leaves it to the server.
+  private static func debtResult(
+    _ tokens: [Token], cues: [Tier0Lexicon.DebtCue], context: CaptureContext, today: String
+  ) -> DeviceParseResult? {
+    var tokens = tokens
+    let people = people(tokens, context.counterparties)
+    guard let person = people.first, people.allSatisfy({ $0.name == person.name }),
+          let direction = debtDirection(tokens, cues: cues, people: people) else { return nil }
+    let allowed = Set(direction.cue.words).union(debtNouns)
+    if tokens.contains(where: { token in
+      let says = block.contains(token.text) || income.contains(token.text) || expense.contains(token.text)
+        || transfer.contains(token.text)
+      return says && !allowed.contains(token.text)
+    }) {
+      return nil
+    }
+    for match in people { consume(&tokens, match.start, match.length) }
+
+    let mentions = accountMentions(&tokens, context.accounts)
+    guard mentions.count <= 1, let read = readAmount(&tokens, context: context) else { return nil }
+    let account: CaptureContext.Account
+    let currency: String
+    if let mention = mentions.first {
+      guard let named = resolve(mention, read.currency) else { return nil }
+      account = named
+      currency = read.currency ?? named.currency
+    } else {
+      guard let resolved = read.currency ?? context.familyCurrency,
+            let picked = everyday(context.accounts, resolved) else { return nil }
+      account = picked
+      currency = resolved
+    }
+    let currencyKnown = read.currency != nil || !mentions.isEmpty
+    let date = tokens.contains(where: { yesterday.contains($0.text) }) ? dayBefore(today) : today
+
+    return result(DeviceOperation(
+      kind: direction.kind, amount: read.amount, currency: currency, accountID: account.id, date: date,
+      confidence: currencyKnown ? maxConfidence : guessedConfidence,
+      counterparty: DeviceCounterparty(name: person.name)
+    ))
+  }
+
+  /// The debt cues whose words all appear.
+  private static func debtCues(_ tokens: [Token]) -> [Tier0Lexicon.DebtCue] {
+    let words = Set(tokens.map(\.text))
+    return Tier0Lexicon.debtCues.filter { $0.words.allSatisfy(words.contains) }
+  }
+
+  /// The kind the longest cue says, as seen by the writer. The writer is the
+  /// one acting unless "me" is the one paid or lent to, or a known person is
+  /// named as is before the verb ("Batyr lent 100"): then it's reversed.
+  /// Nil when the longest cues disagree, or when nothing says who acted
+  /// (no "I", the verb not first and no known person).
+  private static func debtDirection(
+    _ tokens: [Token], cues: [Tier0Lexicon.DebtCue], people: [PersonMatch]
+  ) -> (kind: String, cue: Tier0Lexicon.DebtCue)? {
+    guard let longest = cues.map(\.words.count).max() else { return nil }
+    let top = cues.filter { $0.words.count == longest }
+    guard let cue = top.first, top.allSatisfy({ $0.kind == cue.kind }) else { return nil }
+    if cue.fixed { return (cue.kind, cue) }
+    guard let verb = tokens.firstIndex(where: { cue.words.contains($0.text) }) else { return nil }
+
+    let writerReceives = tokens.contains { meWords.contains($0.text) }
+      || people.contains { $0.exact && $0.start < verb }
+    if writerReceives, let reversed = reversedDebt[cue.kind] { return (reversed, cue) }
+    let writerActs = verb == 0 || tokens.contains { selfWords.contains($0.text) } || !people.isEmpty
+    return writerActs ? (cue.kind, cue) : nil
+  }
+
+  /// Known people the words name; the last word of a name may carry a case
+  /// ending of up to three letters ("Batyrdan", "Батыру", "Merdana").
+  static func people(_ tokens: [Token], _ counterparties: [CaptureContext.Counterparty]) -> [PersonMatch] {
+    var matches: [PersonMatch] = []
+    for person in counterparties {
+      for spelling in [person.name] + person.aliases {
+        let key = keyTokens(spelling)
+        guard let last = key.last else { continue }
+        var i = 0
+        while i + key.count <= tokens.count {
+          let word = tokens[i + key.count - 1].text
+          let exact = word == last
+          let inflected = last.count >= 3 && word.hasPrefix(last) && word.count - last.count <= 3
+          if (exact || inflected) && zip(key.dropLast(), tokens[i...]).allSatisfy({ $0 == $1.text }) {
+            matches.append(PersonMatch(name: person.name, start: i, length: key.count, exact: exact))
+          }
+          i += 1
+        }
+      }
+    }
+    return matches
   }
 
   // MARK: Numbers and dates

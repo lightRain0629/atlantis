@@ -142,11 +142,11 @@ void main() {
       api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
 
       await submit(c, 'coffee 25');
-      await submit(c, 'borrowed 120 TMT from Batyr', ref: 'ref-2');
+      await submit(c, 'borrowed 120 TMT from Merdan', ref: 'ref-2');
 
       expect(api.posts.map((p) => p.containsKey('operations')), [false, false]);
       expect(api.posts.map((p) => p['text']),
-          ['coffee 25', 'borrowed 120 TMT from Batyr']);
+          ['coffee 25', 'borrowed 120 TMT from Merdan']);
     });
 
     test('offline: queues at once, with the operations when sure', () async {

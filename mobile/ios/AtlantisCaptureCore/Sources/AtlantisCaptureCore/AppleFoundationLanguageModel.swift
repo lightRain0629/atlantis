@@ -26,8 +26,14 @@ public final class AppleFoundationLanguageModel: CaptureLanguageModel, @unchecke
     return nil
   }
 
+  /// Languages the model isn't listed for that the capture bench measured
+  /// as good enough: Russian got 6 of 7 cases right, with nothing wrong sent
+  /// at or above the auto threshold (docs/personal/ai-routing.md).
+  public static let measuredLanguages: Set<String> = ["ru"]
+
   public func supports(language: String) -> Bool {
-    SystemLanguageModel.default.supportedLanguages.contains { $0.languageCode?.identifier == language }
+    Self.measuredLanguages.contains(language)
+      || SystemLanguageModel.default.supportedLanguages.contains { $0.languageCode?.identifier == language }
   }
 
   public func prewarm(instructions: String) {
