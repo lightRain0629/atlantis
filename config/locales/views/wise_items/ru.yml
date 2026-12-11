@@ -160,6 +160,7 @@ ru:
       link_account: Связать баланс
       cancel: Отмена
     select_existing_account:
+      not_found: "Счёт или баланс Wise не найден."
       title: Связать %{account_name} с Wise
       description: Выберите валютный баланс Wise для связи с этим счётом. Операции будут синхронизироваться автоматически.
       no_accounts_found: Несвязанные балансы Wise не найдены.

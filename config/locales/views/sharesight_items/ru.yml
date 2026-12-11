@@ -1,0 +1,153 @@
+---
+ru:
+  providers:
+    sharesight:
+      name: "Sharesight"
+      connection_description: "Подключите ваши портфели Sharesight через API Sharesight"
+      institution_name: "Sharesight"
+  sharesight_accounts:
+    settings_fields:
+      title: "Денежные средства и дивиденды Sharesight"
+      description: "Укажите, где хранятся денежные средства и дивиденды этого портфеля, чтобы Sure не учитывал их дважды."
+      cash_mode: "Денежные средства"
+      cash_modes:
+        broker: "Хранятся у брокера"
+        settlement: "Расчёты через другой счёт"
+        untracked: "Не отслеживаются (только акции)"
+      cash_mode_help: "Если расчёты идут через другой счёт или денежные средства не отслеживаются, этот счёт показывает только акции. Денежная часть каждой сделки компенсируется переводом, связанным со счётом, через который прошёл расчёт."
+      settlement_account: "Расчётный счёт"
+      settlement_starts_on: "Расчёты через него с"
+      settlement_window_days: "Сколько дней банку может понадобиться, чтобы отразить операцию"
+      settlement_help: "Каждая покупка и продажа, а также каждый дивиденд, выплаченный на этот счёт, сопоставляется по сумме с операцией на этом счёте и связывается как перевод. Для ручного счёта операция создаётся автоматически. До даты начала денежные средства хранились у брокера."
+      choose_account: "Выберите счёт"
+      no_account: "Нет"
+      funding_account: "Счёт пополнения"
+      funding_match_terms: "Текст операций пополнения"
+      funding_match_terms_placeholder: "CMC Share Transfer, CMC Markets"
+      funding_help: "Пополнения и выводы на счёте пополнения, в названии или заметках которых есть любое из этих слов (через запятую), отражаются здесь и связываются как переводы."
+      cash_anchor_amount: "Денежные средства у брокера"
+      cash_anchor_on: "На дату"
+      cash_anchor_help: "Для денежных средств, которых не видит Sharesight: баланс на эту дату, пересчитанный вперёд с учётом всего, что записано здесь с тех пор. Обновляйте его каждый раз, когда проверяете брокерский счёт."
+      dividend_mode: "Дивиденды и выплаты"
+      dividend_modes:
+        with_cash: "Там же, где денежные средства"
+        other_account: "Выплачиваются на другой счёт"
+        skip: "Не импортировать (их показывает другое подключение)"
+      dividend_mode_help: "Выплаченные дивиденды по-прежнему учитываются здесь как доход, а затем связываются с поступлением на счёт, куда они были выплачены."
+      dividend_account: "Выплачиваются на"
+      sync_start_date: "Импортировать активность с"
+      sync_start_date_help: "Более ранние сделки и дивиденды не импортируются, а уже импортированные удаляются."
+    errors:
+      settlement_account_missing: "Выберите счёт, через который проходят расчёты портфеля."
+      dividend_account_missing: "Выберите счёт, на который выплачиваются дивиденды."
+      cash_anchor_incomplete: "Укажите и сумму денежных средств у брокера, и дату, на которую вы её видели."
+      invalid_date:
+        settlement_starts_on: "Дата начала расчётов через этот счёт указана неверно."
+        cash_anchor_on: "Дата, на которую вы видели денежные средства у брокера, указана неверно."
+        sync_start_date: "Дата начала импорта активности указана неверно."
+      account_not_in_family: "%{name} не является вашим счётом."
+      account_is_portfolio: "%{name} — собственный счёт этого портфеля."
+    notices:
+      unsettled_debit: "Списания %{amount} на счёте %{account} за %{description} от %{date} пока нет."
+      unsettled_credit: "Зачисления %{amount} на счёте %{account} за %{description} от %{date} пока нет."
+      units_drift: "%{account}: в Sharesight %{held} %{ticker}, а по сделкам получается %{traded}."
+  sharesight_items:
+    defaults:
+      name: "Sharesight"
+      portfolio_name: "Портфель Sharesight %{id}"
+    sharesight_item:
+      deletion_in_progress: "Идёт удаление"
+      syncing: "Синхронизация"
+      requires_update: "API-клиент требует внимания"
+      error: "Ошибка"
+      synced: "Синхронизировано %{time} назад. %{summary}."
+      never_synced: "Ещё не синхронизировано."
+      setup_accounts: "Настроить портфели"
+      delete: "Удалить"
+      accounts_need_setup: "Портфели требуют настройки"
+      accounts_need_setup_description: "Ваши портфели Sharesight нужно связать со счетами Sure."
+      no_accounts_discovered: "Портфели Sharesight пока не найдены."
+      no_accounts_discovered_description: "Сохраните API-клиент и запустите синхронизацию, чтобы найти ваши портфели."
+    setup_accounts:
+      page_title: "Настройка портфелей Sharesight"
+      dialog_title: "Настройте ваши портфели Sharesight"
+      subtitle: "Свяжите ваши портфели Sharesight с инвестиционными счетами."
+      info_box:
+        title: "Импорт через API Sharesight"
+        items:
+          item_1: "Текущие позиции с ценами и количеством, а также стоимость портфеля"
+          item_2: "Покупки, продажи, начальные остатки, возвраты капитала и дивиденды, включая реинвестированные"
+          item_3: "Пополнения, выводы средств, проценты и комиссии с любого денежного счёта Sharesight"
+      status:
+        fetching_accounts: "Загрузка портфелей из Sharesight..."
+        no_accounts_found_title: "Портфели не найдены."
+        no_accounts_found_description: "Sure не удалось найти ни одного портфеля Sharesight. Проверьте, что ваш API-клиент действителен."
+      available_accounts:
+        title: "Доступные портфели"
+        account_type_investment: "Инвестиции"
+        account_summary: "%{account_type} • Баланс: %{balance}"
+        account_id: "ID портфеля: %{account_id}"
+      link_existing:
+        description: "Или свяжите найденный портфель с существующим ручным инвестиционным счётом."
+        manual_account_option: "%{name} (%{balance})"
+        select_prompt: "Выберите счёт..."
+      linked_accounts:
+        title: "Уже связаны"
+        linked_to_html: "Связан с: %{account}"
+      buttons:
+        refresh: "Обновить"
+        cancel: "Отмена"
+        back_to_settings: "Назад к настройкам"
+        create_selected_accounts: "Создать выбранные счета"
+        link: "Связать"
+        done: "Готово"
+    sync:
+      status:
+        checking_credentials: "Проверка учётных данных Sharesight..."
+        importing_portfolios: "Импорт портфелей Sharesight..."
+        checking_configuration: "Проверка настроек портфелей..."
+        accounts_need_setup:
+          one: "%{count} портфель Sharesight требует настройки..."
+          few: "%{count} портфеля Sharesight требуют настройки..."
+          many: "%{count} портфелей Sharesight требуют настройки..."
+          other: "%{count} портфеля Sharesight требуют настройки..."
+        processing_activity: "Обработка позиций и активности..."
+        calculating_balances: "Расчёт балансов..."
+    sync_status:
+      no_accounts: "Портфели Sharesight пока не найдены"
+      all_linked:
+        one: "%{count} портфель связан"
+        few: "%{count} портфеля связаны"
+        many: "%{count} портфелей связаны"
+        other: "%{count} портфеля связаны"
+      partial: "Связано: %{linked}, требуют настройки: %{unlinked}"
+    select_existing_account:
+      title: "Связать портфель Sharesight"
+      no_accounts_available: "Несвязанных портфелей Sharesight пока нет."
+      run_sync_hint: "Сохраните API-клиент и запустите синхронизацию в разделе Настройки > Провайдеры."
+      wait_for_sync: "Дождитесь окончания синхронизации, которая ищет портфели."
+      balance: "Баланс"
+      link: "Связать"
+      cancel: "Отмена"
+    create:
+      success: "Sharesight успешно настроен."
+    update:
+      success: "Настройки Sharesight успешно обновлены."
+    destroy:
+      success: "Подключение Sharesight запланировано к удалению."
+    select_accounts:
+      not_configured: "Sharesight не настроен."
+    link_existing_account:
+      not_found: "Счёт или портфель Sharesight не найден."
+      only_manual_investment: "С Sharesight можно связать только ручные инвестиционные счета."
+      already_linked: "Этот портфель Sharesight уже связан."
+      success: "Портфель Sharesight успешно связан."
+      failed: "Не удалось связать портфель Sharesight."
+    complete_account_setup:
+      success:
+        one: "Успешно создан %{count} счёт Sharesight."
+        few: "Успешно создано %{count} счёта Sharesight."
+        many: "Успешно создано %{count} счетов Sharesight."
+        other: "Успешно создано %{count} счёта Sharesight."
+      none_selected: "Не выбрано ни одного портфеля."
+      none_created: "Ни один счёт не был создан."

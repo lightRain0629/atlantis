@@ -58,6 +58,10 @@ ru:
       success: Успешно подключено к Coinbase! Ваши счета синхронизируются.
     destroy:
       success: Подключение к Coinbase запланировано на удаление.
+    select_accounts:
+      connection_unavailable: "Это подключение Coinbase недоступно. Выберите другое в настройках провайдеров."
+      no_credentials_configured: "Подключите Coinbase в настройках провайдеров, прежде чем добавлять его кошельки."
+      select_connection: "Выберите подключение Coinbase в настройках провайдеров."
     link_existing_account:
       errors:
         invalid_coinbase_account: Недействительный аккаунт Coinbase
