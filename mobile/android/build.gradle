@@ -13,6 +13,16 @@ subprojects {
     project.evaluationDependsOn(':app')
 }
 
+// Some plugins (sentry_flutter 8.x) pin Kotlin languageVersion 1.6, which the
+// Kotlin 2.2+ compiler required by Flutter 3.47 rejects. Raise it to 2.0.
+subprojects { sub ->
+    sub.tasks.matching { it.class.name.contains("KotlinCompile") }.configureEach { task ->
+        def kotlinVersion = Class.forName("org.jetbrains.kotlin.gradle.dsl.KotlinVersion", true, task.class.classLoader)
+        task.compilerOptions.languageVersion.set(Enum.valueOf(kotlinVersion, "KOTLIN_2_0"))
+        task.compilerOptions.apiVersion.set(Enum.valueOf(kotlinVersion, "KOTLIN_2_0"))
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
