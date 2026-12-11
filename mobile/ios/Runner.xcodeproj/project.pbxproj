@@ -42,6 +42,7 @@
 		DE092665E75ABD2AB9A3E875 /* AtlantisWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77D1FCBFD929797F3956BED /* AtlantisWidgetsBundle.swift */; };
 		E77AA6539F0CC1C9553542E6 /* CaptureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 026A027C1F41D0E8BE11EC6B /* CaptureStore.swift */; };
 		F47C3A4E73AAB09641452FB3 /* CaptureContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D4F31E4903A765418A315D /* CaptureContext.swift */; };
+		F974BC8088A0D671920CA59B /* CaptureErrorReason.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082759F8F9D6DC795193ED66 /* CaptureErrorReason.swift */; };
 		FB97827EB0A37C9946EBE2D3 /* LogMoneyIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF7CD3142DCCA46CE932E0D /* LogMoneyIntent.swift */; };
 /* End PBXBuildFile section */
 
@@ -83,6 +84,7 @@
 		026A027C1F41D0E8BE11EC6B /* CaptureStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureStore.swift; sourceTree = "<group>"; };
 		04A9F0D38300DBE862A20437 /* DeviceParse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeviceParse.swift; sourceTree = "<group>"; };
 		0769CB520C02B86D5B51F1DB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		082759F8F9D6DC795193ED66 /* CaptureErrorReason.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureErrorReason.swift; sourceTree = "<group>"; };
 		0A6CFCD9B49C898F069E68CF /* CaptureLanguage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureLanguage.swift; sourceTree = "<group>"; };
 		0BD15FF28DD30C77D83986D2 /* AppleFoundationLanguageModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleFoundationLanguageModel.swift; sourceTree = "<group>"; };
 		0E2FB0FBFCF813AFFBAB5B51 /* CaptureTiers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureTiers.swift; sourceTree = "<group>"; };
@@ -178,6 +180,7 @@
 				9BCA120D82E497645D1C58EC /* ModelDraftResolver.swift */,
 				5C97CBAEC42E7E6593659E11 /* ModelPrompt.swift */,
 				86616E0459A5BF2DF4F39F48 /* ModelTier.swift */,
+				082759F8F9D6DC795193ED66 /* CaptureErrorReason.swift */,
 			);
 			name = AtlantisCaptureCore;
 			path = AtlantisCaptureCore/Sources/AtlantisCaptureCore;
@@ -504,6 +507,7 @@
 				D87432041C222B1E8A13DEC9 /* CaptureTiers.swift in Sources */,
 				51CAA178CB3D405403FDA65D /* CaptureEntities.swift in Sources */,
 				657293F6B9BC7AB30A3B790F /* AppleFMChannel.swift in Sources */,
+				F974BC8088A0D671920CA59B /* CaptureErrorReason.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

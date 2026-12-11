@@ -224,7 +224,7 @@ struct CaptureClient {
         }
         throw Failure.unreachable(code: http.statusCode)
       default:
-        throw Failure.server(payload?["message"] as? String ?? "HTTP \(http.statusCode)")
+        throw Failure.server(CaptureErrorReason.spoken(from: payload) ?? "HTTP \(http.statusCode)")
       }
     }
   }
