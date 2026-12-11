@@ -20,15 +20,15 @@ public enum Tier0Parser {
   private static let parenthetical = try! NSRegularExpression(pattern: "\\s*\\(.*\\)\\s*$")
   private static let cashName = try! NSRegularExpression(pattern: "cash|наличн|nagt")
 
-  private static let currencyWords: [String: String] = {
+  static let currencyWords: [String: String] = {
     var words: [String: String] = [:]
     for (code, list) in Tier0Lexicon.currencies {
       for word in list { words[word] = code }
     }
     return words
   }()
-  private static let income = Set(Tier0Lexicon.incomeWords)
-  private static let expense = Set(Tier0Lexicon.expenseWords)
+  static let income = Set(Tier0Lexicon.incomeWords)
+  static let expense = Set(Tier0Lexicon.expenseWords)
   private static let transfer = Set(Tier0Lexicon.transferWords)
   private static let block = Set(Tier0Lexicon.blockWords)
   private static let from = Set(Tier0Lexicon.fromWords)
@@ -419,7 +419,7 @@ public enum Tier0Parser {
     return decimals.isEmpty ? whole : "\(whole).\(decimals)"
   }
 
-  private static func times1000(_ value: String) -> String {
+  static func times1000(_ value: String) -> String {
     let parts = value.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
     let whole = parts[0]
     let fraction = parts.count > 1 ? parts[1] : ""
@@ -438,7 +438,7 @@ public enum Tier0Parser {
     return value.distance(from: dot, to: value.endIndex) - 1
   }
 
-  private static func dayBefore(_ day: String) -> String {
+  static func dayBefore(_ day: String) -> String {
     let parts = day.split(separator: "-").compactMap { Int($0) }
     guard parts.count == 3 else { return day }
     var calendar = Calendar(identifier: .gregorian)

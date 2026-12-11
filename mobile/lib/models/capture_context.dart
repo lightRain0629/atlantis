@@ -50,6 +50,17 @@ class CaptureContext {
     );
   }
 
+  /// The same JSON shape the server sends, for the native tier 1 parser.
+  Map<String, dynamic> toJson() => {
+        if (version != null) 'version': version,
+        if (today != null) 'today': today,
+        if (familyCurrency != null) 'family_currency': familyCurrency,
+        'accounts': [for (final a in accounts) a.toJson()],
+        'categories': [for (final c in categories) c.toJson()],
+        'counterparties': [for (final c in counterparties) c.toJson()],
+        'history': [for (final h in history) h.toJson()],
+      };
+
   static List<Map<String, dynamic>> _objects(dynamic value) {
     if (value is! List) return const [];
     return value
@@ -85,6 +96,14 @@ class CaptureContextAccount {
       everyday: json['everyday'] == true,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'currency': currency,
+        if (type != null) 'type': type,
+        'everyday': everyday,
+      };
 }
 
 class CaptureContextCategory {
@@ -99,6 +118,8 @@ class CaptureContextCategory {
       name: JsonParsing.parseString(json['name']) ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
 }
 
 class CaptureContextCounterparty {
@@ -119,6 +140,8 @@ class CaptureContextCounterparty {
           : const [],
     );
   }
+
+  Map<String, dynamic> toJson() => {'name': name, 'aliases': aliases};
 }
 
 class CaptureContextHistory {
@@ -153,4 +176,14 @@ class CaptureContextHistory {
       count: json['count'] is num ? (json['count'] as num).toInt() : 0,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'category_id': categoryId,
+        'account_id': accountId,
+        'kind': kind,
+        'amount': amount,
+        'currency': currency,
+        'count': count,
+      };
 }

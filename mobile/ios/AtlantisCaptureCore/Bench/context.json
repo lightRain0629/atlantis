@@ -1,0 +1,34 @@
+{
+  "version": "bench",
+  "today": "2026-12-11",
+  "timezone": "Asia/Ashgabat",
+  "family_currency": "TMT",
+  "accounts": [
+    { "id": "acc-cash-tmt", "name": "Cash (TMT)", "type": "Depository", "currency": "TMT", "everyday": true },
+    { "id": "acc-cash-usd", "name": "Cash (USD)", "type": "Depository", "currency": "USD", "everyday": true },
+    { "id": "acc-savings-tmt", "name": "Savings (TMT)", "type": "Depository", "currency": "TMT", "everyday": false },
+    { "id": "acc-savings-usd", "name": "Savings (USD)", "type": "Depository", "currency": "USD", "everyday": false },
+    { "id": "acc-binance", "name": "Binance", "type": "Crypto", "currency": "USDT", "everyday": true }
+  ],
+  "categories": [
+    { "id": "cat-groceries", "name": "Groceries" },
+    { "id": "cat-transport", "name": "Transport" },
+    { "id": "cat-meal", "name": "Meal" },
+    { "id": "cat-coffee", "name": "Coffee" },
+    { "id": "cat-water", "name": "Water" },
+    { "id": "cat-cigarettes", "name": "Cigarettes" },
+    { "id": "cat-subscriptions", "name": "Subscriptions" },
+    { "id": "cat-gifts", "name": "Gifts" },
+    { "id": "cat-salary", "name": "Salary" },
+    { "id": "cat-vpn", "name": "VPN sales" }
+  ],
+  "counterparties": [
+    { "name": "Batyr", "aliases": ["Батыр"] },
+    { "name": "Merdan", "aliases": ["Мердан"] }
+  ],
+  "history": [
+    { "name": "Coffee", "category_id": "cat-coffee", "account_id": "acc-cash-tmt", "count": 6, "kind": "expense", "amount": "25", "currency": "TMT" },
+    { "name": "Taxi", "category_id": "cat-transport", "account_id": "acc-cash-tmt", "count": 4, "kind": "expense", "amount": "20", "currency": "TMT" },
+    { "name": "Salary", "category_id": "cat-salary", "account_id": "acc-cash-usd", "count": 1, "kind": "income", "amount": "1000", "currency": "USD" }
+  ]
+}

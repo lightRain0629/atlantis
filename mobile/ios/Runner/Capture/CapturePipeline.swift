@@ -12,7 +12,9 @@ enum CaptureEnvironment {
 }
 
 /// Sends one capture down the parse ladder (docs/personal/ai-routing.md):
-/// tier 0 on the cached context, else the server's LLM, else the outbox.
+/// a device tier's sure result on the cached context, else the server's LLM,
+/// else the outbox. When the server parses, the best device result below the
+/// threshold is kept and used if the server can't parse at all.
 @available(iOS 16.0, *)
 enum CapturePipeline {
   enum Result {
@@ -26,11 +28,13 @@ enum CapturePipeline {
     source: String,
     client: CaptureClient,
     store: CaptureStore = CaptureEnvironment.store,
-    ladder: CaptureLadder = CaptureLadder()
+    ladder: CaptureLadder = CaptureTiers.ladder()
   ) async throws -> Result {
-    let device = await ladder.deviceResult(for: text, context: store.cachedContext()?.context, today: captureDay())
+    let outcome = await ladder.run(for: text, context: store.cachedContext()?.context, today: captureDay())
     let reachable = await NetworkStatus.isOnline() && !store.breaker().isOpen()
-    let route = CaptureLadder.route(device: device, reachable: reachable)
+    let route = CaptureLadder.route(outcome, reachable: reachable)
+    let trail = outcome.trail.joined(separator: ", ")
+    CaptureTiers.log.info("capture ladder: \(trail, privacy: .public) -> \(route.name, privacy: .public)")
 
     var item = OutboxItem(
       clientRef: UUID().uuidString,
@@ -38,6 +42,7 @@ enum CapturePipeline {
       source: source,
       locale: Locale.current.language.languageCode?.identifier ?? "en"
     )
+    var fallback: DeviceParseResult?
     switch route {
     case .queue(let device):
       item.operations = device?.operations
@@ -47,14 +52,14 @@ enum CapturePipeline {
     case .device(let device):
       item.operations = device.operations
       item.parser = device.parser
-    case .server:
-      break
+    case .server(let best):
+      fallback = best
     }
 
     do {
       let capture = try await client.create(item)
       store.updateBreaker { $0.recordSuccess() }
-      return .sent(capture)
+      return .sent(await keepBetter(capture, item: item, fallback: fallback, client: client))
     } catch let failure as CaptureClient.Failure {
       switch failure.outcome {
       case .unreachable:
@@ -67,6 +72,37 @@ enum CapturePipeline {
       default:
         throw failure
       }
+    }
+  }
+
+  /// The server's capture, unless it couldn't parse and the phone has
+  /// operations of its own (`ServerReplyCheck`). Any error keeps the server's.
+  private static func keepBetter(
+    _ capture: CaptureClient.Capture, item: OutboxItem, fallback: DeviceParseResult?, client: CaptureClient
+  ) async -> CaptureClient.Capture {
+    switch ServerReplyCheck.action(status: capture.status, operationCount: capture.operations.count, fallback: fallback) {
+    case .keep:
+      return capture
+    case .resendWithDevice(let device):
+      let code = capture.error?.code ?? "-"
+      CaptureTiers.log.info("server couldn't parse (\(code, privacy: .public)); sending \(device.parser, privacy: .public) operations")
+      var retry = item
+      retry.operations = device.operations
+      retry.parser = device.parser
+      return (try? await client.create(retry)) ?? capture
+    case .patchWithDevice(let device):
+      CaptureTiers.log.info("server draft is empty; adding \(device.parser, privacy: .public) operations")
+      return (try? await client.update(capture.id, operations: device.operations)) ?? capture
+    }
+  }
+}
+
+private extension CaptureRoute {
+  var name: String {
+    switch self {
+    case .device(let result): return "send \(result.parser) \(result.confidence)"
+    case .server(let fallback): return "server" + (fallback.map { " (fallback \($0.parser) \($0.confidence))" } ?? "")
+    case .queue(let result): return "queue" + (result.map { " with \($0.parser)" } ?? "")
     }
   }
 }

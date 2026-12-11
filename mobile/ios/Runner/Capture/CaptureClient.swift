@@ -56,6 +56,7 @@ struct CaptureClient {
     }
 
     struct ParseError: Decodable {
+      let code: String?
       let message: String?
     }
 
@@ -131,6 +132,12 @@ struct CaptureClient {
   func answer(_ captureID: String, questionID: String, text: String) async throws -> Capture {
     let body: [String: Any] = ["answers": [["question_id": questionID, "text": text]]]
     return try await decode(send("POST", "api/v1/captures/\(captureID)/answer", body: body, budget: Self.parseBudget))
+  }
+
+  /// Replaces a draft's operations (`PATCH /captures/:id`).
+  func update(_ captureID: String, operations: [DeviceOperation]) async throws -> Capture {
+    let body: [String: Any] = ["operations": operations.map(\.jsonObject)]
+    return try await decode(send("PATCH", "api/v1/captures/\(captureID)", body: body, budget: Self.budget))
   }
 
   func confirm(_ captureID: String) async throws -> Capture {

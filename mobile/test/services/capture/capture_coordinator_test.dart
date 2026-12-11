@@ -5,9 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sure_mobile/models/capture.dart';
+import 'package:sure_mobile/models/capture_context.dart';
 import 'package:sure_mobile/services/api_config.dart';
 import 'package:sure_mobile/services/capture/capture_circuit_breaker.dart';
 import 'package:sure_mobile/services/capture/capture_coordinator.dart';
+import 'package:sure_mobile/services/capture/capture_device_tier.dart';
+import 'package:sure_mobile/services/capture/capture_ladder.dart';
 import 'package:sure_mobile/services/capture/capture_local_store.dart';
 import 'package:sure_mobile/services/capture/capture_outbox.dart';
 import 'package:sure_mobile/services/capture_service.dart';
@@ -50,6 +54,21 @@ http.Response _json(Object body, int status, {Map<String, String>? headers}) =>
     });
 
 http.Response _drop() => throw const SocketException('down');
+
+/// A device tier that always answers with [result].
+class _FixedTier implements CaptureDeviceTier {
+  _FixedTier(this.result);
+
+  final DeviceParseResult result;
+
+  @override
+  String get parser => result.parser;
+
+  @override
+  Future<DeviceParseResult?> parse(String text, CaptureContext context,
+          {required String today}) async =>
+      result;
+}
 
 void main() {
   final fixtureContext = (jsonDecode(
@@ -168,6 +187,103 @@ void main() {
 
       now = now.add(const Duration(seconds: 61));
       expect(c.serverMarkedDown, isFalse);
+    });
+
+    group('keeps the better of server and phone', () {
+      const phone = DeviceParseResult(
+        parser: 'device:apple_fm',
+        confidence: 0.8,
+        operations: [
+          {
+            'kind': 'borrow',
+            'amount': '120',
+            'currency': 'TMT',
+            'account_id': 'acc-cash-tmt',
+            'counterparty': {'id': null, 'name': 'Batyr'},
+            'date': '2026-12-11',
+            'confidence': 0.8,
+          },
+        ],
+      );
+
+      Future<CaptureCoordinator> withPhoneResult() async {
+        api.on('GET /api/v1/captures/context',
+            () => _json(fixtureContext, 200, headers: {'etag': 'W/"v1"'}));
+        final c = CaptureCoordinator(
+          service: api.service(),
+          store: store,
+          breaker: CaptureCircuitBreaker(now: () => now),
+          ladder: CaptureLadder(tiers: [_FixedTier(phone)]),
+          isOnline: () async => online,
+          now: () => now,
+        );
+        await c.refreshContext(accessToken: 't');
+        api.requests.clear();
+        return c;
+      }
+
+      test('a server parse with operations wins', () async {
+        final c = await withPhoneResult();
+        api.on('POST /api/v1/captures',
+            () => _json(captureJson(operations: [borrowOperation()]), 201));
+
+        final result = await submit(c, 'borrowed 120 tmt from Batyr');
+
+        expect(api.posts, hasLength(1));
+        expect(api.posts.single.containsKey('operations'), isFalse);
+        expect((result['capture'] as Capture).operations.single.kind, 'borrow');
+      });
+
+      test('a failed server parse is sent again with the phone operations',
+          () async {
+        final c = await withPhoneResult();
+        api.on(
+            'POST /api/v1/captures',
+            () => _json(
+                captureJson(status: 'failed', operations: [], error: {
+                  'code': 'quota_exceeded',
+                  'message': 'Daily AI allowance used up',
+                  'resets_at': '2026-12-11T19:00:00Z',
+                }),
+                201));
+        api.on('POST /api/v1/captures',
+            () => _json(captureJson(operations: [borrowOperation()]), 200));
+
+        final result = await submit(c, 'borrowed 120 tmt from Batyr');
+
+        expect(api.posts, hasLength(2));
+        expect(api.posts.last['client_ref'], 'ref-1');
+        expect(api.posts.last['parser'], 'device:apple_fm');
+        expect(api.posts.last['operations'], phone.operations);
+        expect((result['capture'] as Capture).status, 'draft');
+      });
+
+      test('an empty server draft gets the phone operations by PATCH',
+          () async {
+        final c = await withPhoneResult();
+        api.on('POST /api/v1/captures',
+            () => _json(captureJson(operations: []), 201));
+        api.on('PATCH /api/v1/captures/cap_1',
+            () => _json(captureJson(operations: [borrowOperation()]), 200));
+
+        final result = await submit(c, 'borrowed 120 tmt from Batyr');
+
+        final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
+        expect(jsonDecode(patch.body), {'operations': phone.operations});
+        expect((result['capture'] as Capture).operations, hasLength(1));
+      });
+
+      test('if the second request fails, the server answer stays', () async {
+        final c = await withPhoneResult();
+        api.on('POST /api/v1/captures',
+            () => _json(captureJson(status: 'failed', operations: []), 201));
+        api.on('POST /api/v1/captures',
+            () => _json({'error': 'validation_failed'}, 422));
+
+        final result = await submit(c, 'borrowed 120 tmt from Batyr');
+
+        expect((result['capture'] as Capture).status, 'failed');
+      });
     });
 
     test('other failures are returned, not queued', () async {

@@ -1,7 +1,9 @@
 // swift-tools-version:5.9
-// The phone-side capture ladder's pure logic (tier 0 parser, route decision,
-// circuit breaker, outbox), tested here with `swift test`. The Runner target
-// compiles the same source files into the app (see docs/personal/ai-routing.md).
+// The phone-side capture ladder's pure logic (tier 0 parser, tier 1 resolver,
+// route decision, circuit breaker, outbox), tested here with `swift test`. The
+// Runner target compiles the same source files into the app (see
+// docs/personal/ai-routing.md). `capture-fm-bench` runs the capture cases
+// through Apple Foundation Models on a Mac with Apple Intelligence.
 import PackageDescription
 
 let package = Package(
@@ -12,6 +14,7 @@ let package = Package(
   ],
   targets: [
     .target(name: "AtlantisCaptureCore"),
+    .executableTarget(name: "capture-fm-bench", dependencies: ["AtlantisCaptureCore"]),
     .testTarget(name: "AtlantisCaptureCoreTests", dependencies: ["AtlantisCaptureCore"]),
   ]
 )
