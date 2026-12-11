@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+Frameworks/
+Models/
+*.gguf
+LabApp/build/
+LabApp/*.xcodeproj/xcuserdata/
+LabApp/*.xcodeproj/project.xcworkspace/xcuserdata/
+Eval/results/

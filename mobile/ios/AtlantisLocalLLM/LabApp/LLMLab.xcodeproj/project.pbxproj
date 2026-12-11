@@ -1,0 +1,376 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0987177CB4E05E30EE60866A /* LabIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA473968C79E528B7112033B /* LabIntent.swift */; };
+		95FA1C21F0CB681D5BAC105A /* cases.json in Resources */ = {isa = PBXBuildFile; fileRef = 48F9EEDF5D7FC4E6280F3351 /* cases.json */; };
+		A973EE749B992ED505C8D476 /* LabRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1455B52ADAD6C36FC19A7E5E /* LabRunner.swift */; };
+		C293D7EFC4F457CB3EBF2439 /* AtlantisLocalLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 936C2A2DC98602559C953F5F /* AtlantisLocalLLM */; };
+		ECC46CDCE65EB786529303E4 /* LLMLabApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230D5D3F5682F61FDE4EEEF1 /* LLMLabApp.swift */; };
+		F2FAE670FFD9963513EDBE85 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CF98018FE684D4EED440A957 /* Foundation.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1455B52ADAD6C36FC19A7E5E /* LabRunner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LabRunner.swift; sourceTree = "<group>"; };
+		230D5D3F5682F61FDE4EEEF1 /* LLMLabApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LLMLabApp.swift; sourceTree = "<group>"; };
+		48F9EEDF5D7FC4E6280F3351 /* cases.json */ = {isa = PBXFileReference; includeInIndex = 1; name = cases.json; path = ../Eval/cases.json; sourceTree = "<group>"; };
+		4ECC4DB786A425800A3EC339 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		960213120188F82AAC467504 /* LLMLab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LLMLab.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CF98018FE684D4EED440A957 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		DD3A59F7F7CC8121BEB08099 /* LLMLab.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = LLMLab.entitlements; sourceTree = "<group>"; };
+		EA473968C79E528B7112033B /* LabIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LabIntent.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9D171BB7EEF1A5A4CBF094B5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F2FAE670FFD9963513EDBE85 /* Foundation.framework in Frameworks */,
+				C293D7EFC4F457CB3EBF2439 /* AtlantisLocalLLM in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		18F6F80FB452A5B5EEFD9CE6 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				C7016B7064946B56D0567B34 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B5061CA73C150D3B5A2AD5CB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				960213120188F82AAC467504 /* LLMLab.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C7016B7064946B56D0567B34 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				CF98018FE684D4EED440A957 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		C790497B0CDDB597C2017595 = {
+			isa = PBXGroup;
+			children = (
+				B5061CA73C150D3B5A2AD5CB /* Products */,
+				18F6F80FB452A5B5EEFD9CE6 /* Frameworks */,
+				D51D0B265082FE1D3FD32531 /* LLMLab */,
+				48F9EEDF5D7FC4E6280F3351 /* cases.json */,
+			);
+			sourceTree = "<group>";
+		};
+		D51D0B265082FE1D3FD32531 /* LLMLab */ = {
+			isa = PBXGroup;
+			children = (
+				230D5D3F5682F61FDE4EEEF1 /* LLMLabApp.swift */,
+				1455B52ADAD6C36FC19A7E5E /* LabRunner.swift */,
+				EA473968C79E528B7112033B /* LabIntent.swift */,
+				4ECC4DB786A425800A3EC339 /* Info.plist */,
+				DD3A59F7F7CC8121BEB08099 /* LLMLab.entitlements */,
+			);
+			name = LLMLab;
+			path = LLMLab;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DD9EC12CF18B880771B0AE65 /* LLMLab */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA8ADA0469CFEC634402C482 /* Build configuration list for PBXNativeTarget "LLMLab" */;
+			buildPhases = (
+				5C7524D929BB0223BFCFB989 /* Sources */,
+				9D171BB7EEF1A5A4CBF094B5 /* Frameworks */,
+				C03E642441F3D6CD86D94DB2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LLMLab;
+			packageProductDependencies = (
+				936C2A2DC98602559C953F5F /* AtlantisLocalLLM */,
+			);
+			productName = LLMLab;
+			productReference = 960213120188F82AAC467504 /* LLMLab.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2E82AE4F84799BA80FE23112 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 72F82727372E50B5D178AD4D /* Build configuration list for PBXProject "LLMLab" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = C790497B0CDDB597C2017595;
+			minimizedProjectReferenceProxies = 0;
+			packageReferences = (
+				BEE4A03D701C03B120C96C00 /* XCLocalSwiftPackageReference ".." */,
+			);
+			preferredProjectObjectVersion = 100;
+			productRefGroup = B5061CA73C150D3B5A2AD5CB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DD9EC12CF18B880771B0AE65 /* LLMLab */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C03E642441F3D6CD86D94DB2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				95FA1C21F0CB681D5BAC105A /* cases.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5C7524D929BB0223BFCFB989 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ECC46CDCE65EB786529303E4 /* LLMLabApp.swift in Sources */,
+				A973EE749B992ED505C8D476 /* LabRunner.swift in Sources */,
+				0987177CB4E05E30EE60866A /* LabIntent.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		354CB5B425150DD99AFD4EA1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = LLMLab/LLMLab.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RYNL54USUS;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LLMLab/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "LLM Lab";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.umyt.atlantis.llmlab;
+				PRODUCT_NAME = "LLM Lab";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		79FA410792A51D3EFFDC3ED2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		82F2D6D406BE9EFCCEF11F57 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = LLMLab/LLMLab.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RYNL54USUS;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LLMLab/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "LLM Lab";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.umyt.atlantis.llmlab;
+				PRODUCT_NAME = "LLM Lab";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		FB59C735A6281391C7F1D269 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		72F82727372E50B5D178AD4D /* Build configuration list for PBXProject "LLMLab" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB59C735A6281391C7F1D269 /* Debug */,
+				79FA410792A51D3EFFDC3ED2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FA8ADA0469CFEC634402C482 /* Build configuration list for PBXNativeTarget "LLMLab" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82F2D6D406BE9EFCCEF11F57 /* Release */,
+				354CB5B425150DD99AFD4EA1 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		BEE4A03D701C03B120C96C00 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		936C2A2DC98602559C953F5F /* AtlantisLocalLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BEE4A03D701C03B120C96C00 /* XCLocalSwiftPackageReference ".." */;
+			productName = AtlantisLocalLLM;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2E82AE4F84799BA80FE23112 /* Project object */;
+}
