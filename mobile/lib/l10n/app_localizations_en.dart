@@ -1467,6 +1467,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureGenericError => 'Something went wrong. Please try again.';
 
   @override
+  String captureErrorCurrencyMismatch(String account, String toAccount) {
+    return '$account and $toAccount use different currencies. Say how much arrived, or record it as an exchange.';
+  }
+
+  @override
+  String captureErrorSameCurrency(
+      String account, String toAccount, String currency) {
+    return '$account and $toAccount use the same currency ($currency). Record it as a transfer, not an exchange.';
+  }
+
+  @override
+  String captureErrorCurrencyNotSource(
+      String account, String accountCurrency, String currency) {
+    return 'The money leaves $account, so the amount must be in $accountCurrency, not $currency.';
+  }
+
+  @override
   String get captureKindExpense => 'Expense';
 
   @override

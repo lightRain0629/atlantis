@@ -8,7 +8,7 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 
 ## Conventions
 - Base path `/api/v1/captures`. Auth works as in the rest of `/api/v1` (`app/controllers/api/v1/base_controller.rb`): `X-Api-Key` or an OAuth bearer token. `GET` needs the `read` scope; everything else needs `read_write`.
-- Errors use the existing shape `{ "error": "<code>", "message": "...", "errors": ["..."] }`.
+- Errors use the existing shape `{ "error": "<code>", "message": "...", "errors": ["..."] }`. A `422 validation_failed` about a problem the server knows by code also has `details` (see [Validation errors](#validation-errors)).
 - Every authenticated capture response carries the family's daily AI allowance (see [Daily AI quota](#daily-ai-quota)): `X-Ai-Quota-Remaining` (tokens left today, an integer) and `X-Ai-Quota-Reset` (when it starts over, ISO 8601 UTC). That includes errors (`403`, `404`, `409`, `422`, `502`, the API-wide `429` rate limit) and `304` from `GET /captures/context`; only a `401` (no identity, so no family) goes without. Both are left out when the family isn't limited.
 - Amounts are **positive decimal strings** (`"120.00"`). The operation `kind` says which direction money moves. Currencies are ISO codes from `config/currencies.yml` (`TMT`, `USD`, `USDT`, `EUR`…).
 - Dates are `YYYY-MM-DD` in the family's timezone (`families.timezone`). If the user doesn't say a date, it's today in that timezone.
@@ -85,6 +85,8 @@ Status: **contract v1**. Tasks that implement it: A4a (model, endpoints, confirm
 - Values of the wrong type are `422`, never dropped: an operation that isn't an object, a scalar `fee` / `counterparty`, a `tag_ids` that isn't an array, an object or array where a single value belongs.
 - `rate` is optional on every kind: units of the account's (for `exchange`, the destination's) currency per one unit of the operation currency. When the operation currency differs from the account currency, it becomes the transaction's stored rate (`Transaction#exchange_rate`). On `exchange` it's the transfer's custom rate; when `to_amount` is given too, `to_amount / amount` wins. If it's missing, the rate table is used (manual rates first, see A1).
 - On `transfer` and `exchange`, `currency` must be the source account's currency, because the amount leaves that account.
+- **Kind from the accounts' currencies.** Operations from a parser (the LLM, or the phone's `operations` on create) whose `currency` is the source account's get their kind from the two accounts: a `transfer` between accounts in different currencies becomes an `exchange`, and an `exchange` within one currency becomes a `transfer` (its `rate` and `to_amount` dropped). An exchange with neither `rate` nor `to_amount` gets `to_amount` from the rate table (`ExchangeRate.find_or_fetch_rate`, manual rates included) for the operation's date, rounded to the destination currency's precision; its `explanation` says so ("Received amount estimated at 1 USDT = 0.99912 USD. If a different amount arrived, change it or say how much.", in the capture's locale) and its `confidence` is capped at 0.75, below the auto-save threshold. Without a rate it stays an exchange without an amount, and a question asks how much arrived ("How much arrived in RedotPay (USD)?", with `operation_index`), so the capture is `needs_input`; the answer is parsed on the server like any other. Operations sent with PATCH or confirm aren't changed: they're the person's edit, and a mismatch there is a `422` with `details`.
+- The summary of an exchange with `to_amount` shows what arrives: "Exchange 15 USDT → 14.99 USD · Trust Wallet · → RedotPay".
 - `fee`: `{ "amount": "1.00", "currency": "USD" }`. It's charged to the source account. On `expense` and `income` it's a separate entry in the Fees category; a fee in the operation's currency gets the operation's `rate`, as the main entry does. On `transfer` and `exchange` it's `Transfer::Creator`'s source fee, converted to the source account's currency (with the operation's rate when the fee is in the destination currency, otherwise the rate table).
 - `counterparty`: `{ "id": "uuid" | null, "name": "Batyr" }`. With an `id`, it must be one of the family's counterparties (otherwise `404 not_found`, from PATCH too). With `id: null`, confirm matches the name or an alias, or creates the counterparty. Debt kinds are saved by `Counterparty::DebtRecorder`, with the operation's `amount`/`currency`/`rate` and `idempotency_key = "capture:<capture_id>:<index>"`; see `docs/personal/people.md` and "Debt kinds" below. A debt in another currency than `account_id`'s uses `rate` as the price of one unit of the debt currency in the account's currency. If the key was already used for a different request, the recorder raises `Counterparty::DebtRecorder::IdempotencyMismatch`, which confirm returns as 422.
 - Fields a kind can't use are refused (`422`, "… is not supported on … operations") rather than silently ignored:
@@ -121,7 +123,7 @@ JSON, or multipart when there are files.
 
 Response `201` with a Capture whose status is `draft`, `needs_input`, `auto_saved` or `failed`.
 
-**Operations parsed on the phone.** With `operations`, the server skips its own parse. Each operation goes through the same checks as the LLM parser's output (`Capture::OperationSanitizer`): ids and names must resolve to the user's own accounts, the family's categories and people; amounts, currencies and dates must parse; spending in a currency its account doesn't hold moves to the everyday account in that currency, unless the text names the account; fields a kind can't use are dropped; `confidence` is clamped to 0–1. An operation that fails these checks is dropped rather than refused, so an id from another family never reaches the capture. The rest then follows the normal flow: validation, the auto-save policy (the same thresholds as for the LLM's operations) and the draft. If some operations were dropped, the capture is never auto-saved: it comes back as a `draft` with what survived, so the person sees that something is missing. If no operation survives, the text is parsed on the server instead, and `parser` says so.
+**Operations parsed on the phone.** With `operations`, the server skips its own parse. Each operation goes through the same checks as the LLM parser's output (`Capture::OperationSanitizer`): ids and names must resolve to the user's own accounts, the family's categories and people; amounts, currencies and dates must parse; spending in a currency its account doesn't hold moves to the everyday account in that currency, unless the text names the account; a transfer across currencies becomes an exchange (see "Kind from the accounts' currencies" above); fields a kind can't use are dropped; `confidence` is clamped to 0–1. An operation that fails these checks is dropped rather than refused, so an id from another family never reaches the capture. The rest then follows the normal flow: validation, the auto-save policy (the same thresholds as for the LLM's operations) and the draft. If some operations were dropped, the capture is never auto-saved: it comes back as a `draft` with what survived, so the person sees that something is missing. If no operation survives, the text is parsed on the server instead, and `parser` says so.
 
 The phone asserts its own `confidence` for each operation, and the server trusts that value for the auto-save policy's confidence gate; it doesn't re-score device-parsed operations. The other gates still apply (mode `auto`, the user's auto-save setting, no questions, expense or income only, a recurring match computed on the server, the amount limits), so an over-confident phone can at most skip the confirmation of a small, familiar transaction. `operations` that isn't an array, more than 20 of them, a missing or unknown `parser`, or `parser` without `operations` → `422 validation_failed`. A retry with the same `client_ref` that re-parses a `failed` capture uses the operations sent with the retry.
 
@@ -167,6 +169,31 @@ On a `failed` capture, `{ "answers": [] }` parses the input again, as a create r
 ### `POST /api/v1/captures/:id/confirm`
 Optional `{ "operations": [...] }` (works like PATCH, then confirms). It creates every record **in one database transaction**, and if one operation fails, nothing is saved. Each created entry gets `idempotency_key = "capture:<capture_id>:<index>"` (a transfer's other legs add `Transfer::Creator`'s `-inflow` / `-source_fee` suffixes; an expense or income fee adds `-fee`), so confirming again returns the same Capture with the same `entry_ids` (200, no duplicates; operations sent with a repeat confirm are ignored). Response `200` with Capture `status: confirmed`. A `needs_input` capture → `409 capture_needs_input`; a discarded one → `409 capture_not_editable`.
 
+### Validation errors
+A `422 validation_failed` from PATCH or confirm keeps the usual shape. `errors` lists the technical per-operation messages (`"operations[0].to_account_id has a different currency (USD); use kind exchange"`). When the first problem is one the server knows by code, `message` is that problem in the person's words, in the capture's locale; otherwise it's a generic line ("Capture operations are invalid"). Known problems are also listed in `details`, so a client can explain them in its own words:
+
+```json
+{
+  "error": "validation_failed",
+  "message": "Trust Wallet (USDT) and RedotPay (USD) use different currencies. Say how much arrived, or record it as an exchange.",
+  "errors": ["operations[0].to_account_id has a different currency (USD); use kind exchange"],
+  "details": [{
+    "operation_index": 0, "field": "to_account_id", "code": "currency_mismatch",
+    "message": "Trust Wallet (USDT) and RedotPay (USD) use different currencies. Say how much arrived, or record it as an exchange.",
+    "account": { "id": "uuid", "name": "Trust Wallet", "currency": "USDT" },
+    "to_account": { "id": "uuid", "name": "RedotPay", "currency": "USD" }
+  }]
+}
+```
+
+| code | When | Extra fields |
+|---|---|---|
+| `currency_mismatch` | a `transfer` between accounts in different currencies | `account`, `to_account` |
+| `same_currency` | an `exchange` between accounts in the same currency | `account`, `to_account`, `currency` |
+| `currency_not_source` | a `transfer` / `exchange` whose `currency` isn't the source account's | `account`, `to_account`, `currency` (the operation's) |
+
+`details` is left out when no problem has a code. The app maps the codes to its own en/ru text and otherwise shows the first `errors` entry; Siri speaks a short English reason the same way.
+
 ### `POST /api/v1/captures/:id/undo`
 For `auto_saved` / `confirmed` captures younger than 7 days (counted from `created_at`): deletes the created entries (transfers included), clears `entry_ids` and sets `status: discarded`. Older captures → `409 undo_window_expired`. Undoing an undone capture returns it again (200); undoing a draft → `409 capture_not_undoable`.
 
@@ -185,7 +212,8 @@ Thresholds live in one place (`Capture::AutoSavePolicy`) with constants that can
 ## Parser contract (A4b)
 `Capture::Parser#call(capture) → { operations:, questions:, speech: }`
 - A parser may add `parser:` (one of the values in the Capture's `parser` field) to its result; the LLM parser returns `server:llm`, the phone's operations (`Capture::DeviceParser`) their `device:*` value, and a result without it is recorded as `server:stub`.
-- Field checks live in `Capture::OperationSanitizer` and the context in `Capture::ParseContext`, shared by the LLM parser, phone operations and the context endpoint.
+- Field checks live in `Capture::OperationSanitizer` and the context in `Capture::ParseContext`, shared by the LLM parser, phone operations and the context endpoint. `OperationSanitizer#operations` also returns the questions its checks raise (how much arrived on an exchange without a rate); the LLM parser puts them before the model's own and keeps them even when every operation looks confident.
+- The prompt tells the model that money between the person's accounts in different currencies is `exchange`, with `to_amount` only when the sentence says what arrived.
 - `Capture.parser` returns the parser in use; A4b swaps in its class there. Until then `Capture::Parser` is a stub that returns an empty draft, which a client can fill in with PATCH. The parser reads `capture.input_text` and `capture.answers` (`[{ "question_id", "text" }]`). It runs outside any database lock. If it raises (or returns more than 20 operations), create keeps the capture as `failed` and writes a `DebugLogEntry` (category `capture`, source `capture_parser`) with the cause. A call must finish well within 2 minutes, the point after which a retry treats a `parsing` capture as abandoned.
 - The parser should leave out fields a kind refuses (see the table above), or confirm returns `422`.
 - `speech` from the parser is used as returned right after a parse. After PATCH, confirm, auto-save or undo the server writes it from the operations' summaries (`config/locales/models/capture/`).

@@ -12,6 +12,12 @@ ru:
       collect_debt: Получен долг
     errors:
       quota_exceeded: "Бесплатный лимит ИИ на сегодня исчерпан. Он обновится в полночь по вашему часовому поясу."
+      currency_mismatch: "У %{account} и %{to_account} разные валюты. Скажите, сколько пришло, или запишите это как обмен."
+      same_currency: "У %{account} и %{to_account} одна валюта (%{currency}). Запишите это как перевод, а не обмен."
+      currency_not_source: "Деньги уходят со счёта %{account}, поэтому сумма должна быть в %{account_currency}, а не в %{currency}."
+    sanitizer:
+      estimated_to_amount: "Полученная сумма рассчитана по курсу 1 %{from} = %{rate} %{to}. Если пришло другое, измените сумму или скажите, сколько."
+      received_amount_question: "Сколько пришло на %{account}?"
     fee_name: "Комиссия — %{name}"
     speech:
       draft: "%{summary}. Сохранить?"

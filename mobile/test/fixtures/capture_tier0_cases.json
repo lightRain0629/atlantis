@@ -12,8 +12,10 @@
       { "id": "acc-cash-tmt", "name": "Cash (TMT)", "type": "Depository", "currency": "TMT", "everyday": true },
       { "id": "acc-cash-usd", "name": "Cash (USD)", "type": "Depository", "currency": "USD", "everyday": true },
       { "id": "acc-halk", "name": "Halk Bank Card", "type": "Depository", "currency": "TMT", "everyday": false },
+      { "id": "acc-redotpay", "name": "RedotPay", "type": "Depository", "currency": "USD", "everyday": false },
       { "id": "acc-savings-tmt", "name": "Savings (TMT)", "type": "Depository", "currency": "TMT", "everyday": false },
-      { "id": "acc-savings-usd", "name": "Savings (USD)", "type": "Depository", "currency": "USD", "everyday": false }
+      { "id": "acc-savings-usd", "name": "Savings (USD)", "type": "Depository", "currency": "USD", "everyday": false },
+      { "id": "acc-trust-wallet", "name": "Trust Wallet", "type": "Crypto", "currency": "USDT", "everyday": false }
     ],
     "categories": [
       { "id": "cat-cigarettes", "name": "Cigarettes" },
@@ -138,6 +140,12 @@
       "expect": { "kind": "transfer", "amount": "1500", "currency": "TMT", "account_id": "acc-halk", "to_account_id": "acc-cash-tmt", "date": "2026-12-11", "confidence": 0.9 } },
     { "text": "100 from cash to savings", "note": "no currency, both accounts ambiguous", "expect": null },
     { "text": "100 usdt from binance to cash", "note": "different currencies: an exchange, not tier 0", "expect": null },
+    { "text": "15 usdt transfered from trust wallet to redot pay", "note": "seen in production: a USDT and a USD account are an exchange for the server, never a tier 0 transfer", "expect": null },
+    { "text": "15 usdt transferred from trust wallet to redotpay", "note": "both accounts named exactly, different currencies", "expect": null },
+    { "text": "15 from trust wallet to redotpay", "note": "no currency word: each account resolves alone, but their currencies differ", "expect": null },
+    { "text": "перевел 15 usdt с trust wallet на redotpay", "note": "ru, different currencies", "expect": null },
+    { "text": "100 usd from redotpay to cash", "note": "same currency: cash means Cash (USD)",
+      "expect": { "kind": "transfer", "amount": "100", "currency": "USD", "account_id": "acc-redotpay", "to_account_id": "acc-cash-usd", "date": "2026-12-11", "confidence": 0.9 } },
     { "text": "halk bank card cash 100 tmt", "note": "transfer direction unknown", "expect": null },
     { "text": "transfer 100 tmt to savings", "note": "a transfer word with one account: maybe a person", "expect": null },
     { "text": "coffee 25 from cash", "note": "named account ambiguous without a currency", "expect": null },

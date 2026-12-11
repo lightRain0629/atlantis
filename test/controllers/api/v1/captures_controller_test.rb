@@ -171,6 +171,53 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, foreign_account.id
   end
 
+  test "a cross-currency transfer becomes an exchange with an estimated received amount that confirm saves" do
+    trust_wallet = @family.accounts.create_and_sync(
+      { name: "Trust Wallet", balance: 0, currency: "USDT", accountable_type: "Depository", owner: @user }, skip_initial_sync: true
+    )
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(ExchangeRate.new(from_currency: "USDT", to_currency: "USD", date: Date.current, rate: 0.99912))
+
+    post api_v1_captures_url,
+      params: { text: "15 usdt transfered from trust wallet to checking", parser: "device:rules",
+                operations: [ transfer_operation(from: trust_wallet, to: @account, amount: "15", confidence: 0.95) ] },
+      headers: api_headers(@write_key), as: :json
+
+    assert_response :created
+    body = response.parsed_body
+    assert_equal "draft", body["status"], "an estimated exchange is never auto-saved"
+    operation = body["operations"].sole
+    assert_equal [ "exchange", "15.00", "USDT", "14.99" ], operation.values_at("kind", "amount", "currency", "to_amount")
+    assert_equal "Exchange 15 USDT → 14.99 USD · Trust Wallet · → Checking Account", operation["summary"]
+    assert_match "1 USDT = 0.99912 USD", operation["explanation"]
+
+    assert_difference "Transfer.count", 1 do
+      post confirm_api_v1_capture_url(body["id"]), headers: api_headers(@write_key), as: :json
+    end
+
+    assert_response :success
+    outflow, inflow = Entry.find(response.parsed_body["entry_ids"])
+    assert_equal [ trust_wallet, 15, "USDT" ], [ outflow.account, outflow.amount, outflow.currency ]
+    assert_equal [ @account, -14.99, "USD" ], [ inflow.account, inflow.amount, inflow.currency ]
+  end
+
+  test "a cross-currency transfer with no rate asks how much arrived" do
+    trust_wallet = @family.accounts.create_and_sync(
+      { name: "Trust Wallet", balance: 0, currency: "USDT", accountable_type: "Depository", owner: @user }, skip_initial_sync: true
+    )
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
+
+    post api_v1_captures_url,
+      params: { text: "15 usdt from trust wallet to checking", parser: "device:rules",
+                operations: [ transfer_operation(from: trust_wallet, to: @account, amount: "15", confidence: 0.95) ] },
+      headers: api_headers(@write_key), as: :json
+
+    assert_response :created
+    body = response.parsed_body
+    assert_equal "needs_input", body["status"]
+    assert_equal "exchange", body.dig("operations", 0, "kind")
+    assert_equal [ { "id" => "q1", "text" => "How much arrived in Checking Account (USD)?", "options" => [], "operation_index" => 0 } ], body["questions"]
+  end
+
   test "create validates the phone's operations and parser" do
     [
       [ { text: "x", operations: [ expense_operation ] }, "parser must be one of device:rules, device:apple_fm, device:local_model" ],
@@ -449,6 +496,25 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "validation_failed", response.parsed_body["error"]
     assert_equal [ "operations[1].record is too large to save" ], response.parsed_body["errors"]
     assert_equal "draft", @capture.reload.status
+  end
+
+  test "confirm explains why a transfer between currencies can't be saved" do
+    tmt = @family.accounts.create!(name: "Cash (TMT)", accountable: Depository.new, balance: 0, currency: "TMT")
+    capture = create_capture(operations: [ transfer_operation(to: tmt) ])
+
+    assert_no_difference "Entry.count" do
+      post confirm_api_v1_capture_url(capture), headers: api_headers(@write_key), as: :json
+    end
+
+    assert_response :unprocessable_entity
+    body = response.parsed_body
+    assert_equal "validation_failed", body["error"]
+    assert_equal "Checking Account (USD) and Cash (TMT) use different currencies. Say how much arrived, or record it as an exchange.", body["message"]
+    assert_equal [ "operations[0].to_account_id has a different currency (TMT); use kind exchange" ], body["errors"]
+    detail = body["details"].sole
+    assert_equal [ 0, "to_account_id", "currency_mismatch", body["message"] ], detail.values_at("operation_index", "field", "code", "message")
+    assert_equal({ "id" => @account.id, "name" => "Checking Account", "currency" => "USD" }, detail["account"])
+    assert_equal({ "id" => tmt.id, "name" => "Cash (TMT)", "currency" => "TMT" }, detail["to_account"])
   end
 
   test "confirm refuses debt kinds while there is no DebtRecorder" do

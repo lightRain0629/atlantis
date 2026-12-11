@@ -171,8 +171,52 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
         final resetsAt = result['resets_at'] as DateTime?;
         if (resetsAt != null) return l.captureQuotaExceeded(_formatReset(resetsAt));
         return message ?? l.captureGenericError;
+      case 'validation_failed':
+        return _validationText(l, result) ?? message ?? l.captureGenericError;
       default:
         return message ?? l.captureGenericError;
+    }
+  }
+
+  /// The first concrete reason a capture was refused: a problem the server
+  /// names by code in the app's words, else its own text for that problem,
+  /// else its first per-operation error.
+  static String? _validationText(
+    AppLocalizations l,
+    Map<String, dynamic> result,
+  ) {
+    final details = result['details'];
+    if (details is List<CaptureErrorDetail> && details.isNotEmpty) {
+      final detail = details.first;
+      return _detailText(l, detail) ?? detail.message;
+    }
+    final errors = result['errors'];
+    if (errors is List && errors.isNotEmpty) return errors.first.toString();
+    return null;
+  }
+
+  static String? _detailText(AppLocalizations l, CaptureErrorDetail detail) {
+    final account = detail.accountLabelText;
+    final toAccount = detail.toAccountLabelText;
+    final currency = detail.currency;
+    switch (detail.code) {
+      case 'currency_mismatch':
+        if (account == null || toAccount == null) return null;
+        return l.captureErrorCurrencyMismatch(account, toAccount);
+      case 'same_currency':
+        if (account == null || toAccount == null || currency == null) {
+          return null;
+        }
+        return l.captureErrorSameCurrency(account, toAccount, currency);
+      case 'currency_not_source':
+        final accountCurrency = detail.accountCurrency;
+        if (account == null || accountCurrency == null || currency == null) {
+          return null;
+        }
+        return l.captureErrorCurrencyNotSource(
+            account, accountCurrency, currency);
+      default:
+        return null;
     }
   }
 
@@ -845,6 +889,14 @@ class _OperationCard extends StatelessWidget {
       operation.counterpartyName,
       operation.date,
     ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    // On an exchange it says how the received amount was worked out (the
+    // server may have estimated it from the rate table).
+    final explanation = operation.explanation;
+    final note = operation.kind == 'exchange' &&
+            explanation != null &&
+            explanation.isNotEmpty
+        ? explanation
+        : null;
 
     return SureCard(
       padding: const EdgeInsets.all(SureSpacing.lg),
@@ -862,6 +914,14 @@ class _OperationCard extends StatelessWidget {
                   const SizedBox(height: SureSpacing.xs),
                   Text(
                     details,
+                    style: textTheme.bodySmall
+                        ?.copyWith(color: palette.textSecondary),
+                  ),
+                ],
+                if (note != null) ...[
+                  const SizedBox(height: SureSpacing.xs),
+                  Text(
+                    note,
                     style: textTheme.bodySmall
                         ?.copyWith(color: palette.textSecondary),
                   ),

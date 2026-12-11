@@ -203,6 +203,43 @@ RSpec.configure do |config|
               operation_index: { type: :integer, nullable: true }
             }
           },
+          CaptureValidationError: {
+            type: :object,
+            required: %w[error message errors],
+            description: 'A 422 from the capture endpoints. message is the first known problem in the person\'s words (the capture\'s locale), ' \
+                         'or a generic line; errors are the technical per-operation messages.',
+            properties: {
+              error: { type: :string, example: 'validation_failed' },
+              message: { type: :string },
+              errors: { type: :array, items: { type: :string } },
+              details: {
+                type: :array,
+                description: 'Present when a problem is known by code, for clients to explain in their own words',
+                items: {
+                  type: :object,
+                  required: %w[operation_index field code message],
+                  properties: {
+                    operation_index: { type: :integer, minimum: 0 },
+                    field: { type: :string, example: 'to_account_id' },
+                    code: { type: :string, enum: %w[currency_mismatch same_currency currency_not_source] },
+                    message: { type: :string },
+                    account: { '$ref' => '#/components/schemas/CaptureErrorAccount' },
+                    to_account: { '$ref' => '#/components/schemas/CaptureErrorAccount' },
+                    currency: { type: :string, description: 'The operation currency (currency_not_source) or the shared one (same_currency)' }
+                  }
+                }
+              }
+            }
+          },
+          CaptureErrorAccount: {
+            type: :object,
+            required: %w[id name currency],
+            properties: {
+              id: { type: :string, format: :uuid },
+              name: { type: :string },
+              currency: { type: :string }
+            }
+          },
           Capture: {
             type: :object,
             required: %w[id status source input operations questions auto_saved entry_ids created_at],

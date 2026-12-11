@@ -68,14 +68,14 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
       { "kind" => "teleport", "amount" => 5, "currency" => "USD", "account_id" => @checking.id },
       { "kind" => "expense", "amount" => -5, "currency" => "USD", "account_id" => @checking.id },
       { "kind" => "transfer", "amount" => 5, "currency" => "USD", "account_id" => @checking.id, "to_account_id" => other_family_account&.id },
-      { "kind" => "exchange", "amount" => 5, "currency" => "USD", "account_id" => @checking.id, "to_account_id" => @cash_tmt.id },
+      { "kind" => "exchange", "amount" => 5, "currency" => "TMT", "account_id" => @checking.id, "to_account_id" => @cash_tmt.id },
       { "kind" => "borrow", "amount" => 120, "currency" => "TMT", "account_id" => "<everyday TMT account>",
         "counterparty" => "Merdan", "category_id" => @food.id, "fee" => { "amount" => 1 }, "date" => "2999-01-01", "confidence" => 0.9 }
     ])
 
     operations = parse("borrowed 120 manat from Merdan").fetch(:operations)
 
-    assert_equal 1, operations.size, "unknown kind, negative amount, foreign account and an exchange without a rate are dropped"
+    assert_equal 1, operations.size, "unknown kind, negative amount, foreign account and an exchange of money its source doesn't hold, without a rate, are dropped"
     borrow = operations.first
     assert_equal({ "name" => "Merdan" }, borrow["counterparty"], "a new person is passed by name")
     assert_equal @cash_tmt.id, borrow["account_id"]
@@ -105,6 +105,21 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
       "questions" => [ { "text" => "Who is the counterparty for this?" } ]
     )
     assert_empty parse("coffee 25 manat").fetch(:questions)
+  end
+
+  test "a confident cross-currency transfer without a rate still asks how much arrived" do
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
+    stub_provider(
+      "operations" => [ { "kind" => "transfer", "amount" => 15, "currency" => "USD", "account_id" => @checking.id,
+                          "to_account_id" => @cash_tmt.id, "confidence" => 0.95 } ],
+      "questions" => [ { "text" => "Which account did the money come from?" } ]
+    )
+
+    result = parse("15 usd from checking to cash")
+
+    assert_equal "exchange", result.dig(:operations, 0, "kind")
+    assert_equal [ "How much arrived in Cash (TMT)?", "Which account did the money come from?" ], result[:questions].map { |q| q["text"] }
+    assert_equal 0, result.dig(:questions, 0, "operation_index")
   end
 
   test "raises when the provider fails" do

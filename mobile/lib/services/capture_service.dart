@@ -17,7 +17,9 @@ import 'capture/capture_outbox.dart';
 /// A failure carries `'error'` (the server's code, `'unauthorized'` for a 401,
 /// `'network_error'` when the server wasn't reached or didn't answer in
 /// time), `'status'` when there was a response, and, when known, `'message'`
-/// (safe to show) and `'resets_at'` (a [DateTime]).
+/// (safe to show), `'errors'` (the server's per-operation messages),
+/// `'details'` (a `List<CaptureErrorDetail>` for a 422 the server knows by
+/// code) and `'resets_at'` (a [DateTime]).
 ///
 /// It fails fast: connecting gives up after 4 seconds (see
 /// [createCaptureHttpClient]), so a capture can queue instead of hanging.
@@ -336,6 +338,13 @@ class CaptureService {
           'error': code ?? 'http_$status',
           'status': status,
           'message': _message(payload),
+          if (payload is Map && payload['errors'] is List)
+            'errors': (payload['errors'] as List)
+                .map((e) => e.toString())
+                .where((e) => e.isNotEmpty)
+                .toList(),
+          if (payload is Map && payload['details'] is List)
+            'details': CaptureErrorDetail.listFromJson(payload['details']),
           if (payload is Map && payload['resets_at'] != null)
             'resets_at': DateTime.tryParse(payload['resets_at'].toString()),
         },

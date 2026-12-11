@@ -2,10 +2,30 @@
 # server's LLM or a phone) against the family's own data before Capture sees
 # it: ids must belong to the family, amounts and dates must parse, and fields
 # a kind can't use are dropped. An operation it can't trust becomes nil.
+#
+# Money between two of the person's accounts gets its kind from the accounts'
+# currencies: a "transfer" across currencies becomes an "exchange", and an
+# "exchange" within one currency a "transfer". An exchange that doesn't say
+# how much arrived gets an estimate from the rate table, or a question when
+# there is no rate (#operations).
 class Capture::OperationSanitizer
-  def initialize(context, input_text: nil)
+  # Below Capture::AutoSavePolicy::MIN_CONFIDENCE and Capture::LlmParser::CONFIDENT,
+  # so an estimated received amount is never saved unseen.
+  ESTIMATED_CONFIDENCE = 0.75
+
+  def initialize(context, input_text: nil, locale: nil)
     @context = context
     @input_text = input_text.to_s
+    @locale = locale.presence || I18n.locale
+  end
+
+  # Sanitizes a parser's operations and returns them with the questions the
+  # checks raised: how much arrived, for an exchange no rate could estimate.
+  # Each question's operation_index points into the returned operations.
+  def operations(raws)
+    sanitized = Array(raws).filter_map { |raw| operation(raw) }
+    questions = sanitized.each_with_index.filter_map { |op, index| received_amount_question(op, index) }
+    [ sanitized, questions ]
   end
 
   def operation(raw)
@@ -46,8 +66,15 @@ class Capture::OperationSanitizer
       return if to_account.nil? || to_account.id == account.id
 
       op["to_account_id"] = to_account.id
-      op["to_amount"] = positive_decimal(raw["to_amount"]) if kind == "exchange" && raw["to_amount"].present?
-      return if kind == "exchange" && op["rate"].blank? && op["to_amount"].blank?
+      op["to_amount"] = positive_decimal(raw["to_amount"]) if raw["to_amount"].present?
+      kind = op["kind"] = kind_between(op, account, to_account) || kind
+      if kind == "transfer"
+        op.delete("rate")
+      elsif op["rate"].blank? && op["to_amount"].blank?
+        return unless op["currency"] == account.currency
+
+        estimate_received_amount(op, to_account)
+      end
     else
       counterparty = counterparty_ref(raw["counterparty"])
       return unless counterparty
@@ -70,9 +97,63 @@ class Capture::OperationSanitizer
   end
 
   private
-    attr_reader :context, :input_text
+    attr_reader :context, :input_text, :locale
 
     def today = context.today
+
+    # The kind the accounts' currencies call for, when the amount leaves the
+    # source account in its own currency (otherwise confirm reports that).
+    def kind_between(op, account, to_account)
+      return unless op["currency"] == account.currency
+
+      account.currency == to_account.currency ? "transfer" : "exchange"
+    end
+
+    # Fills to_amount from the rate table on the operation's date, rounded to
+    # the destination currency, and says so. Without a rate it stays empty and
+    # #received_amount_question asks for it.
+    def estimate_received_amount(op, to_account)
+      op["confidence"] = [ op["confidence"], ESTIMATED_CONFIDENCE ].min
+      rate = table_rate(op["currency"], to_account.currency, Date.iso8601(op["date"]))
+      to_amount = rate && (BigDecimal(op["amount"]) * rate).round(precision(to_account.currency))
+      return unless to_amount&.positive?
+
+      op["to_amount"] = to_amount.to_s("F")
+      op["explanation"] = translate("estimated_to_amount", from: op["currency"], to: to_account.currency, rate: decimal_display(rate))
+    end
+
+    def received_amount_question(op, index)
+      return unless op["kind"] == "exchange" && op["rate"].blank? && op["to_amount"].blank?
+
+      to_account = context.accounts.find { |a| a.id == op["to_account_id"] }
+      {
+        "text" => translate("received_amount_question", account: Capture::Operation.account_with_currency(to_account)),
+        "options" => [],
+        "operation_index" => index
+      }
+    end
+
+    def table_rate(from, to, date)
+      rate = ExchangeRate.find_or_fetch_rate(from: from, to: to, date: date)&.rate
+      rate = BigDecimal(rate.to_s) if rate
+      rate if rate&.positive?
+    rescue StandardError => e
+      Rails.logger.warn("Capture exchange estimate: no #{from}->#{to} rate (#{e.class}: #{e.message})")
+      nil
+    end
+
+    # Entries store at most 4 decimal places.
+    def precision(currency)
+      Money::Currency.new(currency).default_precision.to_i.clamp(0, Capture::Operation::MAX_AMOUNT_SCALE)
+    end
+
+    def decimal_display(value)
+      value.frac.zero? ? value.to_i.to_s : value.to_s("F")
+    end
+
+    def translate(key, **options)
+      I18n.with_locale(locale) { I18n.t("captures.sanitizer.#{key}", **options) }
+    end
 
     # Accepts an id, an exact name, or the "<everyday USD account>" form small
     # models copy from the prompt's examples.

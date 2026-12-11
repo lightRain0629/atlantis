@@ -12,7 +12,7 @@
   "multipliers": ["k", "к", "тыс", "тысяч", "тысячи", "müň"],
   "income_words": ["income", "salary", "received", "earned", "sold", "зарплата", "зарплату", "зп", "получил", "получила", "доход", "заработал", "заработала", "продал", "продала", "aýlyk", "girdeji", "gazandym", "satdym"],
   "expense_words": ["spent", "spend", "paid", "pay", "bought", "buy", "purchased", "expense", "потратил", "потратила", "заплатил", "заплатила", "оплатил", "оплатила", "купил", "купила", "расход", "harçladym", "tölädim", "töledim", "aldym", "satyn"],
-  "transfer_words": ["transfer", "transferred", "moved", "move", "перевел", "перевела", "перевод", "перекинул", "перекинула", "geçirdim"],
+  "transfer_words": ["transfer", "transferred", "transfered", "moved", "move", "перевел", "перевела", "перевод", "перекинул", "перекинула", "geçirdim"],
   "block_words": ["lend", "lent", "borrow", "borrowed", "loan", "debt", "owe", "owes", "owed", "repay", "repaid", "back", "refund", "exchange", "exchanged", "swap", "sent", "send", "gave", "give", "split", "взял", "взяла", "занял", "заняла", "одолжил", "одолжила", "дал", "дала", "отдал", "отдала", "вернул", "вернула", "долг", "долга", "должен", "должна", "займ", "заем", "обмен", "обменял", "поменял", "поменяла", "отправил", "отправила", "karz", "karza", "karzyna", "bergi", "bergim", "berdim", "gaýtardym", "çalyşdym", "alyşdym", "ugratdym", "iberdim"],
   "from_words": ["from", "of", "с", "со", "из", "от"],
   "to_words": ["to", "into", "onto", "на", "в", "во", "к"],

@@ -28,13 +28,13 @@ class Capture::LlmParser
     raise Capture::Error, "LLM provider failed: #{raw.error&.message}" unless raw.success?
 
     data = raw.data.is_a?(Hash) ? raw.data.stringify_keys : {}
-    operations = Array(data["operations"]).filter_map { |op| sanitize_operation(op) }
+    operations, check_questions = sanitizer.operations(data["operations"])
     questions = Array(data["questions"]).first(MAX_QUESTIONS).filter_map { |q| sanitize_question(q) }
     # Questions only matter while something is still unclear; small models
     # tend to ask anyway once every operation is already settled.
     questions = [] if operations.any? && operations.all? { |op| op["confidence"].to_f >= CONFIDENT }
 
-    { operations: operations, questions: questions, speech: nil, parser: "server:llm" }
+    { operations: operations, questions: (check_questions + questions).first(MAX_QUESTIONS), speech: nil, parser: "server:llm" }
   end
 
   private
@@ -68,10 +68,8 @@ class Capture::LlmParser
     end
 
     def sanitizer
-      Capture::OperationSanitizer.new(parse_context, input_text: capture.input_text)
+      Capture::OperationSanitizer.new(parse_context, input_text: capture.input_text, locale: capture.effective_locale)
     end
-
-    def sanitize_operation(raw) = sanitizer.operation(raw)
 
     def sanitize_question(raw) = sanitizer.question(raw)
 end

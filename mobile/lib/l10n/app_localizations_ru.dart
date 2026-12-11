@@ -1473,6 +1473,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get captureGenericError => 'Что-то пошло не так. Попробуйте снова.';
 
   @override
+  String captureErrorCurrencyMismatch(String account, String toAccount) {
+    return 'У $account и $toAccount разные валюты. Скажите, сколько пришло, или запишите это как обмен.';
+  }
+
+  @override
+  String captureErrorSameCurrency(
+      String account, String toAccount, String currency) {
+    return 'У $account и $toAccount одна валюта ($currency). Запишите это как перевод, а не обмен.';
+  }
+
+  @override
+  String captureErrorCurrencyNotSource(
+      String account, String accountCurrency, String currency) {
+    return 'Деньги уходят со счёта $account, поэтому сумма должна быть в $accountCurrency, а не в $currency.';
+  }
+
+  @override
   String get captureKindExpense => 'Расход';
 
   @override

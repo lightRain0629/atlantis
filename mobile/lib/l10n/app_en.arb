@@ -1398,6 +1398,24 @@
   "captureGenericError": "Something went wrong. Please try again.",
   "@captureGenericError": { "description": "Fallback error on the quick capture screen." },
 
+  "captureErrorCurrencyMismatch": "{account} and {toAccount} use different currencies. Say how much arrived, or record it as an exchange.",
+  "@captureErrorCurrencyMismatch": {
+    "description": "Shown when a capture moves money between two accounts in different currencies as a plain transfer. The accounts include their currency, e.g. 'Trust Wallet (USDT)'.",
+    "placeholders": { "account": { "type": "String" }, "toAccount": { "type": "String" } }
+  },
+
+  "captureErrorSameCurrency": "{account} and {toAccount} use the same currency ({currency}). Record it as a transfer, not an exchange.",
+  "@captureErrorSameCurrency": {
+    "description": "Shown when a capture records an exchange between two accounts in the same currency.",
+    "placeholders": { "account": { "type": "String" }, "toAccount": { "type": "String" }, "currency": { "type": "String" } }
+  },
+
+  "captureErrorCurrencyNotSource": "The money leaves {account}, so the amount must be in {accountCurrency}, not {currency}.",
+  "@captureErrorCurrencyNotSource": {
+    "description": "Shown when a transfer's amount is in a currency its source account doesn't hold.",
+    "placeholders": { "account": { "type": "String" }, "accountCurrency": { "type": "String" }, "currency": { "type": "String" } }
+  },
+
   "captureKindExpense": "Expense",
   "@captureKindExpense": { "description": "Record kind: money out of an account." },
 
