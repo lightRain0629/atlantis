@@ -2674,6 +2674,26 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get captureGenericError;
 
+  /// Shown when a capture moves money between two accounts in different currencies as a plain transfer. The accounts include their currency, e.g. 'Trust Wallet (USDT)'.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} and {toAccount} use different currencies. Say how much arrived, or record it as an exchange.'**
+  String captureErrorCurrencyMismatch(String account, String toAccount);
+
+  /// Shown when a capture records an exchange between two accounts in the same currency.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} and {toAccount} use the same currency ({currency}). Record it as a transfer, not an exchange.'**
+  String captureErrorSameCurrency(
+      String account, String toAccount, String currency);
+
+  /// Shown when a transfer's amount is in a currency its source account doesn't hold.
+  ///
+  /// In en, this message translates to:
+  /// **'The money leaves {account}, so the amount must be in {accountCurrency}, not {currency}.'**
+  String captureErrorCurrencyNotSource(
+      String account, String accountCurrency, String currency);
+
   /// Record kind: money out of an account.
   ///
   /// In en, this message translates to:

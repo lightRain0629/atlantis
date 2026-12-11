@@ -450,6 +450,127 @@ void main() {
     expect(find.text('Saved offline, will sync'), findsNothing);
   });
 
+  Map<String, dynamic> currencyMismatch() => {
+        'error': 'validation_failed',
+        'message': 'Server wording of the problem.',
+        'errors': [
+          'operations[0].to_account_id has a different currency (USD); use kind exchange',
+        ],
+        'details': [
+          {
+            'operation_index': 0,
+            'field': 'to_account_id',
+            'code': 'currency_mismatch',
+            'message': 'Server wording of the problem.',
+            'account': {'id': 'a1', 'name': 'Trust Wallet', 'currency': 'USDT'},
+            'to_account': {'id': 'a2', 'name': 'RedotPay', 'currency': 'USD'},
+          },
+        ],
+      };
+
+  Map<String, dynamic> usdtTransfer() => {
+        'index': 0,
+        'kind': 'transfer',
+        'amount': '15.00',
+        'currency': 'USDT',
+        'account_id': 'a1',
+        'to_account_id': 'a2',
+        'date': '2026-12-11',
+        'summary': 'Transfer 15 USDT · Trust Wallet · → RedotPay',
+      };
+
+  testWidgets('a refused confirm says which accounts differ in currency',
+      (tester) async {
+    api.on('POST', '/api/v1/captures',
+        captureJson(operations: [usdtTransfer()]), status: 201);
+    api.on('POST', '/api/v1/captures/cap_1/confirm', currencyMismatch(),
+        status: 422);
+    await pumpScreen(tester);
+
+    await send(tester, '15 usdt transfered from trust wallet to redot pay');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Trust Wallet (USDT) and RedotPay (USD) use different '
+          'currencies. Say how much arrived, or record it as an exchange.'),
+      findsOneWidget,
+    );
+    expect(find.text('Capture operations are invalid'), findsNothing);
+  });
+
+  testWidgets('the currency reason is in Russian too', (tester) async {
+    api.on('POST', '/api/v1/captures',
+        captureJson(operations: [usdtTransfer()]), status: 201);
+    api.on('POST', '/api/v1/captures/cap_1/confirm', currencyMismatch(),
+        status: 422);
+    await pumpScreen(
+      tester,
+      initialText: '15 usdt с trust wallet на redot pay',
+      locale: const Locale('ru'),
+    );
+
+    await tester.tap(find.text('Отправить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('У Trust Wallet (USDT) и RedotPay (USD) разные валюты. '
+          'Скажите, сколько пришло, или запишите это как обмен.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an unmapped refusal shows the first concrete server error',
+      (tester) async {
+    api.on('POST', '/api/v1/captures', captureJson(), status: 201);
+    api.on(
+      'POST',
+      '/api/v1/captures/cap_1/confirm',
+      {
+        'error': 'validation_failed',
+        'message': 'Capture operations are invalid',
+        'errors': ['operations[0].amount must be greater than 0'],
+      },
+      status: 422,
+    );
+    await pumpScreen(tester);
+
+    await send(tester, 'coffee 25 manat');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('operations[0].amount must be greater than 0'),
+        findsOneWidget);
+  });
+
+  testWidgets('an exchange shows how its received amount was worked out',
+      (tester) async {
+    api.on(
+      'POST',
+      '/api/v1/captures',
+      captureJson(operations: [
+        {
+          ...usdtTransfer(),
+          'kind': 'exchange',
+          'to_amount': '14.99',
+          'summary': 'Exchange 15 USDT → 14.99 USD · Trust Wallet · → RedotPay',
+          'explanation': 'Received amount estimated at 1 USDT = 0.99912 USD.',
+        },
+      ]),
+      status: 201,
+    );
+    await pumpScreen(tester);
+
+    await send(tester, '15 usdt from trust wallet to redot pay');
+
+    expect(find.text('Exchange 15 USDT → 14.99 USD · Trust Wallet · → RedotPay'),
+        findsOneWidget);
+    expect(find.text('Received amount estimated at 1 USDT = 0.99912 USD.'),
+        findsOneWidget);
+  });
+
   testWidgets('asks to log in again without a session', (tester) async {
     await pumpScreen(tester, loader: () async => null);
 

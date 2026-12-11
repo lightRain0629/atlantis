@@ -78,6 +78,7 @@ class CaptureOperation {
     this.date,
     this.name,
     this.summary,
+    this.explanation,
   });
 
   /// `expense`, `income`, `transfer`, `exchange`, `borrow`, `lend`,
@@ -99,6 +100,10 @@ class CaptureOperation {
   /// Written by the server, e.g. "Expense 25 TMT · Coffee · Cash (TMT)".
   final String? summary;
 
+  /// How the parser read it. On an exchange whose received amount the server
+  /// estimated from the rate table, it says so.
+  final String? explanation;
+
   factory CaptureOperation.fromJson(Map<String, dynamic> json) {
     final counterparty = json['counterparty'];
     return CaptureOperation(
@@ -114,6 +119,7 @@ class CaptureOperation {
       date: JsonParsing.parseString(json['date']),
       name: JsonParsing.parseString(json['name']),
       summary: JsonParsing.parseString(json['summary']),
+      explanation: JsonParsing.parseString(json['explanation']),
     );
   }
 }
@@ -140,6 +146,78 @@ class CaptureQuestion {
               .where((o) => o.isNotEmpty)
               .toList()
           : const [],
+    );
+  }
+}
+
+/// One problem a `422 validation_failed` names by [code], from the body's
+/// `details`: `currency_mismatch` (a transfer between accounts in different
+/// currencies), `same_currency` (an exchange within one currency) or
+/// `currency_not_source` (an amount the source account doesn't hold).
+/// [message] is the server's own wording, in the capture's locale.
+class CaptureErrorDetail {
+  const CaptureErrorDetail({
+    required this.code,
+    this.operationIndex,
+    this.message,
+    this.accountName,
+    this.accountCurrency,
+    this.toAccountName,
+    this.toAccountCurrency,
+    this.currency,
+  });
+
+  final String code;
+  final int? operationIndex;
+  final String? message;
+  final String? accountName;
+  final String? accountCurrency;
+  final String? toAccountName;
+  final String? toAccountCurrency;
+
+  /// The operation's currency, or the one both accounts share.
+  final String? currency;
+
+  /// "Trust Wallet (USDT)", or just the name when it already ends with its
+  /// currency ("Cash (TMT)"), as the server writes it.
+  static String? accountLabel(String? name, String? currency) {
+    if (name == null || name.isEmpty) return null;
+    if (currency == null || currency.isEmpty) return name;
+    final suffix = '($currency)';
+    return name.endsWith(suffix) ? name : '$name $suffix';
+  }
+
+  String? get accountLabelText => accountLabel(accountName, accountCurrency);
+  String? get toAccountLabelText =>
+      accountLabel(toAccountName, toAccountCurrency);
+
+  /// The details of a 422 body; unknown shapes are skipped.
+  static List<CaptureErrorDetail> listFromJson(dynamic value) {
+    if (value is! List) return const [];
+    return value
+        .whereType<Map>()
+        .map((item) => CaptureErrorDetail.fromJson(item.cast<String, dynamic>()))
+        .where((detail) => detail.code.isNotEmpty)
+        .toList();
+  }
+
+  factory CaptureErrorDetail.fromJson(Map<String, dynamic> json) {
+    final account = json['account'];
+    final toAccount = json['to_account'];
+    return CaptureErrorDetail(
+      code: JsonParsing.parseString(json['code']) ?? '',
+      operationIndex: JsonParsing.parseInt(json['operation_index']),
+      message: JsonParsing.parseString(json['message']),
+      accountName:
+          account is Map ? JsonParsing.parseString(account['name']) : null,
+      accountCurrency:
+          account is Map ? JsonParsing.parseString(account['currency']) : null,
+      toAccountName:
+          toAccount is Map ? JsonParsing.parseString(toAccount['name']) : null,
+      toAccountCurrency: toAccount is Map
+          ? JsonParsing.parseString(toAccount['currency'])
+          : null,
+      currency: JsonParsing.parseString(json['currency']),
     );
   }
 }

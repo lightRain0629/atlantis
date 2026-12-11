@@ -380,7 +380,7 @@ void main() {
 
       final reopened = coordinator();
       final context = await reopened.loadContext();
-      expect(context?.accounts, hasLength(7));
+      expect(context?.accounts, hasLength(9));
       expect(context?.history.first.name, 'Coffee');
     });
 

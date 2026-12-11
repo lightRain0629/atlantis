@@ -173,6 +173,44 @@ void main() {
       expect(result['message'], 'text is too long');
     });
 
+    test('keeps a 422\'s per-operation errors and coded details', () async {
+      final service = CaptureService(
+        client: MockClient((_) async => json({
+              'error': 'validation_failed',
+              'message': 'Trust Wallet (USDT) and RedotPay (USD) use different currencies.',
+              'errors': [
+                'operations[0].to_account_id has a different currency (USD); use kind exchange',
+              ],
+              'details': [
+                {
+                  'operation_index': 0,
+                  'field': 'to_account_id',
+                  'code': 'currency_mismatch',
+                  'message': 'Trust Wallet (USDT) and RedotPay (USD) use different currencies.',
+                  'account': {'id': 'a1', 'name': 'Trust Wallet', 'currency': 'USDT'},
+                  'to_account': {'id': 'a2', 'name': 'RedotPay', 'currency': 'USD'},
+                },
+                'not a detail',
+              ],
+            }, 422)),
+      );
+
+      final result =
+          await service.confirm(accessToken: 't', captureId: 'cap_1');
+
+      expect(result['success'], isFalse);
+      expect(result['errors'], [
+        'operations[0].to_account_id has a different currency (USD); use kind exchange',
+      ]);
+      final details = result['details'] as List<CaptureErrorDetail>;
+      expect(details, hasLength(1));
+      expect(details.single.code, 'currency_mismatch');
+      expect(details.single.operationIndex, 0);
+      expect(details.single.accountLabelText, 'Trust Wallet (USDT)');
+      expect(details.single.toAccountLabelText, 'RedotPay (USD)');
+      expect(CaptureErrorDetail.accountLabel('Cash (TMT)', 'TMT'), 'Cash (TMT)');
+    });
+
     test('maps 401 to unauthorized', () async {
       final service = CaptureService(
         client: MockClient((_) async => json({'error': 'unauthorized'}, 401)),
