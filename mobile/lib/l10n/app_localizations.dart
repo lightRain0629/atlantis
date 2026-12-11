@@ -802,13 +802,13 @@ abstract class AppLocalizations {
   /// **'Link Your Account'**
   String get ssoOnboardingTitle;
 
-  /// Tab label for linking an existing Sure account via SSO.
+  /// Tab label for linking an existing Atlantis account via SSO.
   ///
   /// In en, this message translates to:
   /// **'Link existing'**
   String get ssoOnboardingTabLink;
 
-  /// Tab label for creating a new Sure account via SSO.
+  /// Tab label for creating a new Atlantis account via SSO.
   ///
   /// In en, this message translates to:
   /// **'Create new'**
@@ -949,7 +949,7 @@ abstract class AppLocalizations {
   /// Subtitle below the headline on the backend configuration screen.
   ///
   /// In en, this message translates to:
-  /// **'Update your Sure server URL'**
+  /// **'Update your Atlantis server URL'**
   String get backendConfigSubtitle;
 
   /// Label for the example URLs info box on the config screen.
@@ -961,7 +961,7 @@ abstract class AppLocalizations {
   /// Label for the server URL field on the config screen.
   ///
   /// In en, this message translates to:
-  /// **'Sure server URL'**
+  /// **'Atlantis server URL'**
   String get backendConfigUrlLabel;
 
   /// Hint text for the server URL field.
@@ -1483,7 +1483,7 @@ abstract class AppLocalizations {
   /// Heading above the displayed server URL on the login screen.
   ///
   /// In en, this message translates to:
-  /// **'Sure server URL:'**
+  /// **'Atlantis server URL:'**
   String get loginServerUrlHeading;
 
   /// Button label to open the API key login dialog.
@@ -1849,7 +1849,7 @@ abstract class AppLocalizations {
   /// Error shown when the server returns a non-success status during the connection test.
   ///
   /// In en, this message translates to:
-  /// **'Server responded with status {code}. Please check if this is a Sure backend server.'**
+  /// **'Server responded with status {code}. Please check if this is an Atlantis backend server.'**
   String backendConfigServerError(int code);
 
   /// Error shown when the connection test fails with an exception.
@@ -2059,13 +2059,13 @@ abstract class AppLocalizations {
   /// Explains how to create a budget when none exists for the selected month.
   ///
   /// In en, this message translates to:
-  /// **'Budgets are created in Sure on the web. Open Budgets there to set one up for this month.'**
+  /// **'Budgets are created in Atlantis on the web. Open Budgets there to set one up for this month.'**
   String get budgetsNoBudgetMessage;
 
   /// Shown when a budget exists for the month but has no amounts set.
   ///
   /// In en, this message translates to:
-  /// **'No spending limits are set for this month yet. Set them up in Sure on the web.'**
+  /// **'No spending limits are set for this month yet. Set them up in Atlantis on the web.'**
   String get budgetsNotSetUpMessage;
 
   /// Shown when no category line has a budget or spending.
@@ -2263,7 +2263,7 @@ abstract class AppLocalizations {
   /// Error state message when the device is offline and no report is loaded.
   ///
   /// In en, this message translates to:
-  /// **'You\'re offline. Cash flow is calculated by your Sure server, so it needs a connection.'**
+  /// **'You\'re offline. Cash flow is calculated by your Atlantis server, so it needs a connection.'**
   String get cashFlowOffline;
 
   /// Badge shown when the displayed report could not be refreshed.
@@ -2721,6 +2721,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Debt collected'**
   String get captureKindCollectDebt;
+
+  /// Heading when the capture couldn't reach the server and waits on the phone to be sent later.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline, will sync'**
+  String get captureQueuedTitle;
+
+  /// Explains what happens to a capture saved offline.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to the server as soon as it can be reached. If it needs a check, you\'ll find it here under “Waiting for you”.'**
+  String get captureQueuedBody;
+
+  /// How many captures wait on the phone to be sent to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 entry waiting to sync} other{{count} entries waiting to sync}}'**
+  String capturePendingCount(int count);
+
+  /// Button that sends the captures waiting on the phone right away.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get captureSyncNow;
+
+  /// Heading above earlier captures that still need the user to confirm or answer them.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get captureWaitingTitle;
 }
 
 class _AppLocalizationsDelegate

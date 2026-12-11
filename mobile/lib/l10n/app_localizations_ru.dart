@@ -463,13 +463,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backendConfigTitle => 'Настройка';
 
   @override
-  String get backendConfigSubtitle => 'Укажите адрес сервера Sure';
+  String get backendConfigSubtitle => 'Укажите адрес сервера Atlantis';
 
   @override
   String get backendConfigExampleUrlsLabel => 'Примеры адресов';
 
   @override
-  String get backendConfigUrlLabel => 'Адрес сервера Sure';
+  String get backendConfigUrlLabel => 'Адрес сервера Atlantis';
 
   @override
   String get backendConfigUrlHint => 'https://app.sure.am';
@@ -781,7 +781,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginOrDivider => 'или';
 
   @override
-  String get loginServerUrlHeading => 'URL сервера Sure:';
+  String get loginServerUrlHeading => 'URL сервера Atlantis:';
 
   @override
   String get loginApiKeyLoginButton => 'Вход по API-ключу';
@@ -988,7 +988,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backendConfigServerError(int code) {
-    return 'Сервер вернул статус $code. Убедитесь, что это сервер Sure.';
+    return 'Сервер вернул статус $code. Убедитесь, что это сервер Atlantis.';
   }
 
   @override
@@ -1125,11 +1125,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get budgetsNoBudgetMessage =>
-      'Бюджеты создаются в веб-версии Sure. Откройте там раздел «Бюджеты», чтобы настроить бюджет на этот месяц.';
+      'Бюджеты создаются в веб-версии Atlantis. Откройте там раздел «Бюджеты», чтобы настроить бюджет на этот месяц.';
 
   @override
   String get budgetsNotSetUpMessage =>
-      'Лимиты расходов на этот месяц ещё не заданы. Настройте их в веб-версии Sure.';
+      'Лимиты расходов на этот месяц ещё не заданы. Настройте их в веб-версии Atlantis.';
 
   @override
   String get budgetsNoCategories =>
@@ -1244,7 +1244,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cashFlowOffline =>
-      'Нет подключения к сети. Денежный поток рассчитывает ваш сервер Sure, поэтому нужно подключение.';
+      'Нет подключения к сети. Денежный поток рассчитывает ваш сервер Atlantis, поэтому нужно подключение.';
 
   @override
   String get cashFlowOutdated => 'Устарело';
@@ -1495,4 +1495,30 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get captureKindCollectDebt => 'Получил долг';
+
+  @override
+  String get captureQueuedTitle => 'Сохранено офлайн, отправлю позже';
+
+  @override
+  String get captureQueuedBody =>
+      'Запись уйдёт на сервер, как только он станет доступен. Если её нужно проверить, она появится здесь в разделе «Ждут вас».';
+
+  @override
+  String capturePendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count записи ждут отправки',
+      many: '$count записей ждут отправки',
+      few: '$count записи ждут отправки',
+      one: '$count запись ждёт отправки',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get captureSyncNow => 'Отправить сейчас';
+
+  @override
+  String get captureWaitingTitle => 'Ждут вас';
 }

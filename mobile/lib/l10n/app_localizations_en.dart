@@ -461,13 +461,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backendConfigTitle => 'Configuration';
 
   @override
-  String get backendConfigSubtitle => 'Update your Sure server URL';
+  String get backendConfigSubtitle => 'Update your Atlantis server URL';
 
   @override
   String get backendConfigExampleUrlsLabel => 'Example URLs';
 
   @override
-  String get backendConfigUrlLabel => 'Sure server URL';
+  String get backendConfigUrlLabel => 'Atlantis server URL';
 
   @override
   String get backendConfigUrlHint => 'https://app.sure.am';
@@ -774,7 +774,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginOrDivider => 'or';
 
   @override
-  String get loginServerUrlHeading => 'Sure server URL:';
+  String get loginServerUrlHeading => 'Atlantis server URL:';
 
   @override
   String get loginApiKeyLoginButton => 'API-Key Login';
@@ -982,7 +982,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backendConfigServerError(int code) {
-    return 'Server responded with status $code. Please check if this is a Sure backend server.';
+    return 'Server responded with status $code. Please check if this is an Atlantis backend server.';
   }
 
   @override
@@ -1119,11 +1119,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetsNoBudgetMessage =>
-      'Budgets are created in Sure on the web. Open Budgets there to set one up for this month.';
+      'Budgets are created in Atlantis on the web. Open Budgets there to set one up for this month.';
 
   @override
   String get budgetsNotSetUpMessage =>
-      'No spending limits are set for this month yet. Set them up in Sure on the web.';
+      'No spending limits are set for this month yet. Set them up in Atlantis on the web.';
 
   @override
   String get budgetsNoCategories =>
@@ -1237,7 +1237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cashFlowOffline =>
-      'You\'re offline. Cash flow is calculated by your Sure server, so it needs a connection.';
+      'You\'re offline. Cash flow is calculated by your Atlantis server, so it needs a connection.';
 
   @override
   String get cashFlowOutdated => 'Outdated';
@@ -1489,4 +1489,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get captureKindCollectDebt => 'Debt collected';
+
+  @override
+  String get captureQueuedTitle => 'Saved offline, will sync';
+
+  @override
+  String get captureQueuedBody =>
+      'It goes to the server as soon as it can be reached. If it needs a check, you\'ll find it here under “Waiting for you”.';
+
+  @override
+  String capturePendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries waiting to sync',
+      one: '1 entry waiting to sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get captureSyncNow => 'Sync now';
+
+  @override
+  String get captureWaitingTitle => 'Waiting for you';
 }
