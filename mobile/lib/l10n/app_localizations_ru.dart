@@ -36,1365 +36,1372 @@ class AppLocalizationsRu extends AppLocalizations {
   String get commonUndo => 'Отменить';
 
   @override
-  String get chatSuggestionNetWorth => 'What is my current net worth?';
+  String get chatSuggestionNetWorth => 'Какова моя чистая стоимость сейчас?';
 
   @override
   String get chatSuggestionSpending =>
-      'How has my spending changed this month?';
+      'Как изменились мои расходы в этом месяце?';
 
   @override
-  String get chatSuggestionSavings => 'How can I improve my savings rate?';
+  String get chatSuggestionSavings => 'Как мне увеличить долю сбережений?';
 
   @override
-  String get chatSuggestionExpenses => 'What are my biggest expenses lately?';
+  String get chatSuggestionExpenses =>
+      'Какие у меня самые крупные расходы в последнее время?';
 
   @override
-  String get loginEmailLabel => 'Email';
+  String get loginEmailLabel => 'Эл. почта';
 
   @override
-  String get loginEmailRequired => 'Email is required';
+  String get loginEmailRequired => 'Укажите эл. почту';
 
   @override
-  String get loginEmailInvalid => 'Please enter a valid email';
+  String get loginEmailInvalid => 'Введите корректный адрес эл. почты';
 
   @override
-  String get loginPasswordLabel => 'Password';
+  String get loginPasswordLabel => 'Пароль';
 
   @override
-  String get loginPasswordRequired => 'Password is required';
+  String get loginPasswordRequired => 'Укажите пароль';
 
   @override
-  String get loginSignIn => 'Sign in';
+  String get loginSignIn => 'Войти';
 
   @override
-  String get loginSignInWithGoogle => 'Sign in with Google';
+  String get loginSignInWithGoogle => 'Войти через Google';
 
   @override
-  String get loginMfaLabel => 'Authentication Code';
+  String get loginMfaLabel => 'Код подтверждения';
 
   @override
-  String get loginApiKeyLabel => 'API Key';
+  String get loginApiKeyLabel => 'API-ключ';
 
   @override
-  String get navHome => 'Home';
+  String get navHome => 'Главная';
 
   @override
-  String get navIntro => 'Intro';
+  String get navIntro => 'Начало';
 
   @override
-  String get navAssistant => 'Assistant';
+  String get navAssistant => 'Помощник';
 
   @override
-  String get navMore => 'More';
+  String get navMore => 'Ещё';
 
   @override
-  String get dashboardSyncError => 'Sync failed';
+  String get dashboardSyncError => 'Ошибка синхронизации';
 
   @override
-  String get dashboardSyncFailed => 'Sync failed. Please try again.';
+  String get dashboardSyncFailed =>
+      'Не удалось синхронизировать. Попробуйте снова.';
 
   @override
-  String get dashboardRefreshing => 'Refreshing accounts…';
+  String get dashboardRefreshing => 'Обновляем счета…';
 
   @override
-  String get dashboardAccountsUpdated => 'Accounts updated';
+  String get dashboardAccountsUpdated => 'Счета обновлены';
 
   @override
-  String get dashboardSyncing => 'Syncing data from server…';
+  String get dashboardSyncing => 'Синхронизация с сервером…';
 
   @override
-  String get dashboardSynced => 'Synced';
+  String get dashboardSynced => 'Синхронизировано';
 
   @override
-  String get dashboardErrorLoadingAccounts => 'Failed to load accounts';
+  String get dashboardErrorLoadingAccounts => 'Не удалось загрузить счета';
 
   @override
-  String get dashboardNoAccounts => 'No accounts yet';
+  String get dashboardNoAccounts => 'Счетов пока нет';
 
   @override
   String get dashboardNoAccountsSubtitle =>
-      'Add accounts in the web app to see them here.';
+      'Добавьте счета в веб-версии, чтобы они появились здесь.';
 
   @override
-  String get dashboardFilterEmpty => 'No accounts match the current filter';
+  String get dashboardFilterEmpty => 'Нет счетов, подходящих под фильтр';
 
   @override
-  String get chatListTitle => 'Chats';
+  String get chatListTitle => 'Чаты';
 
   @override
-  String get chatListNewChat => 'New chat';
+  String get chatListNewChat => 'Новый чат';
 
   @override
-  String get chatListEmpty => 'No chats yet';
+  String get chatListEmpty => 'Чатов пока нет';
 
   @override
-  String get chatListEmptySubtitle =>
-      'Start a conversation with your AI assistant';
+  String get chatListEmptySubtitle => 'Начните разговор с ИИ-помощником';
 
   @override
-  String get chatListDeleteTitle => 'Delete Chat';
+  String get chatListDeleteTitle => 'Удалить чат';
 
   @override
-  String get chatConversationNewTitle => 'New Conversation';
+  String get chatConversationNewTitle => 'Новый разговор';
 
   @override
-  String get chatConversationMessageHint => 'Ask anything about your finances…';
+  String get chatConversationMessageHint =>
+      'Спросите что угодно о своих финансах…';
 
   @override
   String chatConversationGreetingWithName(String firstName) {
-    return 'Hi $firstName, how can I help?';
+    return 'Здравствуйте, $firstName! Чем могу помочь?';
   }
 
   @override
-  String get chatConversationGreetingNoName => 'Hi there, how can I help?';
+  String get chatConversationGreetingNoName => 'Здравствуйте! Чем могу помочь?';
 
   @override
-  String get transactionFormNewTitle => 'New Transaction';
+  String get transactionFormNewTitle => 'Новая операция';
 
   @override
-  String get transactionFormTypeLabel => 'Type';
+  String get transactionFormTypeLabel => 'Тип';
 
   @override
-  String get transactionFormTypeExpense => 'Expense';
+  String get transactionFormTypeExpense => 'Расход';
 
   @override
-  String get transactionFormTypeIncome => 'Income';
+  String get transactionFormTypeIncome => 'Доход';
 
   @override
-  String get transactionFormAmountLabel => 'Amount';
+  String get transactionFormAmountLabel => 'Сумма';
 
   @override
-  String get transactionFormAmountRequired => 'Amount is required';
+  String get transactionFormAmountRequired => 'Укажите сумму';
 
   @override
-  String get transactionFormAmountInvalid => 'Please enter a valid amount';
+  String get transactionFormAmountInvalid => 'Введите корректную сумму';
 
   @override
-  String get transactionFormDateLabel => 'Date';
+  String get transactionFormDateLabel => 'Дата';
 
   @override
-  String get transactionFormNameLabel => 'Name';
+  String get transactionFormNameLabel => 'Название';
 
   @override
-  String get transactionFormCategoryLabel => 'Category';
+  String get transactionFormCategoryLabel => 'Категория';
 
   @override
-  String get transactionEditTitle => 'Edit Transaction';
+  String get transactionEditTitle => 'Изменить операцию';
 
   @override
-  String get transactionEditNameLabel => 'Name';
+  String get transactionEditNameLabel => 'Название';
 
   @override
-  String get transactionEditNameRequired => 'Name is required';
+  String get transactionEditNameRequired => 'Укажите название';
 
   @override
-  String get transactionEditNotesLabel => 'Notes';
+  String get transactionEditNotesLabel => 'Заметки';
 
   @override
-  String get transactionEditCategoryLabel => 'Category';
+  String get transactionEditCategoryLabel => 'Категория';
 
   @override
-  String get transactionEditMerchantLabel => 'Merchant';
+  String get transactionEditMerchantLabel => 'Продавец';
 
   @override
-  String get transactionEditTagsLabel => 'Tags';
+  String get transactionEditTagsLabel => 'Теги';
 
   @override
-  String get transactionEditSaving => 'Saving…';
+  String get transactionEditSaving => 'Сохранение…';
 
   @override
-  String get transactionsListDeleteTitle => 'Delete Transaction';
+  String get transactionsListDeleteTitle => 'Удалить операцию';
 
   @override
   String transactionsListDeleteSingleContent(String name) {
-    return 'Are you sure you want to delete \"$name\"?';
+    return 'Удалить «$name»?';
   }
 
   @override
-  String get transactionsListDeleteMultiTitle => 'Delete Transactions';
+  String get transactionsListDeleteMultiTitle => 'Удалить операции';
 
   @override
   String get transactionsListDeleteMultiContent =>
-      'Are you sure you want to delete the selected transactions?';
+      'Удалить выбранные операции?';
 
   @override
-  String get transactionsListEmpty => 'No transactions';
+  String get transactionsListEmpty => 'Нет операций';
 
   @override
-  String get transactionsListAuthFailed =>
-      'Authentication failed: Please log in again';
+  String get transactionsListAuthFailed => 'Ошибка авторизации: войдите снова';
 
   @override
-  String get transactionsListNoTransactionsYet => 'No transactions yet';
+  String get transactionsListNoTransactionsYet => 'Операций пока нет';
 
   @override
   String get transactionsListEmptyAddFirst =>
-      'Tap + to add your first transaction';
+      'Нажмите +, чтобы добавить первую операцию';
 
   @override
-  String get transactionsListNoCategoryMatch =>
-      'No transactions match this category';
+  String get transactionsListNoCategoryMatch => 'Нет операций в этой категории';
 
   @override
-  String get transactionsListRetry => 'Retry';
+  String get transactionsListRetry => 'Повторить';
 
   @override
-  String get transactionsListDeletedSuccess => 'Transaction deleted';
+  String get transactionsListDeletedSuccess => 'Операция удалена';
 
   @override
   String get transactionsListSingleDeleteFailed =>
-      'Failed to delete transaction';
+      'Не удалось удалить операцию';
 
   @override
   String transactionsListDeletedMulti(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count transactions',
-      one: 'Deleted $count transaction',
+      other: 'Удалено $count операции',
+      many: 'Удалено $count операций',
+      few: 'Удалено $count операции',
+      one: 'Удалена $count операция',
     );
     return '$_temp0';
   }
 
   @override
-  String get transactionsListDeleteFailed => 'Failed to delete transactions';
+  String get transactionsListDeleteFailed => 'Не удалось удалить операции';
 
   @override
   String get transactionsListDeleteNoToken =>
-      'Failed to delete: No access token';
+      'Не удалось удалить: нет токена доступа';
 
   @override
-  String get transactionsListUndoTitle => 'Undo Transaction';
+  String get transactionsListUndoTitle => 'Отменить операцию';
 
   @override
   String get transactionsListUndoRemovePending =>
-      'Remove this pending transaction?';
+      'Удалить эту ожидающую операцию?';
 
   @override
-  String get transactionsListUndoRestoreConfirm => 'Restore this transaction?';
+  String get transactionsListUndoRestoreConfirm => 'Восстановить эту операцию?';
 
   @override
-  String get transactionsListUndoPendingRemoved =>
-      'Pending transaction removed';
+  String get transactionsListUndoPendingRemoved => 'Ожидающая операция удалена';
 
   @override
-  String get transactionsListUndoRestored => 'Transaction restored';
+  String get transactionsListUndoRestored => 'Операция восстановлена';
 
   @override
-  String get transactionsListUndoFailed => 'Failed to undo transaction';
+  String get transactionsListUndoFailed => 'Не удалось отменить операцию';
 
   @override
-  String get settingsSectionDisplay => 'Display';
+  String get settingsSectionDisplay => 'Отображение';
 
   @override
-  String get settingsSectionConnection => 'Connection';
+  String get settingsSectionConnection => 'Подключение';
 
   @override
-  String get settingsSectionDataManagement => 'Data Management';
+  String get settingsSectionDataManagement => 'Управление данными';
 
   @override
-  String get settingsSectionSecurity => 'Security';
+  String get settingsSectionSecurity => 'Безопасность';
 
   @override
-  String get settingsSectionDangerZone => 'Danger Zone';
+  String get settingsSectionDangerZone => 'Опасная зона';
 
   @override
-  String get settingsThemeLabel => 'Theme';
+  String get settingsThemeLabel => 'Тема';
 
   @override
-  String get settingsThemeSystem => 'System';
+  String get settingsThemeSystem => 'Системная';
 
   @override
-  String get settingsThemeLight => 'Light';
+  String get settingsThemeLight => 'Светлая';
 
   @override
-  String get settingsThemeDark => 'Dark';
+  String get settingsThemeDark => 'Тёмная';
 
   @override
-  String get settingsProxyHeadersLabel => 'Custom Proxy Headers';
+  String get settingsProxyHeadersLabel => 'Свои заголовки прокси';
 
   @override
-  String get settingsPrivacyHideAmountsLabel => 'Hide amounts';
+  String get settingsPrivacyHideAmountsLabel => 'Скрывать суммы';
 
   @override
   String get settingsPrivacyHideAmountsContent =>
-      'Mask money values across the app';
+      'Скрывать денежные суммы во всём приложении';
 
   @override
-  String get settingsBiometricLabel => 'Biometric Lock';
+  String get settingsBiometricLabel => 'Биометрическая блокировка';
 
   @override
-  String get settingsBiometricEnable => 'Enable biometric lock?';
+  String get settingsBiometricEnable => 'Включить биометрическую блокировку?';
 
   @override
   String get settingsBiometricEnableContent =>
-      'Require biometric authentication when resuming the app.';
+      'Запрашивать биометрию при возвращении в приложение.';
 
   @override
-  String get settingsCheckForUpdates => 'Check for Updates';
+  String get settingsCheckForUpdates => 'Проверить обновления';
 
   @override
-  String get settingsUpdateAvailableTitle => 'Update Available';
+  String get settingsUpdateAvailableTitle => 'Доступно обновление';
 
   @override
   String settingsUpdateAvailableContent(String version) {
-    return 'Version $version is available. Update now?';
+    return 'Доступна версия $version. Обновить сейчас?';
   }
 
   @override
-  String get settingsUpdateNewerVersionFallback => 'a newer version';
+  String get settingsUpdateNewerVersionFallback => 'новее';
 
   @override
-  String get settingsUpdateNow => 'Update Now';
+  String get settingsUpdateNow => 'Обновить';
 
   @override
-  String get settingsNoUpdateAvailable => 'You\'re on the latest version.';
+  String get settingsNoUpdateAvailable => 'У вас последняя версия.';
 
   @override
-  String get settingsUpdateError => 'Could not check for updates.';
+  String get settingsUpdateError => 'Не удалось проверить обновления.';
 
   @override
-  String get settingsClearDataTitle => 'Clear All Data';
+  String get settingsClearDataTitle => 'Очистить все данные';
 
   @override
   String get settingsClearDataContent =>
-      'This will remove all locally cached data. Your data on the server will not be affected.';
+      'Все данные, сохранённые на устройстве, будут удалены. Данные на сервере не пострадают.';
 
   @override
-  String get settingsClearData => 'Clear Data';
+  String get settingsClearData => 'Очистить';
 
   @override
-  String get settingsClearDataSuccess => 'Local data cleared';
+  String get settingsClearDataSuccess => 'Локальные данные удалены';
 
   @override
-  String get settingsDeleteAccountTitle => 'Delete Account';
+  String get settingsDeleteAccountTitle => 'Удалить аккаунт';
 
   @override
-  String get settingsDeleteAccount => 'Delete Account';
+  String get settingsDeleteAccount => 'Удалить аккаунт';
 
   @override
-  String get settingsSignOutTitle => 'Sign Out';
+  String get settingsSignOutTitle => 'Выход';
 
   @override
-  String get settingsSignOutContent => 'Are you sure you want to sign out?';
+  String get settingsSignOutContent => 'Вы уверены, что хотите выйти?';
 
   @override
-  String get settingsSignOut => 'Sign Out';
+  String get settingsSignOut => 'Выйти';
 
   @override
-  String get settingsDebugLogs => 'Debug Logs';
+  String get settingsDebugLogs => 'Журнал отладки';
 
   @override
-  String get ssoOnboardingTitle => 'Link Your Account';
+  String get ssoOnboardingTitle => 'Привязка аккаунта';
 
   @override
-  String get ssoOnboardingTabLink => 'Link existing';
+  String get ssoOnboardingTabLink => 'Привязать';
 
   @override
-  String get ssoOnboardingTabCreate => 'Create new';
+  String get ssoOnboardingTabCreate => 'Создать';
 
   @override
-  String get ssoOnboardingFirstNameLabel => 'First Name';
+  String get ssoOnboardingFirstNameLabel => 'Имя';
 
   @override
-  String get ssoOnboardingLastNameLabel => 'Last Name';
+  String get ssoOnboardingLastNameLabel => 'Фамилия';
 
   @override
-  String get ssoOnboardingLinkButton => 'Link Account';
+  String get ssoOnboardingLinkButton => 'Привязать аккаунт';
 
   @override
-  String get ssoOnboardingCreateButton => 'Create Account';
+  String get ssoOnboardingCreateButton => 'Создать аккаунт';
 
   @override
-  String get ssoOnboardingAcceptInvitation => 'Accept Invitation';
+  String get ssoOnboardingAcceptInvitation => 'Принять приглашение';
 
   @override
-  String get calendarTitle => 'Account Calendar';
+  String get calendarTitle => 'Календарь счёта';
 
   @override
-  String get calendarAccountTypeSection => 'Account Type';
+  String get calendarAccountTypeSection => 'Тип счёта';
 
   @override
-  String get calendarSegmentAssets => 'Assets';
+  String get calendarSegmentAssets => 'Активы';
 
   @override
-  String get calendarSegmentLiabilities => 'Liabilities';
+  String get calendarSegmentLiabilities => 'Обязательства';
 
   @override
-  String get calendarSelectAccount => 'Select Account';
+  String get calendarSelectAccount => 'Выберите счёт';
 
   @override
-  String get calendarMonthlyChange => 'Monthly Change';
+  String get calendarMonthlyChange => 'Изменение за месяц';
 
   @override
-  String get calendarNoTransactions => 'No transactions on this day';
+  String get calendarNoTransactions => 'В этот день операций нет';
 
   @override
-  String get moreCalendar => 'Account Calendar';
+  String get moreCalendar => 'Календарь счёта';
 
   @override
-  String get moreCalendarSubtitle => 'View monthly balance changes by account';
+  String get moreCalendarSubtitle =>
+      'Изменения баланса по месяцам для каждого счёта';
 
   @override
-  String get moreRecentTransactions => 'Recent Transactions';
+  String get moreRecentTransactions => 'Последние операции';
 
   @override
   String get moreRecentTransactionsSubtitle =>
-      'View recent transactions across all accounts';
+      'Последние операции по всем счетам';
 
   @override
-  String get biometricTitle => 'App Locked';
+  String get biometricTitle => 'Приложение заблокировано';
 
   @override
-  String get biometricSubtitle => 'Authenticate to continue';
+  String get biometricSubtitle => 'Подтвердите личность, чтобы продолжить';
 
   @override
-  String get biometricUnlock => 'Unlock';
+  String get biometricUnlock => 'Разблокировать';
 
   @override
-  String get biometricAuthenticating => 'Authenticating…';
+  String get biometricAuthenticating => 'Проверка…';
 
   @override
-  String get biometricLogOut => 'Log out';
+  String get biometricLogOut => 'Выйти';
 
   @override
-  String get backendConfigTitle => 'Configuration';
+  String get backendConfigTitle => 'Настройка';
 
   @override
-  String get backendConfigSubtitle => 'Update your Sure server URL';
+  String get backendConfigSubtitle => 'Укажите адрес сервера Sure';
 
   @override
-  String get backendConfigExampleUrlsLabel => 'Example URLs';
+  String get backendConfigExampleUrlsLabel => 'Примеры адресов';
 
   @override
-  String get backendConfigUrlLabel => 'Sure server URL';
+  String get backendConfigUrlLabel => 'Адрес сервера Sure';
 
   @override
   String get backendConfigUrlHint => 'https://app.sure.am';
 
   @override
-  String get backendConfigProxyHeadersLabel => 'Custom proxy headers';
+  String get backendConfigProxyHeadersLabel => 'Свои заголовки прокси';
 
   @override
   String get backendConfigProxyHeadersSubtitle =>
-      'Optional headers for a reverse proxy or auth gateway';
+      'Необязательные заголовки для обратного прокси или шлюза авторизации';
 
   @override
   String backendConfigProxyHeadersCount(int count) {
-    return '$count configured';
+    return 'Настроено: $count';
   }
 
   @override
-  String get backendConfigTesting => 'Testing…';
+  String get backendConfigTesting => 'Проверка…';
 
   @override
-  String get backendConfigTestButton => 'Test Connection';
+  String get backendConfigTestButton => 'Проверить подключение';
 
   @override
-  String get backendConfigContinueButton => 'Continue';
+  String get backendConfigContinueButton => 'Продолжить';
 
   @override
   String get backendConfigChangeHint =>
-      'You can change this later in the settings.';
+      'Это можно изменить позже в настройках.';
 
   @override
-  String get recentTransactionsTitle => 'Recent Transactions';
+  String get recentTransactionsTitle => 'Последние операции';
 
   @override
-  String get recentTransactionsEmpty => 'No Transactions';
+  String get recentTransactionsEmpty => 'Нет операций';
 
   @override
-  String get recentTransactionsDisplayLimit => 'Display Limit';
+  String get recentTransactionsDisplayLimit => 'Сколько показывать';
 
   @override
   String recentTransactionsShowN(int count) {
-    return 'Show $count';
+    return 'Показать $count';
   }
 
   @override
-  String get recentTransactionsPullToRefresh => 'Pull to refresh';
+  String get recentTransactionsPullToRefresh => 'Потяните вниз, чтобы обновить';
 
   @override
-  String get logViewerTitle => 'Debug Logs';
+  String get logViewerTitle => 'Журнал отладки';
 
   @override
-  String get logViewerFilterAll => 'All';
+  String get logViewerFilterAll => 'Все';
 
   @override
-  String get logViewerFilterInfo => 'Info';
+  String get logViewerFilterInfo => 'Инфо';
 
   @override
-  String get logViewerFilterWarning => 'Warning';
+  String get logViewerFilterWarning => 'Предупреждения';
 
   @override
-  String get logViewerFilterError => 'Error';
+  String get logViewerFilterError => 'Ошибки';
 
   @override
-  String get logViewerFilterDebug => 'Debug';
+  String get logViewerFilterDebug => 'Отладка';
 
   @override
-  String get logViewerAutoScrollEnable => 'Enable auto-scroll';
+  String get logViewerAutoScrollEnable => 'Включить автопрокрутку';
 
   @override
-  String get logViewerAutoScrollDisable => 'Disable auto-scroll';
+  String get logViewerAutoScrollDisable => 'Выключить автопрокрутку';
 
   @override
-  String get logViewerCopyLogs => 'Copy logs';
+  String get logViewerCopyLogs => 'Скопировать журнал';
 
   @override
-  String get logViewerClearLogs => 'Clear logs';
+  String get logViewerClearLogs => 'Очистить журнал';
 
   @override
-  String get logViewerLogsCopied => 'Logs copied to clipboard';
+  String get logViewerLogsCopied => 'Журнал скопирован в буфер обмена';
 
   @override
-  String get logViewerEmpty => 'No logs yet';
+  String get logViewerEmpty => 'Записей в журнале пока нет';
 
   @override
-  String get connectivityOffline => 'You are offline';
+  String get connectivityOffline => 'Нет подключения к сети';
 
   @override
   String connectivityPendingSync(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count transactions pending sync',
-      one: '$count transaction pending sync',
+      other: '$count операции ждут синхронизации',
+      many: '$count операций ждут синхронизации',
+      few: '$count операции ждут синхронизации',
+      one: '$count операция ждёт синхронизации',
     );
     return '$_temp0';
   }
 
   @override
-  String get connectivitySyncNow => 'Sync Now';
+  String get connectivitySyncNow => 'Синхронизировать';
 
   @override
-  String get proxyHeadersAddHeader => 'Add header';
+  String get proxyHeadersAddHeader => 'Добавить заголовок';
 
   @override
-  String get proxyHeadersNameLabel => 'Header name';
+  String get proxyHeadersNameLabel => 'Имя заголовка';
 
   @override
   String get proxyHeadersNameHint => 'X-Auth-Token';
 
   @override
-  String get proxyHeadersValueLabel => 'Header value';
+  String get proxyHeadersValueLabel => 'Значение заголовка';
 
   @override
-  String get proxyHeadersRemove => 'Remove header';
+  String get proxyHeadersRemove => 'Удалить заголовок';
 
   @override
-  String get accountDetailRefreshTooltip => 'Refresh account details';
+  String get accountDetailRefreshTooltip => 'Обновить данные счёта';
 
   @override
-  String get accountDetailRecentBalanceHistory => 'Recent balance history';
+  String get accountDetailRecentBalanceHistory => 'История баланса';
 
   @override
-  String get accountDetailTopHoldings => 'Top holdings';
+  String get accountDetailTopHoldings => 'Крупнейшие позиции';
 
   @override
-  String get accountDetailHoldingFallback => 'Holding';
+  String get accountDetailHoldingFallback => 'Позиция';
 
   @override
   String accountDetailCashChip(String amount) {
-    return 'Cash $amount';
+    return 'Наличные $amount';
   }
 
   @override
   String get biometricLockFailedRetry =>
-      'Authentication failed. Tap Unlock to try again.';
+      'Не удалось подтвердить личность. Нажмите «Разблокировать», чтобы попробовать снова.';
 
   @override
   String get settingsBiometricVerifyReason =>
-      'Verify biometric to enable app lock';
+      'Подтвердите биометрию, чтобы включить блокировку приложения';
 
   @override
-  String get settingsBiometricFailed => 'Biometric authentication failed.';
+  String get settingsBiometricFailed => 'Биометрическая проверка не пройдена.';
 
   @override
-  String get settingsUpdateOpenStoreError => 'Unable to open store link';
+  String get settingsUpdateOpenStoreError =>
+      'Не удалось открыть магазин приложений';
 
   @override
-  String get settingsClearDataFailed => 'Failed to clear local data.';
+  String get settingsClearDataFailed => 'Не удалось очистить локальные данные.';
 
   @override
   String get settingsClearDataSuccessDetailed =>
-      'Local data cleared successfully. Pull to refresh to sync from server.';
+      'Локальные данные удалены. Потяните вниз, чтобы загрузить их с сервера.';
 
   @override
-  String get settingsContactOpenLinkError => 'Unable to open link';
+  String get settingsContactOpenLinkError => 'Не удалось открыть ссылку';
 
   @override
   String get settingsResetAccountContent =>
-      'Resetting your account will delete all your accounts, categories, merchants, tags, and other data, but keep your user account intact.\n\nThis action cannot be undone. Are you sure?';
+      'При сбросе будут удалены все ваши счета, категории, продавцы, теги и другие данные, но сам аккаунт пользователя останется.\n\nЭто действие нельзя отменить. Вы уверены?';
 
   @override
-  String get settingsResetAccount => 'Reset Account';
+  String get settingsResetAccount => 'Сбросить аккаунт';
 
   @override
   String get settingsResetAccountInitiated =>
-      'Account reset has been initiated. This may take a moment.';
+      'Сброс аккаунта запущен. Это может занять немного времени.';
 
   @override
-  String get settingsResetAccountFailed => 'Failed to reset account';
+  String get settingsResetAccountFailed => 'Не удалось сбросить аккаунт';
 
   @override
   String get settingsDeleteAccountConfirmContent =>
-      'Deleting your account will permanently remove all your data and cannot be undone.\n\nAre you sure you want to delete your account?';
+      'При удалении аккаунта все ваши данные будут удалены безвозвратно.\n\nВы уверены, что хотите удалить аккаунт?';
 
   @override
-  String get settingsDeleteAccountFailed => 'Failed to delete account';
+  String get settingsDeleteAccountFailed => 'Не удалось удалить аккаунт';
 
   @override
   String get settingsProxyHeadersNote =>
-      'Headers are sent by the app with API requests. External browser SSO pages may not receive them.';
+      'Приложение отправляет эти заголовки вместе с API-запросами. Страницы входа через SSO во внешнем браузере могут их не получать.';
 
   @override
-  String get settingsProxyHeadersSaved => 'Custom proxy headers saved';
+  String get settingsProxyHeadersSaved => 'Заголовки прокси сохранены';
 
   @override
   String get settingsProxyHeadersSaveFailed =>
-      'Failed to save custom proxy headers.';
+      'Не удалось сохранить заголовки прокси.';
 
   @override
   String settingsAppVersion(String version) {
-    return 'App Version: $version';
+    return 'Версия приложения: $version';
   }
 
   @override
   String get settingsCheckForUpdatesSubtitle =>
-      'See if a newer version is available';
+      'Проверить, есть ли новая версия';
 
   @override
-  String get settingsContactUs => 'Contact us';
+  String get settingsContactUs => 'Связаться с нами';
 
   @override
-  String get settingsDebugLogsSemantics => 'Open debug logs';
+  String get settingsDebugLogsSemantics => 'Открыть журнал отладки';
 
   @override
-  String get settingsDebugLogsSubtitle => 'View app diagnostic logs';
+  String get settingsDebugLogsSubtitle => 'Диагностический журнал приложения';
 
   @override
-  String get settingsGroupByAccountType => 'Group by Account Type';
+  String get settingsGroupByAccountType => 'Группировать по типу счёта';
 
   @override
   String get settingsGroupByAccountTypeSubtitle =>
-      'Group accounts by type (Crypto, Bank, etc.)';
+      'Группировать счета по типу (криптовалюта, банк и т. д.)';
 
   @override
-  String get settingsProxyHeadersTileTitle => 'Custom proxy headers';
+  String get settingsProxyHeadersTileTitle => 'Свои заголовки прокси';
 
   @override
   String get settingsProxyHeadersTileSubtitleEmpty =>
-      'Optional headers for a reverse proxy or auth gateway';
+      'Необязательные заголовки для обратного прокси или шлюза авторизации';
 
   @override
   String settingsProxyHeadersTileSubtitleCount(int count) {
-    return '$count configured';
+    return 'Настроено: $count';
   }
 
   @override
   String get settingsClearDataTileSubtitle =>
-      'Remove all cached transactions and accounts';
+      'Удалить все сохранённые на устройстве операции и счета';
 
   @override
   String get settingsResetAccountTileSubtitle =>
-      'Delete all accounts, categories, merchants, and tags but keep your user account';
+      'Удалить все счета, категории, продавцов и теги, сохранив ваш аккаунт';
 
   @override
   String get settingsDeleteAccountTileSubtitle =>
-      'Permanently remove all your data. This cannot be undone.';
+      'Безвозвратно удалить все ваши данные. Это действие нельзя отменить.';
 
   @override
-  String get settingsUserFallback => 'User';
+  String get settingsUserFallback => 'Пользователь';
 
   @override
   String chatListDeleteMultiContent(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count chats? This cannot be undone.',
-      one: 'Delete $count chat? This cannot be undone.',
+      other: 'Удалить $count чата? Это действие нельзя отменить.',
+      many: 'Удалить $count чатов? Это действие нельзя отменить.',
+      few: 'Удалить $count чата? Это действие нельзя отменить.',
+      one: 'Удалить $count чат? Это действие нельзя отменить.',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatListDeletedSuccess => 'Chats deleted';
+  String get chatListDeletedSuccess => 'Чаты удалены';
 
   @override
-  String get chatListDeleteFailed => 'Failed to delete chats';
+  String get chatListDeleteFailed => 'Не удалось удалить чаты';
 
   @override
   String get chatListIncomplete =>
-      'Some chats may be missing. The list didn\'t finish loading.';
+      'Некоторые чаты могут отсутствовать: список загрузился не полностью.';
 
   @override
-  String get chatListError => 'Failed to load chats';
+  String get chatListError => 'Не удалось загрузить чаты';
 
   @override
-  String get chatListJustNow => 'Just now';
+  String get chatListJustNow => 'Только что';
 
   @override
   String chatListDeleteSingleContent(String title) {
-    return 'Are you sure you want to delete \"$title\"?';
+    return 'Вы уверены, что хотите удалить «$title»?';
   }
 
   @override
-  String get loginSignUpOpenError => 'Unable to open sign up page';
+  String get loginSignUpOpenError => 'Не удалось открыть страницу регистрации';
 
   @override
-  String get loginApiKeyDialogTitle => 'API Key Login';
+  String get loginApiKeyDialogTitle => 'Вход по API-ключу';
 
   @override
-  String get loginApiKeyDialogBody => 'Enter your API key to sign in.';
+  String get loginApiKeyDialogBody => 'Введите API-ключ, чтобы войти.';
 
   @override
-  String get loginApiKeyInvalid => 'Invalid API key';
+  String get loginApiKeyInvalid => 'Неверный API-ключ';
 
   @override
-  String get loginApiKeySignIn => 'Sign In';
+  String get loginApiKeySignIn => 'Войти';
 
   @override
-  String get loginDemoOrSignUpPrefix => 'Demo account or ';
+  String get loginDemoOrSignUpPrefix => 'Демо-аккаунт или ';
 
   @override
-  String get loginSignUpLink => 'Sign Up';
+  String get loginSignUpLink => 'зарегистрируйтесь';
 
   @override
   String get loginSignUpSuffix => '!';
 
   @override
   String get loginMfaInfo =>
-      'Two-factor authentication is enabled. Enter your code.';
+      'Включена двухфакторная аутентификация. Введите код.';
 
   @override
-  String get loginMfaCodeRequired => 'Please enter your authentication code';
+  String get loginMfaCodeRequired => 'Введите код аутентификации';
 
   @override
-  String get loginOrDivider => 'or';
+  String get loginOrDivider => 'или';
 
   @override
-  String get loginServerUrlHeading => 'Sure server URL:';
+  String get loginServerUrlHeading => 'URL сервера Sure:';
 
   @override
-  String get loginApiKeyLoginButton => 'API-Key Login';
+  String get loginApiKeyLoginButton => 'Вход по API-ключу';
 
   @override
-  String get loginBackendSettingsTooltip => 'Backend Settings';
+  String get loginBackendSettingsTooltip => 'Настройки сервера';
 
   @override
-  String get transactionEditSessionExpired =>
-      'Session expired. Please login again.';
+  String get transactionEditSessionExpired => 'Сессия истекла. Войдите снова.';
 
   @override
-  String get transactionEditUpdated => 'Transaction updated';
+  String get transactionEditUpdated => 'Операция обновлена';
 
   @override
-  String get transactionEditUpdateFailed => 'Failed to update transaction';
+  String get transactionEditUpdateFailed => 'Не удалось обновить операцию';
 
   @override
   String transactionEditNameMaxLength(int max) {
-    return 'Name must be $max characters or fewer';
+    return 'Название не должно превышать $max символов';
   }
 
   @override
   String get transactionEditNameInvalidChars =>
-      'Name contains unsupported characters';
+      'Название содержит недопустимые символы';
 
   @override
   String transactionEditNotesMaxLength(int max) {
-    return 'Notes must be $max characters or fewer';
+    return 'Заметки не должны превышать $max символов';
   }
 
   @override
   String get transactionEditNotesInvalidChars =>
-      'Notes contain unsupported characters';
+      'Заметки содержат недопустимые символы';
 
   @override
-  String get transactionEditNoCategory => 'No category';
+  String get transactionEditNoCategory => 'Без категории';
 
   @override
-  String get transactionEditCurrentCategory => 'Current category';
+  String get transactionEditCurrentCategory => 'Текущая категория';
 
   @override
-  String get transactionEditNoMerchant => 'No merchant';
+  String get transactionEditNoMerchant => 'Без продавца';
 
   @override
-  String get transactionEditCurrentMerchant => 'Current merchant';
+  String get transactionEditCurrentMerchant => 'Текущий продавец';
 
   @override
-  String get transactionEditNoTags => 'No tags available';
+  String get transactionEditNoTags => 'Нет доступных тегов';
 
   @override
-  String get transactionEditUnknownTag => 'Unknown tag';
+  String get transactionEditUnknownTag => 'Неизвестный тег';
 
   @override
   String get transactionEditSyncedOnly =>
-      'Only synced transactions can be edited from mobile.';
+      'В мобильном приложении можно редактировать только синхронизированные операции.';
 
   @override
-  String get transactionEditCategoryHelper => 'Choose a replacement category';
+  String get transactionEditCategoryHelper => 'Выберите новую категорию';
 
   @override
-  String get transactionEditMerchantHelper => 'Choose a replacement merchant';
+  String get transactionEditMerchantHelper => 'Выберите нового продавца';
 
   @override
-  String get transactionFormSessionExpired =>
-      'Session expired. Please login again.';
+  String get transactionFormSessionExpired => 'Сессия истекла. Войдите снова.';
 
   @override
-  String get transactionFormAmountRequiredPrompt => 'Please enter an amount';
+  String get transactionFormAmountRequiredPrompt => 'Введите сумму';
 
   @override
-  String get transactionFormAmountInvalidNumber =>
-      'Please enter a valid number';
+  String get transactionFormAmountInvalidNumber => 'Введите корректное число';
 
   @override
-  String get transactionFormAmountTooSmall => 'Amount must be greater than 0';
+  String get transactionFormAmountTooSmall => 'Сумма должна быть больше 0';
 
   @override
-  String get transactionFormCreateSuccessOnline =>
-      'Transaction created successfully';
+  String get transactionFormCreateSuccessOnline => 'Операция создана';
 
   @override
   String get transactionFormCreateSuccessOffline =>
-      'Transaction saved (will sync when online)';
+      'Операция сохранена (синхронизируется при подключении к сети)';
 
   @override
-  String get transactionFormCreateFailed => 'Failed to create transaction';
+  String get transactionFormCreateFailed => 'Не удалось создать операцию';
 
   @override
   String transactionFormGenericError(String error) {
-    return 'Error: $error';
+    return 'Ошибка: $error';
   }
 
   @override
-  String get transactionFormLess => 'Less';
+  String get transactionFormLess => 'Меньше';
 
   @override
-  String get transactionFormMore => 'More';
+  String get transactionFormMore => 'Больше';
 
   @override
-  String get transactionFormDateHelper => 'Optional (default: today)';
+  String get transactionFormDateHelper =>
+      'Необязательно (по умолчанию: сегодня)';
 
   @override
-  String get transactionFormNameHelper => 'Optional (default: SureApp)';
+  String get transactionFormNameHelper =>
+      'Необязательно (по умолчанию: SureApp)';
 
   @override
-  String get transactionFormCategoryLoading => 'Loading categories…';
+  String get transactionFormCategoryLoading => 'Загрузка категорий…';
 
   @override
-  String get transactionFormCategoryHelper => 'Optional';
+  String get transactionFormCategoryHelper => 'Необязательно';
 
   @override
-  String get transactionFormNoCategory => 'No category';
+  String get transactionFormNoCategory => 'Без категории';
 
   @override
-  String get transactionFormCreateButton => 'Create Transaction';
+  String get transactionFormCreateButton => 'Создать операцию';
 
   @override
-  String get transactionFormAmountHelper => 'Required';
+  String get transactionFormAmountHelper => 'Обязательно';
 
   @override
   String get logViewerClearConfirm =>
-      'Are you sure you want to clear all logs?';
+      'Вы уверены, что хотите очистить все логи?';
 
   @override
-  String get logViewerClear => 'Clear';
+  String get logViewerClear => 'Очистить';
 
   @override
-  String get chatConversationEditTitle => 'Edit Title';
+  String get chatConversationEditTitle => 'Изменить название';
 
   @override
-  String get chatConversationTitleLabel => 'Chat Title';
+  String get chatConversationTitleLabel => 'Название чата';
 
   @override
-  String get chatConversationRefreshTooltip => 'Refresh';
+  String get chatConversationRefreshTooltip => 'Обновить';
 
   @override
-  String get chatConversationLoadError => 'Failed to load chat';
+  String get chatConversationLoadError => 'Не удалось загрузить чат';
 
   @override
-  String get navEnableAiChatTitle => 'Turn on AI Chat?';
+  String get navEnableAiChatTitle => 'Включить ИИ-чат?';
 
   @override
   String get navEnableAiChatContent =>
-      'AI Chat is currently disabled in your account settings. Would you like to turn it on now?';
+      'ИИ-чат сейчас отключён в настройках вашего аккаунта. Включить его?';
 
   @override
-  String get navEnableAiChatNotNow => 'Not now';
+  String get navEnableAiChatNotNow => 'Не сейчас';
 
   @override
-  String get navEnableAiChatConfirm => 'Turn on AI';
+  String get navEnableAiChatConfirm => 'Включить ИИ';
 
   @override
-  String get navEnableAiChatFailed => 'Unable to enable AI right now.';
+  String get navEnableAiChatFailed => 'Сейчас не удаётся включить ИИ.';
 
   @override
-  String get transactionsListEditTooltip => 'Edit transaction';
+  String get transactionsListEditTooltip => 'Редактировать операцию';
 
   @override
-  String get connectivitySignInToSync => 'Please sign in to sync transactions';
+  String get connectivitySignInToSync =>
+      'Войдите, чтобы синхронизировать операции';
 
   @override
-  String get connectivitySyncSuccess => 'Transactions synced successfully';
+  String get connectivitySyncSuccess => 'Операции синхронизированы';
 
   @override
   String get connectivitySyncFailed =>
-      'Failed to sync transactions. Please try again.';
+      'Не удалось синхронизировать операции. Попробуйте снова.';
 
   @override
   String get connectivityAuthFailed =>
-      'Unable to authenticate. Please try again.';
+      'Не удалось выполнить аутентификацию. Попробуйте снова.';
 
   @override
   String ssoOnboardingSignedInAs(String email) {
-    return 'Signed in as $email';
+    return 'Вы вошли как $email';
   }
 
   @override
-  String get ssoOnboardingGoogleVerified => 'Google account verified';
+  String get ssoOnboardingGoogleVerified => 'Аккаунт Google подтверждён';
 
   @override
   String get ssoOnboardingLinkCredentialsNote =>
-      'Enter your existing account credentials to link with Google Sign-In.';
+      'Введите данные существующего аккаунта, чтобы связать его со входом через Google.';
 
   @override
   String get ssoOnboardingPendingInvitationNote =>
-      'You have a pending invitation. Accept it to join an existing household.';
+      'У вас есть приглашение. Примите его, чтобы присоединиться к существующей семье.';
 
   @override
   String get ssoOnboardingCreateIdentityNote =>
-      'Create a new account using your Google identity.';
+      'Создайте новый аккаунт через Google.';
 
   @override
-  String get ssoOnboardingFirstNameRequired => 'First name is required';
+  String get ssoOnboardingFirstNameRequired => 'Укажите имя';
 
   @override
-  String get ssoOnboardingLastNameRequired => 'Last name is required';
+  String get ssoOnboardingLastNameRequired => 'Укажите фамилию';
 
   @override
   String get backendConfigTimeout =>
-      'Connection timeout. Please check the URL and try again.';
+      'Время ожидания подключения истекло. Проверьте URL и попробуйте снова.';
 
   @override
-  String get backendConfigSuccess => 'Connection successful!';
+  String get backendConfigSuccess => 'Подключение установлено!';
 
   @override
   String backendConfigServerError(int code) {
-    return 'Server responded with status $code. Please check if this is a Sure backend server.';
+    return 'Сервер вернул статус $code. Убедитесь, что это сервер Sure.';
   }
 
   @override
   String backendConfigConnectionFailed(String error) {
-    return 'Connection failed: $error';
+    return 'Ошибка подключения: $error';
   }
 
   @override
   String backendConfigSaveFailed(String error) {
-    return 'Failed to save URL: $error';
+    return 'Не удалось сохранить URL: $error';
   }
 
   @override
-  String get backendConfigUrlRequired => 'Please enter a backend URL';
+  String get backendConfigUrlRequired => 'Введите URL сервера';
 
   @override
   String get backendConfigUrlScheme =>
-      'URL must start with http:// or https://';
+      'URL должен начинаться с http:// или https://';
 
   @override
-  String get backendConfigUrlInvalid => 'Please enter a valid URL';
+  String get backendConfigUrlInvalid => 'Введите корректный URL';
 
   @override
   String get backendConfigHeadersHelp =>
-      'Headers are sent by the app with API requests. External browser SSO pages may not receive them.';
+      'Приложение отправляет эти заголовки вместе с API-запросами. Страницы SSO во внешнем браузере могут их не получить.';
 
   @override
-  String get recentTransactionsUnknownAccount => 'Unknown Account';
+  String get recentTransactionsUnknownAccount => 'Неизвестный счёт';
 
   @override
-  String get accountDetailUnavailable =>
-      'Account details are temporarily unavailable';
+  String get accountDetailUnavailable => 'Сведения о счёте временно недоступны';
 
   @override
   String chatListMinutesAgo(int minutes) {
-    return '${minutes}m ago';
+    return '$minutes мин назад';
   }
 
   @override
   String chatListHoursAgo(int hours) {
-    return '${hours}h ago';
+    return '$hours ч назад';
   }
 
   @override
   String chatListDaysAgo(int days) {
-    return '${days}d ago';
+    return '$days дн. назад';
   }
 
   @override
   String get chatConversationStartFailed =>
-      'Failed to start conversation. Please try again.';
+      'Не удалось начать чат. Попробуйте снова.';
 
   @override
-  String get moreBudgets => 'Budgets';
+  String get moreBudgets => 'Бюджеты';
 
   @override
-  String get moreBudgetsSubtitle => 'Budgeted vs. actual spending by category';
+  String get moreBudgetsSubtitle =>
+      'Запланированные и фактические расходы по категориям';
 
   @override
-  String get budgetsTitle => 'Budgets';
+  String get budgetsTitle => 'Бюджеты';
 
   @override
-  String get budgetsPreviousMonth => 'Previous month';
+  String get budgetsPreviousMonth => 'Предыдущий месяц';
 
   @override
-  String get budgetsNextMonth => 'Next month';
+  String get budgetsNextMonth => 'Следующий месяц';
 
   @override
-  String get budgetsBudgeted => 'Budgeted';
+  String get budgetsBudgeted => 'Запланировано';
 
   @override
-  String get budgetsActual => 'Actual';
+  String get budgetsActual => 'Факт';
 
   @override
-  String get budgetsRemaining => 'Remaining';
+  String get budgetsRemaining => 'Осталось';
 
   @override
-  String get budgetsIncome => 'Income';
+  String get budgetsIncome => 'Доход';
 
   @override
   String budgetsExpectedIncome(String amount) {
-    return 'Expected $amount';
+    return 'Ожидается $amount';
   }
 
   @override
   String budgetsOfAmount(String amount) {
-    return 'of $amount';
+    return 'из $amount';
   }
 
   @override
   String budgetsAmountLeft(String amount) {
-    return '$amount left';
+    return 'Осталось $amount';
   }
 
   @override
   String budgetsOverBy(String amount) {
-    return '$amount over';
+    return 'Перерасход $amount';
   }
 
   @override
   String budgetsRolledOver(String amount) {
-    return '+$amount rolled over';
+    return '+$amount перенесено';
   }
 
   @override
-  String get budgetsSharedBudget => 'Shared budget';
+  String get budgetsSharedBudget => 'Общий бюджет';
 
   @override
-  String get budgetsNoLimit => 'No budget';
+  String get budgetsNoLimit => 'Без бюджета';
 
   @override
-  String get budgetsCategoriesTitle => 'Categories';
+  String get budgetsCategoriesTitle => 'Категории';
 
   @override
   String budgetsFilterOverBudget(int count) {
-    return 'Over budget ($count)';
+    return 'Сверх бюджета ($count)';
   }
 
   @override
-  String get budgetsOverBudget => 'Over budget';
+  String get budgetsOverBudget => 'Сверх бюджета';
 
   @override
-  String get budgetsNearLimit => 'Near limit';
+  String get budgetsNearLimit => 'Почти исчерпан';
 
   @override
   String budgetsBudgetNumber(int number) {
-    return 'Budget $number';
+    return 'Бюджет $number';
   }
 
   @override
   String budgetsNoBudgetTitle(String month) {
-    return 'No budget for $month';
+    return 'Нет бюджета на $month';
   }
 
   @override
   String get budgetsNoBudgetMessage =>
-      'Budgets are created in Sure on the web. Open Budgets there to set one up for this month.';
+      'Бюджеты создаются в веб-версии Sure. Откройте там раздел «Бюджеты», чтобы настроить бюджет на этот месяц.';
 
   @override
   String get budgetsNotSetUpMessage =>
-      'No spending limits are set for this month yet. Set them up in Sure on the web.';
+      'Лимиты расходов на этот месяц ещё не заданы. Настройте их в веб-версии Sure.';
 
   @override
   String get budgetsNoCategories =>
-      'No budgeted categories or spending this month.';
+      'В этом месяце нет категорий с бюджетом или расходами.';
 
   @override
-  String get budgetsOfflineTitle => 'You\'re offline';
+  String get budgetsOfflineTitle => 'Нет подключения к сети';
 
   @override
   String get budgetsOfflineMessage =>
-      'Connect to the internet to load this month\'s budget.';
+      'Подключитесь к интернету, чтобы загрузить бюджет на этот месяц.';
 
   @override
   String get budgetsOfflineCached =>
-      'Offline. Showing the figures loaded earlier.';
+      'Нет сети. Показаны ранее загруженные данные.';
 
   @override
   String get budgetsRefreshFailed =>
-      'Couldn\'t refresh. Showing the figures loaded earlier.';
+      'Не удалось обновить. Показаны ранее загруженные данные.';
 
   @override
-  String get budgetsLoadFailed => 'Couldn\'t load budgets';
+  String get budgetsLoadFailed => 'Не удалось загрузить бюджеты';
 
   @override
-  String get budgetsSessionExpired =>
-      'Your session has expired. Please sign in again.';
+  String get budgetsSessionExpired => 'Сессия истекла. Войдите снова.';
 
   @override
   String budgetCategoryTransactionsEmpty(String month) {
-    return 'No transactions in this category for $month.';
+    return 'Нет операций в этой категории за $month.';
   }
 
   @override
-  String get budgetCategoryTransactionsLoadMore => 'Load more';
+  String get budgetCategoryTransactionsLoadMore => 'Загрузить ещё';
 
   @override
   String get budgetCategoryTransactionsLoadFailed =>
-      'Couldn\'t load transactions';
+      'Не удалось загрузить операции';
 
   @override
-  String get moreCashFlow => 'Cash Flow';
+  String get moreCashFlow => 'Денежный поток';
 
   @override
-  String get moreCashFlowSubtitle => 'Income, spending and savings by category';
+  String get moreCashFlowSubtitle =>
+      'Доходы, расходы и сбережения по категориям';
 
   @override
-  String get cashFlowTitle => 'Cash Flow';
+  String get cashFlowTitle => 'Денежный поток';
 
   @override
-  String get cashFlowPeriodCurrentMonth => 'This month';
+  String get cashFlowPeriodCurrentMonth => 'Этот месяц';
 
   @override
-  String get cashFlowPeriodLastMonth => 'Last month';
+  String get cashFlowPeriodLastMonth => 'Прошлый месяц';
 
   @override
-  String get cashFlowPeriodLast30Days => 'Last 30 days';
+  String get cashFlowPeriodLast30Days => 'Последние 30 дней';
 
   @override
-  String get cashFlowPeriodLast90Days => 'Last 90 days';
+  String get cashFlowPeriodLast90Days => 'Последние 90 дней';
 
   @override
-  String get cashFlowPeriodCurrentYear => 'Year to date';
+  String get cashFlowPeriodCurrentYear => 'С начала года';
 
   @override
-  String get cashFlowPeriodLast365Days => 'Last 365 days';
+  String get cashFlowPeriodLast365Days => 'Последние 365 дней';
 
   @override
-  String get cashFlowIncome => 'Income';
+  String get cashFlowIncome => 'Доходы';
 
   @override
-  String get cashFlowExpenses => 'Expenses';
+  String get cashFlowExpenses => 'Расходы';
 
   @override
-  String get cashFlowNetSavings => 'Net savings';
+  String get cashFlowNetSavings => 'Чистые сбережения';
 
   @override
   String cashFlowSavingsRate(String rate) {
-    return '$rate savings rate';
+    return 'Норма сбережений: $rate';
   }
 
   @override
-  String get cashFlowExpensesByCategory => 'Expenses by category';
+  String get cashFlowExpensesByCategory => 'Расходы по категориям';
 
   @override
-  String get cashFlowIncomeByCategory => 'Income by category';
+  String get cashFlowIncomeByCategory => 'Доходы по категориям';
 
   @override
   String cashFlowShareOfExpenses(String percent) {
-    return '$percent of expenses';
+    return '$percent расходов';
   }
 
   @override
   String cashFlowShareOfIncome(String percent) {
-    return '$percent of income';
+    return '$percent доходов';
   }
 
   @override
-  String get cashFlowEmpty => 'No income or expenses in this period';
+  String get cashFlowEmpty => 'Нет доходов и расходов за этот период';
 
   @override
-  String get cashFlowEmptySubtitle => 'Try another period or pull to refresh.';
+  String get cashFlowEmptySubtitle =>
+      'Выберите другой период или потяните вниз, чтобы обновить.';
 
   @override
-  String get cashFlowNoExpenses => 'No expenses in this period';
+  String get cashFlowNoExpenses => 'Нет расходов за этот период';
 
   @override
-  String get cashFlowNoIncome => 'No income in this period';
+  String get cashFlowNoIncome => 'Нет доходов за этот период';
 
   @override
-  String get cashFlowLoadFailed => 'Couldn\'t load cash flow';
+  String get cashFlowLoadFailed => 'Не удалось загрузить денежный поток';
 
   @override
   String get cashFlowOffline =>
-      'You\'re offline. Cash flow is calculated by your Sure server, so it needs a connection.';
+      'Нет подключения к сети. Денежный поток рассчитывает ваш сервер Sure, поэтому нужно подключение.';
 
   @override
-  String get cashFlowOutdated => 'Outdated';
+  String get cashFlowOutdated => 'Устарело';
 
   @override
-  String get cashFlowTransactionsEmpty => 'No transactions in this period';
+  String get cashFlowTransactionsEmpty => 'Нет операций за этот период';
 
   @override
-  String get cashFlowTransactionsLoadFailed => 'Couldn\'t load transactions';
+  String get cashFlowTransactionsLoadFailed => 'Не удалось загрузить операции';
 
   @override
-  String get splitBadge => 'Split';
+  String get splitBadge => 'Разделена';
 
   @override
-  String get splitSectionTitle => 'Split entries';
+  String get splitSectionTitle => 'Части операции';
 
   @override
   String get splitSectionDescription =>
-      'This transaction has been split into the following entries.';
+      'Эта операция разделена на следующие записи.';
 
   @override
-  String get splitChildTitle => 'Part of split';
+  String get splitChildTitle => 'Часть разделённой операции';
 
   @override
   String get splitChildDescription =>
-      'This entry is part of a split transaction. Edit the split to change it.';
+      'Эта запись — часть разделённой операции. Чтобы изменить её, отредактируйте разделение.';
 
   @override
   String get splitChildEditLocked =>
-      'Split entries can\'t be edited directly. Use Edit split below.';
+      'Части разделённой операции нельзя редактировать напрямую. Используйте «Изменить разделение» ниже.';
 
   @override
   String get splitStatusUnknownLocked =>
-      'Checking whether this transaction is split. The fields stay locked until that finishes.';
+      'Проверяем, разделена ли эта операция. Поля недоступны, пока проверка не завершится.';
 
   @override
-  String get splitUncategorized => '(uncategorized)';
+  String get splitUncategorized => '(без категории)';
 
   @override
-  String get splitTransactionButton => 'Split transaction';
+  String get splitTransactionButton => 'Разделить операцию';
 
   @override
   String get splitTransactionDescription =>
-      'Split this transaction into multiple entries with different categories and amounts.';
+      'Разделите эту операцию на несколько записей с разными категориями и суммами.';
 
   @override
-  String get splitEditButton => 'Edit split';
+  String get splitEditButton => 'Изменить разделение';
 
   @override
-  String get splitUnsplitButton => 'Unsplit';
+  String get splitUnsplitButton => 'Отменить разделение';
 
   @override
-  String get splitUnsplitTitle => 'Unsplit transaction';
+  String get splitUnsplitTitle => 'Отмена разделения';
 
   @override
   String get splitUnsplitConfirm =>
-      'This will remove all split entries and restore the original transaction.';
+      'Все части будут удалены, а исходная операция — восстановлена.';
 
   @override
-  String get splitUnsplitSuccess => 'Transaction unsplit successfully';
+  String get splitUnsplitSuccess => 'Разделение операции отменено';
 
   @override
-  String get splitUnsplitFailed => 'Failed to unsplit transaction';
+  String get splitUnsplitFailed => 'Не удалось отменить разделение операции';
 
   @override
   String get splitOfflineNotice =>
-      'Connect to the internet to load or edit split details.';
+      'Подключитесь к интернету, чтобы загрузить или изменить разделение.';
 
   @override
-  String get splitLoadFailed => 'Couldn\'t load split details.';
+  String get splitLoadFailed => 'Не удалось загрузить сведения о разделении.';
 
   @override
-  String get splitEditorNewTitle => 'Split transaction';
+  String get splitEditorNewTitle => 'Разделить операцию';
 
   @override
-  String get splitEditorEditTitle => 'Edit split';
+  String get splitEditorEditTitle => 'Изменить разделение';
 
   @override
-  String get splitEditorOriginalAmount => 'Original amount';
+  String get splitEditorOriginalAmount => 'Исходная сумма';
 
   @override
   String splitEditorRowLabel(int number) {
-    return 'Split #$number';
+    return 'Часть $number';
   }
 
   @override
-  String get splitEditorNameLabel => 'Name';
+  String get splitEditorNameLabel => 'Название';
 
   @override
-  String get splitEditorNamePlaceholder => 'Split name';
+  String get splitEditorNamePlaceholder => 'Название части';
 
   @override
-  String get splitEditorNameRequired => 'Name is required';
+  String get splitEditorNameRequired => 'Укажите название';
 
   @override
-  String get splitEditorAmountLabel => 'Amount';
+  String get splitEditorAmountLabel => 'Сумма';
 
   @override
   String get splitEditorAmountHelper =>
-      'Enter amounts in the same direction as the original transaction. Use a minus sign for a part that goes the other way.';
+      'Указывайте суммы в том же направлении, что и в исходной операции. Для части, идущей в обратную сторону, используйте знак минус.';
 
   @override
-  String get splitEditorAmountRequired => 'Amount is required';
+  String get splitEditorAmountRequired => 'Укажите сумму';
 
   @override
-  String get splitEditorAmountInvalid => 'Enter a valid amount';
+  String get splitEditorAmountInvalid => 'Введите корректную сумму';
 
   @override
-  String get splitEditorAmountZero => 'Amount can\'t be zero';
+  String get splitEditorAmountZero => 'Сумма не может быть нулевой';
 
   @override
   String splitEditorAmountTooPrecise(int decimals) {
-    return 'Use at most $decimals decimal places';
+    return 'Допустимо знаков после запятой: не более $decimals';
   }
 
   @override
-  String get splitEditorCategoryLabel => 'Category';
+  String get splitEditorCategoryLabel => 'Категория';
 
   @override
-  String get splitEditorAddRow => 'Add split';
+  String get splitEditorAddRow => 'Добавить часть';
 
   @override
-  String get splitEditorRemoveRow => 'Remove split';
+  String get splitEditorRemoveRow => 'Удалить часть';
 
   @override
-  String get splitEditorRemaining => 'Remaining';
+  String get splitEditorRemaining => 'Осталось';
 
   @override
   String get splitEditorAmountsMustMatch =>
-      'Split amounts must equal the original transaction amount.';
+      'Сумма частей должна совпадать с суммой исходной операции.';
 
   @override
-  String get splitEditorSubmitNew => 'Split transaction';
+  String get splitEditorSubmitNew => 'Разделить операцию';
 
   @override
-  String get splitEditorSubmitEdit => 'Update split';
+  String get splitEditorSubmitEdit => 'Обновить разделение';
 
   @override
-  String get splitEditorSaved => 'Transaction split successfully';
+  String get splitEditorSaved => 'Операция разделена';
 
   @override
-  String get splitEditorUpdated => 'Split updated successfully';
+  String get splitEditorUpdated => 'Разделение обновлено';
 
   @override
-  String get splitEditorSaveFailed => 'Failed to save split';
+  String get splitEditorSaveFailed => 'Не удалось сохранить разделение';
 
   @override
   String get splitEditorOffline =>
-      'You\'re offline. Splits can only be saved while connected.';
+      'Нет подключения к сети. Разделение можно сохранить только при подключении.';
 
   @override
   String get transactionsListSplitDeleteBlocked =>
-      'Unsplit this transaction before deleting it.';
+      'Перед удалением отмените разделение этой операции.';
 
   @override
   String get transactionsListSplitStatusUnknown =>
-      'Couldn\'t check whether this transaction is split. Please try again.';
+      'Не удалось проверить, разделена ли эта операция. Попробуйте снова.';
 
   @override
   String get captureTitle => 'Быстрая запись';
