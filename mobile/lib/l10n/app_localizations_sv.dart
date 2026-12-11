@@ -1503,4 +1503,28 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get captureKindCollectDebt => 'Debt collected';
+
+  @override
+  String get captureQueuedTitle => 'Saved offline, will sync';
+
+  @override
+  String get captureQueuedBody =>
+      'It goes to the server as soon as it can be reached. If it needs a check, you\'ll find it here under “Waiting for you”.';
+
+  @override
+  String capturePendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries waiting to sync',
+      one: '1 entry waiting to sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get captureSyncNow => 'Sync now';
+
+  @override
+  String get captureWaitingTitle => 'Waiting for you';
 }

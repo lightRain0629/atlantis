@@ -1420,5 +1420,23 @@
   "@captureKindRepayDebt": { "description": "Record kind: the user paid back what they owe." },
 
   "captureKindCollectDebt": "Debt collected",
-  "@captureKindCollectDebt": { "description": "Record kind: a person paid the user back." }
+  "@captureKindCollectDebt": { "description": "Record kind: a person paid the user back." },
+
+  "captureQueuedTitle": "Saved offline, will sync",
+  "@captureQueuedTitle": { "description": "Heading when the capture couldn't reach the server and waits on the phone to be sent later." },
+
+  "captureQueuedBody": "It goes to the server as soon as it can be reached. If it needs a check, you'll find it here under “Waiting for you”.",
+  "@captureQueuedBody": { "description": "Explains what happens to a capture saved offline." },
+
+  "capturePendingCount": "{count, plural, one{1 entry waiting to sync} other{{count} entries waiting to sync}}",
+  "@capturePendingCount": {
+    "description": "How many captures wait on the phone to be sent to the server.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "captureSyncNow": "Sync now",
+  "@captureSyncNow": { "description": "Button that sends the captures waiting on the phone right away." },
+
+  "captureWaitingTitle": "Waiting for you",
+  "@captureWaitingTitle": { "description": "Heading above earlier captures that still need the user to confirm or answer them." }
 }
