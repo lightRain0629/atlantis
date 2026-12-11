@@ -3,6 +3,8 @@ ru:
   settings:
     preferences:
       show:
+        show_balance_updates: "Синхронизированные обновления баланса"
+        show_balance_updates_hint: "Всегда показывать в активности связанных счетов ежедневные балансы, которые записывает синхронизация с банком"
         additional_currencies_label: Дополнительные валюты
         base_currency_badge: Базовая валюта
         base_currency_label: Базовая валюта
@@ -14,9 +16,14 @@ ru:
         currency_search_placeholder: Поиск валют
         date_format: Формат даты
         default_account_order: Порядок счетов по умолчанию
+        default_account_order_hint: "В режиме «Вручную» перетаскивайте счета на боковой панели, чтобы задать их порядок."
         default_period: Период по умолчанию
         general_subtitle: Настройте ваши предпочтения
         general_title: Общие
+        transactions_title: "Операции"
+        transactions_subtitle: "Настройте поведение операций"
+        manual_reconciliation: "Ручная сверка"
+        manual_reconciliation_hint: "Показывать элементы сверки на счетах, которые ведутся вручную. Счета с синхронизацией с банком сверяются по выпискам."
         language: Язык
         language_auto: Язык браузера
         manage_currencies: Управление валютами
@@ -27,6 +34,8 @@ ru:
           день зарплаты)
         month_start_day_warning: Ваши бюджеты и расчёты MTD будут использовать этот
           пользовательский день начала вместо 1-го числа каждого месяца.
+        investment_contributions_as_spending: "Считать инвестиции расходами"
+        investment_contributions_as_spending_hint: "Деньги, переведённые на инвестиционные счета, считаются расходами в бюджетах, отчётах и на графике денежного потока. Выключите, чтобы показывать их как инвестированные."
         no_additional_currencies: Не выбрано
         no_matching_currencies: Валюты не найдены
         page_title: Предпочтения
@@ -50,6 +59,8 @@ ru:
         timezone: Часовой пояс
         translations_notice: Обратите внимание, что мы всё ещё работаем над переводами
           на различные языки.
+        rule_suggestions: "Предложения правил"
+        rule_suggestions_hint: "Предлагать создать правило после того, как вы изменили категорию операции"
         budget_title: Бюджет
         budget_subtitle: Настройте работу ваших бюджетов
         personal_budgets: Личные бюджеты
