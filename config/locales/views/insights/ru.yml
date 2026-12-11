@@ -19,6 +19,9 @@ ru:
       acknowledge: Понятно
       acknowledge_title: Скрыть, пока цифры не изменятся
       new: Новое
+      dig_in: "Разобраться с ИИ"
+    dig_in:
+      prompt: "Помоги мне разобраться в этом инсайте.\n\nИнсайт: %{title}\nЧто нашёл Sure: %{body}\nПериод: %{period}\nЦифры:\n%{facts}\n\nЧто за этим стоит и нужно ли мне что-то сделать?"
     feed:
       view_all: Все инсайты
       header: Последние
@@ -34,6 +37,10 @@ ru:
       budget_at_risk: Бюджет
       budget_on_track: Бюджет
       maintained_goal_depleted: Резерв
+      bill_not_covered: "Платежи"
+      loan_payment_change: "Платёж по кредиту"
+      bank_fees: "Комиссии"
+      fixed_commitments_ratio: "Обязательные расходы"
     meta:
       next_n_days:
         one: Следующий %{count} день
@@ -52,6 +59,7 @@ ru:
       on_pace: по текущему темпу
       of_budget: от бюджета
       need_attention: требуют внимания
+      of_income: "от дохода"
       days_overdue:
         one: просрочено на %{count} день
         few: просрочено на %{count} дня
@@ -62,6 +70,12 @@ ru:
         few: без движения %{count} дня
         many: без движения %{count} дней
         other: без движения %{count} дня
+      short_on: "нехватка на %{date}"
+      fee_charges:
+        one: "%{count} списание"
+        few: "%{count} списания"
+        many: "%{count} списаний"
+        other: "%{count} списания"
     actions:
       spending_anomaly: Операции в категории «%{category}»
       cash_flow_warning: Проверить регулярные операции
@@ -71,6 +85,10 @@ ru:
       idle_cash: Перейти к счёту
       budget: Открыть бюджет
       maintained_goal_depleted: Открыть резерв
+      bill_not_covered: "Перейти к счёту"
+      loan_payment_change: "Открыть кредит"
+      bank_fees: "Посмотреть комиссии"
+      fixed_commitments_ratio: "Проверить регулярные операции"
     titles:
       spending_anomaly:
         above: Расходы в категории «%{category}» растут
@@ -91,6 +109,14 @@ ru:
         many: '%{count} категорий бюджета требуют внимания'
         other: '%{count} категории бюджета требуют внимания'
       budget_on_track: Бюджет идёт по плану
+      bill_not_covered: "%{account}: может не хватить на %{name}"
+      loan_payment_change:
+        up: "%{account}: платёж растёт"
+        down: "%{account}: платёж снижается"
+      bank_fees: "Комиссии: %{account}"
+      fixed_commitments_ratio:
+        up: "Обязательные расходы забирают всё большую долю дохода"
+        over_half: "Обязательные расходы теперь забирают половину дохода или больше"
     templates:
       spending_anomaly:
         above: При текущем темпе вы потратите в этом месяце %{projected_spend} в категории «%{category}» — примерно на %{deviation_pct}% больше вашего обычного среднемесячного уровня %{baseline_spend}.
@@ -110,3 +136,17 @@ ru:
         over: 'Превышен бюджет в этом месяце: %{categories}. Вы уже использовали %{budget_spent_pct}% общего бюджета.'
         near: 'Близки к лимиту в этом месяце: %{categories}. Вы уже использовали %{budget_spent_pct}% общего бюджета.'
       budget_on_track: Вы потратили %{spent} из бюджета %{budgeted} (%{budget_spent_pct}%), и все категории в пределах лимита.
+      bill_not_covered: "%{name} на сумму %{amount} нужно оплатить %{due_on} со счёта %{account}. С учётом других платежей и поступлений, запланированных на этом счёте до этой даты, не хватит примерно %{shortfall}."
+      loan_payment_change:
+        up: "Платёж по %{account} меняется с %{previous_payment} на %{new_payment} с %{effective_on} — на %{change_pct}% больше, согласно графику кредита и записанным ставкам."
+        down: "Платёж по %{account} меняется с %{previous_payment} на %{new_payment} с %{effective_on} — на %{change_pct}% меньше, согласно графику кредита и записанным ставкам."
+      bank_fees:
+        recurring: "По %{account} за последние %{days} дн. списано комиссий на %{amount}."
+        new: "По %{account} за последние %{days} дн. списано комиссий на %{amount}, а за предыдущие %{days} дн. их не было."
+      fixed_commitments_ratio: "Регулярные обязательства на %{commitments} в месяц забирают %{current_ratio}% вашего обычного месячного дохода %{income}, а полгода назад — %{previous_ratio}%. %{explanation}"
+    fixed_commitments_ratio:
+      contributors: "Основные изменения: %{list}."
+      contributor:
+        new: "%{name} (новое, %{amount} в месяц)"
+        raised: "%{name} (на %{amount} в месяц больше)"
+      income_fell: "Ваш обычный месячный доход снизился с %{previous_income} до %{current_income}."

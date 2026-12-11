@@ -1,6 +1,21 @@
 ---
 ru:
   valuations:
+    names:
+      current_account_value: "Текущая стоимость счёта"
+      current_balance: "Текущий баланс"
+      current_loan_balance: "Текущий остаток по кредиту"
+      current_market_value: "Текущая рыночная стоимость"
+      manual_balance_update: "Ручное обновление баланса"
+      manual_principal_update: "Ручное обновление основного долга"
+      manual_value_update: "Ручное обновление стоимости"
+      opening_account_value: "Начальная стоимость счёта"
+      opening_balance: "Начальный баланс"
+      original_principal: "Исходная сумма основного долга"
+      original_purchase_price: "Исходная цена покупки"
+      synced_balance: "Синхронизированный баланс"
+      synced_principal: "Синхронизированный основной долг"
+      synced_value: "Синхронизированная стоимость"
     confirmation_contents:
       account_balance: баланс счёта
       asset_value: стоимость актива

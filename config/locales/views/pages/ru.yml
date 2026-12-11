@@ -5,13 +5,19 @@ ru:
       title: Что нового
     dashboard:
       cashflow_preview:
+        opt_in_title: "Показать новую диаграмму"
+        opt_in_description: "Сравните экспериментальную диаграмму Sankey с диаграммой выше. Её можно отключить в любой момент."
         node_labels:
           cash_flow: "Денежный поток"
           surplus: "Профицит"
           deficit: "Дефицит"
+          invested: "Инвестировано"
         title: Новая диаграмма Sankey
         preview: Предпросмотр
         preview_tooltip: Эта диаграмма заменит визуализацию выше, так как использует новый общий API с мобильным клиентом на Swift.
+        group_by_label: "Группировать потоки по"
+        group_by_category: "Категориям"
+        group_by_account: "Счетам"
         feedback_prompt: Сравните эту диаграмму с исходной выше и сообщите нам, если она отличается чем-то, кроме сортировки.
         positive: Всё верно
         negative: Что-то не так
@@ -21,6 +27,10 @@ ru:
         feedback_thanks: Спасибо, что помогаете улучшить диаграмму!
         feedback_privacy: Ваш ответ отправляется в PostHog. Опишите проблему, не указывая номера счетов, балансы и другие личные финансовые данные.
         feedback_submit: Отправить отзыв
+        sort_label: "Сортировка потоков"
+        sort_auto: "Авто"
+        sort_ascending: "Сначала меньшие"
+        sort_descending: "Сначала крупные"
       balance_sheet:
         add_accounts: Добавьте счета %{name}, чтобы увидеть разбивку
         add_asset_accounts: Добавьте счета активов
@@ -77,9 +87,37 @@ ru:
         total_outflows: Всего расходов
         value: Сумма
         weight: Доля
+      cashflow_donut:
+        title: "Кольца денежного потока"
+        date_range: "%{start_date} – %{end_date}"
+        month_picker_aria_label: "Выбрать месяц"
+        filter_accounts: "Фильтр счетов (%{count})"
+        filter_accounts_all: "Все счета"
+        period_scope_hint: "Показывает месяц, выбранный здесь, — независимо от периода панели вверху."
+        search_accounts: "Поиск счетов"
+        apply: "Применить"
+        no_data: "Нет денежного потока за этот месяц"
+        spent: "Потрачено"
+        of_income: "из дохода %{amount}"
+        left_amount: "Осталось %{amount}"
+        over_amount: "Сверх дохода %{amount}"
+        left: "Осталось потратить"
+        over: "Сверх дохода"
+        inflows: "Поступления"
+        outflows: "Списания"
+        weight: "Доля"
       sections_aria_label: Разделы панели
       subtitle: Вот что происходит с вашими финансами
       toggle_section: Показать/скрыть раздел
+      customize:
+        start: "Настроить"
+        done: "Готово"
+        hide: "Скрыть «%{title}»"
+        hidden_title: "Скрытые виджеты"
+        hidden_description: "Верните виджет на главную."
+        none_hidden: "Показаны все виджеты. Чтобы скрыть виджет, нажмите на значок глаза."
+        all_hidden_title: "Все виджеты скрыты"
+        all_hidden_description: "Настройте главную, чтобы вернуть виджеты."
       welcome: С возвращением, %{name}
       widget_size:
         auto: Авто
@@ -115,6 +153,16 @@ ru:
         date_range_short: '%{start_date} – %{end_day}, %{year}'
         date_range_short_single: '%{date} %{year}'
         month_picker_aria_label: Выбрать месяц
+        compare_picker_aria_label: "Выбрать месяцы для сравнения"
+        compare_months:
+          one: "по сравнению с прошлым месяцем"
+          few: "по сравнению с последними %{count} месяцами"
+          many: "по сравнению с последними %{count} месяцами"
+          other: "по сравнению с последними %{count} месяца"
+        filter_categories: "Фильтр категорий (%{count})"
+        filter_categories_all: "Все категории"
+        search_categories: "Поиск категорий"
+        apply: "Применить"
         period_scope_hint: Показывает месяц, выбранный здесь, — независимо от периода панели вверху.
         no_data: Нет данных о расходах за этот месяц
         previous_comparison_days: (1–%{end_day})

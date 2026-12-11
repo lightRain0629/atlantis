@@ -50,6 +50,20 @@ ru:
         hint: Отметьте все подходящие. Это помогает нам предложить отправную точку, но не означает, что импорт будет совместим.
         tools:
           nothing_yet: Пока ничем
+          actual_budget: "Actual Budget"
+          banktivity: "Banktivity"
+          copilot_money: "Copilot Money"
+          firefly_iii: "Firefly III"
+          gnucash: "GnuCash"
+          lunch_money: "Lunch Money"
+          maybe: "Maybe"
+          monarch_money: "Monarch Money"
+          money_manager_ex: "Money Manager Ex"
+          moneywiz: "MoneyWiz"
+          pocketsmith: "PocketSmith"
+          quicken_classic: "Quicken Classic"
+          quicken_simplifi: "Quicken Simplifi"
+          ynab: "YNAB"
           other: Другое
       ai:
         eyebrow: Ваши предпочтения по ИИ

@@ -11,6 +11,8 @@ ru:
       mileage_unit: Единица измерения
       model: Модель
       model_placeholder: Camry
+      purchase_date: "Дата покупки"
+      purchase_price: "Цена покупки"
       year: Год
       year_placeholder: '2023'
       mileage_unit_kilometers: Километры

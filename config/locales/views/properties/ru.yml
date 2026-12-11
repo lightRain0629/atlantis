@@ -19,6 +19,7 @@ ru:
       market_value_tooltip: Оценочная рыночная стоимость вашей недвижимости. Это число
         можно найти на сайтах, таких как Zillow или Redfin, и оно никогда не является
         точным.
+      purchase_date_label: "Дата покупки"
       next: Далее
       save: Сохранить
       title: Ввести данные вручную
@@ -50,11 +51,30 @@ ru:
       avm_title: Добавить недвижимость через %{provider}
       avm_description: Введите название объекта и его адрес. %{provider} найдёт сведения об объекте и его оценочную рыночную стоимость.
       avm_us_only: '%{provider} поддерживает только объекты недвижимости в США.'
+      avm_uk_only: "%{provider} поддерживает только жилую недвижимость в Великобритании."
+      avm_uprn_label: "UPRN"
+      avm_uprn_placeholder: "100023336956"
+      avm_uprn_help: "Уникальный номер объекта недвижимости (UPRN, до 12 цифр) есть у каждого адреса в Великобритании. Его можно найти на сайте GeoPlace findmyaddress.co.uk или узнать в местном совете. %{provider} использует его, чтобы бесплатно оценить недвижимость."
+      avm_county_label: "Графство (необязательно)"
+      avm_town_label: "Город"
+      avm_postcode_label: "Почтовый индекс"
       avm_submit: Найти объект
       avm_preview_title: Проверьте данные объекта
       avm_preview_description: Вот что нашёл %{provider}. Проверьте данные перед добавлением объекта — пока ничего не создано.
+      avm_descriptions:
+        terrascoutx: "Введите название недвижимости и её адрес. %{provider} найдёт данные об объекте и оценочную стоимость округа из последнего налогового реестра. Это не текущая рыночная оценка."
+      avm_roll_value_notes:
+        terrascoutx: "%{provider} сообщает оценочную стоимость округа из последнего налогового реестра. Это не текущая рыночная оценка, поэтому она может отличаться от цены, за которую недвижимость можно продать."
       avm_preview_no_record: '%{provider} не нашёл записи об объекте по этому адресу, поэтому показанная стоимость — оценка по окружающему району. Перепроверьте адрес, прежде чем продолжить.'
       avm_preview_back: Назад
+      avm_preview_uprn: "UPRN"
+      avm_preview_range: "Диапазон оценки"
+      avm_preview_confidence: "Достоверность"
+      avm_confidence:
+        high: "Высокая"
+        medium: "Средняя"
+        low: "Низкая"
+      avm_attribution_chimnie: "Данные оценки предоставлены Chimnie. Содержит данные OS © Crown copyright and database right, данные Royal Mail © Royal Mail copyright and database right и данные HM Land Registry © Crown copyright and database right, по лицензии Open Government Licence v3.0."
       avm_preview_confirm: Добавить недвижимость
     overview:
       living_area: Жилая площадь
@@ -64,9 +84,14 @@ ru:
       unknown: Неизвестно
       year_built: Год постройки
     overview_fields:
+      notes_label: "Заметки"
+      notes_placeholder: "Реестровый или кадастровый номер, реквизиты договора, нотариус и т. п."
       area_label: Площадь (необязательно)
       area_placeholder: '1200'
       area_unit_label: Единица площади
+      cost_tag_label: "Тег затрат (необязательно)"
+      cost_tag_prompt: "Нет"
+      cost_tag_hint: "Операции с этим тегом, например нотариальные сборы и налоги, входят в стоимость приобретения недвижимости."
       name_label: Название
       name_placeholder: Дом для отпуска
       property_type_label: Тип недвижимости
@@ -94,16 +119,47 @@ ru:
     tabs:
       overview:
         edit_account_details: Редактировать данные счёта
+        refresh_valuation: "Обновить оценку"
+        valuation_source: "Оценка: %{provider}, обновлено %{date}"
+        link_valuation: "Обновлять стоимость автоматически через %{provider}"
+        link_valuation_description: "Стоимость этой недвижимости обновляется только вручную."
         living_area: Жилая площадь
         market_value: Рыночная стоимость
         purchase_price: Цена покупки
         trend: Тренд
+        trend_in_currency: "Динамика в %{currency}"
+        rate_unavailable: "Курс обмена недоступен"
+        purchase_costs: "Затраты на покупку"
+        purchase_costs_in_currency: "Затраты на покупку в %{currency}"
+        cost_transactions:
+          one: "%{count} операция с тегом %{tag}"
+          few: "%{count} операции с тегом %{tag}"
+          many: "%{count} операций с тегом %{tag}"
+          other: "%{count} операции с тегом %{tag}"
+        cost_basis: "Стоимость приобретения"
+        cost_basis_in_currency: "Стоимость приобретения в %{currency}"
+        gain_after_costs: "Прибыль с учётом затрат"
+        gain_after_costs_in_currency: "Прибыль с учётом затрат в %{currency}"
         unknown: Неизвестно
         year_built: Год постройки
+    update_balances:
+      invalid_currency: "Выберите валюту из списка."
+      invalid_purchase_date: "Укажите дату покупки не в будущем и не раньше чем 30 лет назад."
+    refresh_valuation:
+      queued: "Обновление оценки запущено. Новая стоимость скоро появится."
+      not_linked: "Эта недвижимость не связана с провайдером оценки."
+      not_configured: "%{provider} не настроен. Добавьте его API-ключ в Настройки → Самостоятельный хостинг, чтобы обновить эту оценку."
+    link_valuation:
+      linked: "Недвижимость связана с %{provider}, её стоимость обновлена."
+      link_failed: "%{provider} не смог оценить эту недвижимость, поэтому связь не установлена. Проверьте адрес и попробуйте ещё раз."
+      not_linkable: "Эту недвижимость нельзя связать с этим провайдером. Проверьте, что адрес указан полностью и находится в поддерживаемой стране, а валюта счёта совпадает с валютой провайдера."
     avm_providers:
       rentcast: RentCast
       realie: Realie
+      chimnie: "Chimnie"
+      terrascoutx: "TerraScoutX"
     form_tabs:
       address: Адрес
+      aria_label: "Данные о недвижимости"
       overview: Обзор
       value: Стоимость

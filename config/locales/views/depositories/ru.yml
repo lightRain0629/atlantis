@@ -9,6 +9,9 @@ ru:
     new:
       title: Введите баланс счёта
     subtypes:
+      cash:
+        long: "Наличные"
+        short: "Наличные"
       cd:
         long: Срочный вклад
         short: Срочный

@@ -51,6 +51,7 @@ ru:
       to: Куда
       uncategorized: Без категории
       transfer_amount: Сумма перевода
+      transaction: "Операция"
       total: Итого
       bank_charges: Банковские комиссии
       source_fee: Комиссия на стороне отправителя

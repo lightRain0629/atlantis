@@ -20,6 +20,11 @@ ru:
       set_up: Настроить бюджет на этот месяц
     goals_card:
       title: Ваши цели
+      currency_warning:
+        one: "%{count} цель не учитывает балансы в %{currencies} (курса обмена пока нет)."
+        few: "%{count} цели не учитывают балансы в %{currencies} (курса обмена пока нет)."
+        many: "%{count} целей не учитывают балансы в %{currencies} (курса обмена пока нет)."
+        other: "%{count} цели не учитывают балансы в %{currencies} (курса обмена пока нет)."
       new_goal: Новая цель
       active_count:
         one: '%{count} активная'

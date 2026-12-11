@@ -17,8 +17,13 @@ ru:
       empty: Тегов пока нет
       new: Новый тег
       tags: Теги
+    menu:
+      label: "Изменить теги"
     new:
       new: Новый тег
+    summary:
+      add: "Добавить теги"
+      title: "Теги: %{names}"
     tag:
       delete: Удалить
       edit: Редактировать

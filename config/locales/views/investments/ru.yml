@@ -77,6 +77,9 @@ ru:
       life_insurance:
         long: Страхование жизни
         short: Страхование жизни
+      epf:
+        short: "EPF"
+        long: "Резервный фонд работников (EPF)"
       lira:
         long: Заблокированный пенсионный счёт (Locked-In Retirement Account)
         short: LIRA
@@ -191,6 +194,8 @@ ru:
     value_tooltip:
       cash: Денежные средства
       holdings: Активы
+      projected: "Прогнозный баланс"
+      scheduled: "Запланировано"
       total: Баланс портфеля
       total_value_tooltip: Общий баланс портфеля — это сумма денежных средств на брокерском
         счёте (доступных для торговли) и текущей рыночной стоимости ваших активов.
