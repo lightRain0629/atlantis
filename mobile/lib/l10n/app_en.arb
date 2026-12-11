@@ -365,10 +365,10 @@
   "@ssoOnboardingTitle": { "description": "App bar title for the SSO onboarding screen." },
 
   "ssoOnboardingTabLink": "Link existing",
-  "@ssoOnboardingTabLink": { "description": "Tab label for linking an existing Sure account via SSO." },
+  "@ssoOnboardingTabLink": { "description": "Tab label for linking an existing Atlantis account via SSO." },
 
   "ssoOnboardingTabCreate": "Create new",
-  "@ssoOnboardingTabCreate": { "description": "Tab label for creating a new Sure account via SSO." },
+  "@ssoOnboardingTabCreate": { "description": "Tab label for creating a new Atlantis account via SSO." },
 
   "ssoOnboardingFirstNameLabel": "First Name",
   "@ssoOnboardingFirstNameLabel": { "description": "Label for the first-name field on the SSO onboarding screen." },
@@ -436,13 +436,13 @@
   "backendConfigTitle": "Configuration",
   "@backendConfigTitle": { "description": "Headline on the backend configuration screen." },
 
-  "backendConfigSubtitle": "Update your Sure server URL",
+  "backendConfigSubtitle": "Update your Atlantis server URL",
   "@backendConfigSubtitle": { "description": "Subtitle below the headline on the backend configuration screen." },
 
   "backendConfigExampleUrlsLabel": "Example URLs",
   "@backendConfigExampleUrlsLabel": { "description": "Label for the example URLs info box on the config screen." },
 
-  "backendConfigUrlLabel": "Sure server URL",
+  "backendConfigUrlLabel": "Atlantis server URL",
   "@backendConfigUrlLabel": { "description": "Label for the server URL field on the config screen." },
 
   "backendConfigUrlHint": "https://app.sure.am",
@@ -726,7 +726,7 @@
   "loginOrDivider": "or",
   "@loginOrDivider": { "description": "Divider label between primary and alternate sign-in options." },
 
-  "loginServerUrlHeading": "Sure server URL:",
+  "loginServerUrlHeading": "Atlantis server URL:",
   "@loginServerUrlHeading": { "description": "Heading above the displayed server URL on the login screen." },
 
   "loginApiKeyLoginButton": "API-Key Login",
@@ -921,7 +921,7 @@
   "backendConfigSuccess": "Connection successful!",
   "@backendConfigSuccess": { "description": "Message shown when the connection test succeeds." },
 
-  "backendConfigServerError": "Server responded with status {code}. Please check if this is a Sure backend server.",
+  "backendConfigServerError": "Server responded with status {code}. Please check if this is an Atlantis backend server.",
   "@backendConfigServerError": {
     "description": "Error shown when the server returns a non-success status during the connection test.",
     "placeholders": { "code": { "type": "int" } }
@@ -1068,10 +1068,10 @@
     "placeholders": { "month": { "type": "String" } }
   },
 
-  "budgetsNoBudgetMessage": "Budgets are created in Sure on the web. Open Budgets there to set one up for this month.",
+  "budgetsNoBudgetMessage": "Budgets are created in Atlantis on the web. Open Budgets there to set one up for this month.",
   "@budgetsNoBudgetMessage": { "description": "Explains how to create a budget when none exists for the selected month." },
 
-  "budgetsNotSetUpMessage": "No spending limits are set for this month yet. Set them up in Sure on the web.",
+  "budgetsNotSetUpMessage": "No spending limits are set for this month yet. Set them up in Atlantis on the web.",
   "@budgetsNotSetUpMessage": { "description": "Shown when a budget exists for the month but has no amounts set." },
 
   "budgetsNoCategories": "No budgeted categories or spending this month.",
@@ -1182,7 +1182,7 @@
 "cashFlowLoadFailed": "Couldn't load cash flow",
   "@cashFlowLoadFailed": { "description": "Error state title when the cash flow request fails." },
 
-"cashFlowOffline": "You're offline. Cash flow is calculated by your Sure server, so it needs a connection.",
+"cashFlowOffline": "You're offline. Cash flow is calculated by your Atlantis server, so it needs a connection.",
   "@cashFlowOffline": { "description": "Error state message when the device is offline and no report is loaded." },
 
 "cashFlowOutdated": "Outdated",

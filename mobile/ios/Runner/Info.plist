@@ -45,7 +45,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Authenticate with Face ID to unlock the app</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connects to your self-hosted Sure server on your local network.</string>
+	<string>Connects to your self-hosted Atlantis server on your local network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
