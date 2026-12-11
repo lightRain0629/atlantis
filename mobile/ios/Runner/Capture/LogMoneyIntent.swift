@@ -1,8 +1,9 @@
 import AppIntents
 
 /// The conversation shared by every entry point (App Shortcut, Siri AI tool):
-/// create a capture, answer its questions, confirm a draft, and return what
-/// Siri should say at the end.
+/// send the capture down the parse ladder (`CapturePipeline`), answer its
+/// questions, confirm a draft, and return what Siri should say at the end.
+/// Without a server it goes to the outbox and Siri says so.
 @available(iOS 16.0, *)
 enum CaptureConversation {
   private static let maxTurns = 3
@@ -28,7 +29,11 @@ enum CaptureConversation {
     confirm: (String) async throws -> Void
   ) async throws -> String {
     let client = try CaptureClient()
-    var capture = try await client.create(text: text, source: source)
+    guard case .sent(var capture) = try await CapturePipeline.submit(text: text, source: source, client: client) else {
+      return String(localized: "Saved offline, I'll sync it.")
+    }
+    // The server is reachable: a good moment to send what's queued.
+    defer { CaptureSync.runInBackground() }
 
     for _ in 0..<maxTurns {
       switch capture.status {
@@ -44,7 +49,12 @@ enum CaptureConversation {
         }
         let summary = capture.speech ?? capture.operations.compactMap(\.summary).joined(separator: "; ")
         try await confirm(summary)
-        capture = try await client.confirm(capture.id)
+        do {
+          capture = try await client.confirm(capture.id)
+        } catch let failure as CaptureClient.Failure where failure.outcome == .unreachable {
+          CaptureEnvironment.store.updateBreaker { $0.recordFailure() }
+          return String(localized: "I couldn't reach Atlantis to save it. It's waiting in the app for you to confirm.")
+        }
         return String(localized: "Saved.")
       case "failed":
         return capture.error?.message ?? String(localized: "I couldn't understand that. Please try again.")

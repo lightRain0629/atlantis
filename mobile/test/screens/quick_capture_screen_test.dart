@@ -15,9 +15,17 @@ import 'package:sure_mobile/theme/sure_theme.dart';
 import '../support/capture_fixtures.dart';
 
 /// Answers capture API calls from a per-endpoint queue and records them.
+/// The screen's background reads (the parse context and the waiting list)
+/// get "unchanged" and "none" unless a test queues answers for them, and
+/// aren't recorded.
 class _FakeCaptureApi {
   final requests = <http.Request>[];
   final _responses = <String, List<Future<http.Response> Function()>>{};
+
+  static const _backgroundReads = {
+    'GET /api/v1/captures/context',
+    'GET /api/v1/captures',
+  };
 
   void on(String method, String path, Object? body, {int status = 200}) {
     onAsync(method, path, () async => _json(body, status));
@@ -38,8 +46,16 @@ class _FakeCaptureApi {
     return CaptureService(
       sleep: (_) async {},
       client: MockClient((request) async {
+        final base = '${request.method} ${request.url.path}';
+        final status = request.url.queryParameters['status'];
+        final queue = _responses[status == null ? base : '$base?status=$status'];
+        if (_backgroundReads.contains(base) &&
+            (queue == null || queue.isEmpty)) {
+          return base.endsWith('/context')
+              ? http.Response('', 304)
+              : _json({'captures': <Object>[]}, 200);
+        }
         requests.add(request);
-        final queue = _responses['${request.method} ${request.url.path}'];
         if (queue == null || queue.isEmpty) {
           return http.Response('unexpected ${request.url.path}', 500);
         }
@@ -380,27 +396,58 @@ void main() {
     expect(find.text('Which account?'), findsOneWidget);
   });
 
-  testWidgets('network errors are shown and the same client_ref is reused',
-      (tester) async {
+  testWidgets(
+      'an unreachable server queues the capture; syncing sends the same '
+      'client_ref and the draft waits for a confirmation', (tester) async {
     api.onAsync('POST', '/api/v1/captures', () async => throw Exception('x'));
     api.on('POST', '/api/v1/captures', captureJson(), status: 201);
     await pumpScreen(tester);
+    // The drafts list, after "Sync now" and after "Log another".
+    for (var i = 0; i < 2; i++) {
+      api.on('GET', '/api/v1/captures?status=draft', {
+        'captures': [captureJson()],
+      });
+    }
 
     await send(tester, 'coffee 25 manat');
-    expect(
-      find.text(
-          "Couldn't reach the server. Check your connection and try again."),
-      findsOneWidget,
-    );
+    expect(find.text('Saved offline, will sync'), findsOneWidget);
+    expect(find.text('1 entry waiting to sync'), findsOneWidget);
+    expect(find.text('Send'), findsNothing);
 
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.text('Sync now'));
     await tester.pumpAndSettle();
 
     final refs = api.requests
+        .where((r) => r.method == 'POST')
         .map((r) => (jsonDecode(r.body) as Map)['client_ref'])
         .toList();
+    expect(refs, hasLength(2));
     expect(refs[0], refs[1]);
+    expect(find.text('1 entry waiting to sync'), findsNothing);
+
+    await tester.tap(find.text('Log another'));
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for you'), findsOneWidget);
+
+    await tester.tap(find.text('Expense 25 TMT · Coffee · Cash (TMT)'));
+    await tester.pumpAndSettle();
     expect(find.text("Here's what I understood"), findsOneWidget);
+    expect(find.text('Waiting for you'), findsNothing);
+  });
+
+  testWidgets('a rejected request still shows its error', (tester) async {
+    api.on(
+      'POST',
+      '/api/v1/captures',
+      {'error': 'validation_failed', 'message': 'text is too long'},
+      status: 422,
+    );
+    await pumpScreen(tester);
+
+    await send(tester, 'coffee 25 manat');
+
+    expect(find.text('text is too long'), findsOneWidget);
+    expect(find.text('Saved offline, will sync'), findsNothing);
   });
 
   testWidgets('asks to log in again without a session', (tester) async {

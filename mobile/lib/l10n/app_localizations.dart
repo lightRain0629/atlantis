@@ -2721,6 +2721,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Debt collected'**
   String get captureKindCollectDebt;
+
+  /// Heading when the capture couldn't reach the server and waits on the phone to be sent later.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline, will sync'**
+  String get captureQueuedTitle;
+
+  /// Explains what happens to a capture saved offline.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to the server as soon as it can be reached. If it needs a check, you\'ll find it here under “Waiting for you”.'**
+  String get captureQueuedBody;
+
+  /// How many captures wait on the phone to be sent to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 entry waiting to sync} other{{count} entries waiting to sync}}'**
+  String capturePendingCount(int count);
+
+  /// Button that sends the captures waiting on the phone right away.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get captureSyncNow;
+
+  /// Heading above earlier captures that still need the user to confirm or answer them.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get captureWaitingTitle;
 }
 
 class _AppLocalizationsDelegate

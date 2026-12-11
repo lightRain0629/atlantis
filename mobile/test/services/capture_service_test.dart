@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sure_mobile/models/capture.dart';
 import 'package:sure_mobile/services/api_config.dart';
+import 'package:sure_mobile/services/capture/capture_outbox.dart';
 import 'package:sure_mobile/services/capture_service.dart';
 
 import '../support/capture_fixtures.dart';
@@ -178,7 +179,46 @@ void main() {
       );
       final result =
           await service.create(accessToken: 't', text: 'x', clientRef: 'r');
-      expect(result, {'success': false, 'error': 'unauthorized'});
+      expect(result, {'success': false, 'error': 'unauthorized', 'status': 401});
+    });
+
+    test('sends phone-parsed operations with their parser', () async {
+      late http.Request sent;
+      final service = CaptureService(
+        client: MockClient((request) async {
+          sent = request;
+          return json(captureJson(), 201);
+        }),
+      );
+      final operation = {
+        'kind': 'expense',
+        'amount': '25',
+        'currency': 'TMT',
+        'account_id': 'acc_cash',
+        'confidence': 0.9,
+      };
+
+      await service.create(
+        accessToken: 't',
+        text: 'coffee 25 tmt',
+        clientRef: 'r',
+        operations: [operation],
+        parser: 'device:rules',
+      );
+      final body = jsonDecode(sent.body) as Map<String, dynamic>;
+      expect(body['operations'], [operation]);
+      expect(body['parser'], 'device:rules');
+
+      await service.create(
+        accessToken: 't',
+        text: 'x',
+        clientRef: 'r2',
+        operations: const [],
+        parser: 'device:rules',
+      );
+      final empty = jsonDecode(sent.body) as Map<String, dynamic>;
+      expect(empty.containsKey('operations'), isFalse);
+      expect(empty.containsKey('parser'), isFalse);
     });
 
     test('maps a dropped connection to network_error', () async {
@@ -293,6 +333,75 @@ void main() {
       expect(sent.url.path, '/api/v1/captures/cap_1');
       expect(result, {'success': true});
     });
+  });
+
+  group('context', () {
+    test('sends the ETag back and reports an unchanged context', () async {
+      final sent = <http.Request>[];
+      final service = CaptureService(
+        client: MockClient((request) async {
+          sent.add(request);
+          if (request.headers['If-None-Match'] == 'W/"v1"') {
+            return http.Response('', 304);
+          }
+          return json({'version': 'v1', 'family_currency': 'TMT'}, 200,
+              headers: {'etag': 'W/"v1"'});
+        }),
+      );
+
+      final first = await service.context(accessToken: 't');
+      expect(first['success'], isTrue);
+      expect(first['etag'], 'W/"v1"');
+      expect((first['context'] as Map)['family_currency'], 'TMT');
+      expect(sent.first.url.path, '/api/v1/captures/context');
+      expect(sent.first.headers.containsKey('If-None-Match'), isFalse);
+
+      final second = await service.context(accessToken: 't', etag: 'W/"v1"');
+      expect(second, {'success': true, 'not_modified': true});
+    });
+  });
+
+  test('list filters by status', () async {
+    late http.Request sent;
+    final service = CaptureService(
+      client: MockClient((request) async {
+        sent = request;
+        return json({
+          'captures': [captureJson(), 'junk'],
+          'pagination': {'page': 1},
+        }, 200);
+      }),
+    );
+
+    final result =
+        await service.list(accessToken: 't', status: 'draft', perPage: 5);
+
+    expect(sent.url.path, '/api/v1/captures');
+    expect(sent.url.queryParameters, {'status': 'draft', 'per_page': '5'});
+    expect((result['captures'] as List<Capture>).single.id, 'cap_1');
+  });
+
+  test('outcomeOf sorts results for the ladder', () {
+    CaptureSendOutcome outcome(Map<String, dynamic> r) =>
+        CaptureService.outcomeOf(r);
+    expect(outcome({'success': true}), CaptureSendOutcome.delivered);
+    expect(outcome({'success': false, 'error': 'network_error'}),
+        CaptureSendOutcome.unreachable);
+    expect(outcome({'success': false, 'error': 'invalid_response'}),
+        CaptureSendOutcome.unreachable);
+    expect(outcome({'success': false, 'error': 'http_502', 'status': 502}),
+        CaptureSendOutcome.unreachable);
+    expect(outcome({'success': false, 'error': 'parse_failed', 'status': 502}),
+        CaptureSendOutcome.rejected);
+    expect(outcome({'success': false, 'error': 'unauthorized', 'status': 401}),
+        CaptureSendOutcome.unauthorized);
+    expect(outcome({'success': false, 'error': 'capture_in_progress'}),
+        CaptureSendOutcome.busy);
+    expect(outcome({'success': false, 'error': 'rate_limited', 'status': 429}),
+        CaptureSendOutcome.busy);
+    expect(
+        outcome({'success': false, 'error': 'validation_failed', 'status': 422}),
+        CaptureSendOutcome.rejected);
   });
 
   test('parses questions with options and counterparties', () {

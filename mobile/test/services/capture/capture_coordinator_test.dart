@@ -1,0 +1,325 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sure_mobile/services/api_config.dart';
+import 'package:sure_mobile/services/capture/capture_circuit_breaker.dart';
+import 'package:sure_mobile/services/capture/capture_coordinator.dart';
+import 'package:sure_mobile/services/capture/capture_local_store.dart';
+import 'package:sure_mobile/services/capture/capture_outbox.dart';
+import 'package:sure_mobile/services/capture_service.dart';
+
+import '../../support/capture_fixtures.dart';
+
+/// A capture API that answers from queues per endpoint and records requests.
+class _Api {
+  final requests = <http.Request>[];
+  final _responses = <String, List<http.Response Function()>>{};
+
+  void on(String key, http.Response Function() respond) =>
+      _responses.putIfAbsent(key, () => []).add(respond);
+
+  List<Map<String, dynamic>> get posts => [
+        for (final r in requests)
+          if (r.method == 'POST') jsonDecode(r.body) as Map<String, dynamic>,
+      ];
+
+  CaptureService service() => CaptureService(
+        sleep: (_) async {},
+        client: MockClient((request) async {
+          requests.add(request);
+          final queue = _responses['${request.method} ${request.url.path}'];
+          if (queue == null || queue.isEmpty) {
+            if (request.url.path.endsWith('/context')) {
+              return http.Response('', 304);
+            }
+            return http.Response('unexpected', 500);
+          }
+          return queue.removeAt(0)();
+        }),
+      );
+}
+
+http.Response _json(Object body, int status, {Map<String, String>? headers}) =>
+    http.Response(jsonEncode(body), status, headers: {
+      'content-type': 'application/json; charset=utf-8',
+      ...?headers,
+    });
+
+http.Response _drop() => throw const SocketException('down');
+
+void main() {
+  final fixtureContext = (jsonDecode(
+    File('test/fixtures/capture_tier0_cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>)['context'] as Map<String, dynamic>;
+
+  late _Api api;
+  late MemoryCaptureLocalStore store;
+  late DateTime now;
+  late bool online;
+
+  setUp(() {
+    ApiConfig.clearApiKeyAuth();
+    ApiConfig.setBaseUrl('https://sure.test');
+    api = _Api();
+    store = MemoryCaptureLocalStore();
+    now = DateTime(2026, 12, 11, 9);
+    online = true;
+  });
+
+  CaptureCoordinator coordinator({CaptureCircuitBreaker? breaker}) =>
+      CaptureCoordinator(
+        service: api.service(),
+        store: store,
+        breaker: breaker ?? CaptureCircuitBreaker(now: () => now),
+        isOnline: () async => online,
+        now: () => now,
+      );
+
+  Future<CaptureCoordinator> withContext() async {
+    api.on('GET /api/v1/captures/context',
+        () => _json(fixtureContext, 200, headers: {'etag': 'W/"v1"'}));
+    final c = coordinator();
+    await c.refreshContext(accessToken: 't');
+    api.requests.clear();
+    return c;
+  }
+
+  Future<Map<String, dynamic>> submit(CaptureCoordinator c, String text,
+          {String ref = 'ref-1'}) =>
+      c.submit(accessToken: 't', text: text, clientRef: ref, locale: 'en');
+
+  group('submit', () {
+    test('a sure tier 0 parse is sent as operations', () async {
+      final c = await withContext();
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+
+      final result = await submit(c, 'coffee 25 manat');
+
+      expect(result['success'], isTrue);
+      final body = api.posts.single;
+      expect(body['parser'], 'device:rules');
+      expect(body['client_ref'], 'ref-1');
+      expect(body['operations'], [
+        {
+          'kind': 'expense',
+          'amount': '25',
+          'currency': 'TMT',
+          'account_id': 'acc-cash-tmt',
+          'category_id': 'cat-coffee',
+          'name': 'Coffee',
+          'date': '2026-12-11',
+          'confidence': 0.9,
+        },
+      ]);
+    });
+
+    test('an unsure or unknown sentence goes to the server as text', () async {
+      final c = await withContext();
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+
+      await submit(c, 'coffee 25');
+      await submit(c, 'borrowed 120 TMT from Batyr', ref: 'ref-2');
+
+      expect(api.posts.map((p) => p.containsKey('operations')), [false, false]);
+      expect(api.posts.map((p) => p['text']),
+          ['coffee 25', 'borrowed 120 TMT from Batyr']);
+    });
+
+    test('offline: queues at once, with the operations when sure', () async {
+      final c = await withContext();
+      online = false;
+
+      final sure = await submit(c, 'coffee 25 manat');
+      final unsure = await submit(c, 'coffee 25', ref: 'ref-2');
+
+      expect(sure, {'success': true, 'queued': true, 'client_ref': 'ref-1'});
+      expect(unsure['queued'], isTrue);
+      expect(api.requests, isEmpty);
+      final outbox = await store.outbox();
+      expect(outbox.map((i) => i.clientRef), ['ref-1', 'ref-2']);
+      expect(outbox.first.parser, 'device:rules');
+      expect(outbox.first.operations, hasLength(1));
+      expect(outbox.last.operations, isNull);
+      expect(c.pendingCount, 2);
+    });
+
+    test('an unreachable server queues with the same client_ref and two '
+        'failures mark it down', () async {
+      final c = coordinator();
+      api.on('POST /api/v1/captures', _drop);
+      api.on('POST /api/v1/captures',
+          () => _json({'error': 'bad_gateway'}, 502));
+
+      expect((await submit(c, 'a 1'))['queued'], isTrue);
+      expect(c.serverMarkedDown, isFalse);
+      expect((await submit(c, 'b 2', ref: 'ref-2'))['queued'], isTrue);
+      expect(c.serverMarkedDown, isTrue);
+
+      // Marked down: the next one queues without trying.
+      expect((await submit(c, 'c 3', ref: 'ref-3'))['queued'], isTrue);
+      expect(api.posts, hasLength(2));
+      expect((await store.outbox()).map((i) => i.clientRef),
+          ['ref-1', 'ref-2', 'ref-3']);
+
+      now = now.add(const Duration(seconds: 61));
+      expect(c.serverMarkedDown, isFalse);
+    });
+
+    test('other failures are returned, not queued', () async {
+      final c = coordinator();
+      api.on('POST /api/v1/captures',
+          () => _json({'error': 'unauthorized'}, 401));
+
+      final result = await submit(c, 'coffee 25 manat');
+
+      expect(result['error'], 'unauthorized');
+      expect(await store.outbox(), isEmpty);
+    });
+  });
+
+  group('flush', () {
+    CaptureOutboxItem item(String ref, {bool withOperations = false}) =>
+        CaptureOutboxItem(
+          clientRef: ref,
+          text: 'text $ref',
+          source: 'app',
+          createdAt: now,
+          operations: withOperations
+              ? [
+                  {'kind': 'expense', 'amount': '1', 'account_id': 'x'},
+                ]
+              : null,
+          parser: withOperations ? 'device:rules' : null,
+        );
+
+    test('sends oldest first and stops at the first unreachable', () async {
+      await store.enqueue(item('a'));
+      await store.enqueue(item('b'));
+      await store.enqueue(item('c'));
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+      api.on('POST /api/v1/captures', _drop);
+      final c = coordinator();
+
+      expect(await c.flush(accessToken: 't'), 1);
+
+      expect(api.posts.map((p) => p['client_ref']), ['a', 'b']);
+      final left = await store.outbox();
+      expect(left.map((i) => i.clientRef), ['b', 'c']);
+      expect(left.first.attempts, 1);
+      expect(c.pendingCount, 2);
+    });
+
+    test('drafts stay drafts: nothing is confirmed', () async {
+      await store.enqueue(item('a'));
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+
+      await coordinator().flush(accessToken: 't');
+
+      expect(api.requests.map((r) => r.url.path), ['/api/v1/captures']);
+      expect(await store.outbox(), isEmpty);
+    });
+
+    test('refused operations are retried as text; refused text is dropped',
+        () async {
+      await store.enqueue(item('a', withOperations: true));
+      await store.enqueue(item('b'));
+      final refused = _json({'error': 'validation_failed'}, 422);
+      api.on('POST /api/v1/captures', () => refused);
+      api.on('POST /api/v1/captures', () => refused);
+      final c = coordinator();
+
+      await c.flush(accessToken: 't');
+
+      final left = await store.outbox();
+      expect(left.map((i) => i.clientRef), ['a']);
+      expect(left.single.operations, isNull);
+      expect(left.single.lastError, 'validation_failed');
+    });
+
+    test('waits while the server is marked down unless forced', () async {
+      await store.enqueue(item('a'));
+      final breaker = CaptureCircuitBreaker(now: () => now)
+        ..recordFailure()
+        ..recordFailure();
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+      final c = coordinator(breaker: breaker);
+
+      expect(await c.flush(accessToken: 't'), 0);
+      expect(api.requests, isEmpty);
+      expect(await c.flush(accessToken: 't', force: true), 1);
+      expect(breaker.isOpen, isFalse, reason: 'a success closes it');
+    });
+  });
+
+  group('context', () {
+    test('is cached with its ETag and revalidated', () async {
+      final c = await withContext();
+      await c.refreshContext(accessToken: 't');
+      expect(api.requests.single.headers['If-None-Match'], 'W/"v1"');
+
+      final reopened = coordinator();
+      final context = await reopened.loadContext();
+      expect(context?.accounts, hasLength(7));
+      expect(context?.history.first.name, 'Coffee');
+    });
+
+    test('a failed refresh keeps the cached copy', () async {
+      final c = await withContext();
+      api.on('GET /api/v1/captures/context', _drop);
+      await c.refreshContext(accessToken: 't');
+      expect((await c.loadContext())?.familyCurrency, 'TMT');
+    });
+  });
+
+  test('syncs once, as soon as the session has a token', () async {
+    await store.enqueue(CaptureOutboxItem(
+      clientRef: 'old',
+      text: 'taxi 15',
+      source: 'siri',
+      createdAt: now,
+    ));
+    api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+    final session = ValueNotifier(0);
+    String? token;
+    final c = coordinator()
+      ..attach(tokenLoader: () async => token, session: session);
+    await pumpEventQueue();
+    expect(api.requests, isEmpty, reason: 'signed out: nothing to do');
+
+    token = 't';
+    session.value++;
+    await pumpEventQueue();
+    session.value++;
+    await pumpEventQueue();
+
+    expect(api.posts.map((p) => p['client_ref']), ['old']);
+    expect(
+      api.requests.where((r) => r.url.path.endsWith('/context')),
+      hasLength(1),
+    );
+    expect(c.pendingCount, 0);
+  });
+
+  test('sync after a delivered capture sends the outbox', () async {
+    final c = coordinator();
+    await store.enqueue(CaptureOutboxItem(
+      clientRef: 'old',
+      text: 'taxi 15',
+      source: 'siri',
+      createdAt: now,
+    ));
+    api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+    api.on('POST /api/v1/captures', () => _json(captureJson(id: 'c2'), 201));
+
+    await submit(c, 'water 5');
+    await pumpEventQueue();
+
+    expect(api.posts.map((p) => p['client_ref']), ['ref-1', 'old']);
+    expect(await store.outbox(), isEmpty);
+  });
+}
