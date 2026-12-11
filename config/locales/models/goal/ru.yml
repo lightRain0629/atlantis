@@ -16,6 +16,7 @@ ru:
         goal:
           attributes:
             base:
+              missing_exchange_rate: "Для одного из счетов этой цели пока нет курса обмена, поэтому её нельзя завершить."
               at_least_one_linked_account_required: Выберите хотя бы один счёт для
                 накоплений.
               whole_account_conflict_on_restore: 'Не удалось восстановить цель: счёт «%{account_name}» теперь полностью зарезервирован для цели «%{goal_name}». Сначала укажите сумму для одной из них.'

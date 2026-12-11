@@ -1,0 +1,21 @@
+---
+ru:
+  activerecord:
+    errors:
+      models:
+        monarch_import:
+          missing_columns: "В файле %{file} нет столбцов %{columns}. Это точно экспорт из Monarch?"
+          malformed_csv: "Файл %{file} не удаётся прочитать как CSV: %{error}"
+          invalid_number: "%{value} — не число"
+          invalid_date: "%{value} — не дата в формате 2024-01-31"
+          date_out_of_range: "%{value} выходит за пределы дат, которые импортирует Sure (с %{from} по %{to})"
+          blank_account: "В строке нет названия счёта. Проверьте, что это экспорт из Monarch."
+          blank_transaction_id: "У операции нет Id. Проверьте, что это экспорт операций из Monarch."
+          opening_balance_changed: "Начальный баланс счёта %{account} изменился во время импорта. Проверьте импорт и опубликуйте его снова."
+          target_not_supported: "Sure больше не может импортировать в %{accounts}. Счетами назначения могут быть только ручные счета без позиций и сделок. Выберите другие счета назначения и опубликуйте снова."
+          no_accounts: "В экспорте нет ни одного счёта. Проверьте, что вы экспортировали из Monarch нужные файлы."
+          files:
+            balances: "балансов"
+            transactions: "операций"
+        import/monarch_account_mapping:
+          target_taken: "%{account} уже выбран как счёт назначения для другого счёта Monarch. Выберите другой счёт для %{monarch} или импортируйте его как новый счёт."

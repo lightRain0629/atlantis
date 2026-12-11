@@ -6,6 +6,8 @@ ru:
         recurring_transaction:
           merchant_or_name_required: Необходимо указать либо продавца, либо название
           attributes:
+            bank_reference:
+              needs_account_and_expense: "работает только для расходного платежа со счётом, потому что сопоставляется с оплатами по этому счёту"
             payment_url:
               invalid_scheme: должна быть действительным адресом http:// или https://
             anchor_date:
@@ -24,9 +26,14 @@ ru:
     attributes:
       recurring_transaction:
         payment_url: Ссылка для оплаты
+        bank_reference: "Назначение платежа"
+        frequency_interval: "Интервал повтора"
   recurring_transactions:
     allocator:
       missing_rate: нет обменного курса %{from} к %{to}; укажите сумму вручную
       unmeasurable: часть этой операции уже распределена в сумме, которую нельзя конвертировать в %{currency}, поэтому её остаток невозможно рассчитать. Добавьте обменный курс на %{date} или сначала удалите существующую оплату
       over_allocated: 'распределение %{amount} превышает остаток операции: %{capacity} %{currency}'
+      entry_exhausted: "полная сумма этой операции уже распределена по другим ожидаемым платежам"
+      split_counterpart_allocated: "эта операция разделена, и исходное списание или одна из её частей уже привязаны к платежу"
+      already_allocated: "эта операция уже привязана к этому платежу"
       exceeds_remaining: '%{amount} превышает остаток %{remaining} за этот период'

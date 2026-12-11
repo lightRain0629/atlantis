@@ -1,10 +1,14 @@
 ---
 ru:
   providers:
+    truelayer:
+      description: "Подключите свой банк в Великобритании через TrueLayer"
     property_valuation:
       not_configured: Этот поставщик данных о недвижимости не настроен.
       missing_fields: Укажите название и полный адрес в США (улица, город, штат и почтовый индекс ZIP).
+      missing_fields_gb: "Укажите название, улицу и дом, почтовый индекс, а также UPRN недвижимости."
       preview_expired: Срок действия предпросмотра объекта истёк — найдите адрес ещё раз.
+      entry_name: "Оценка %{provider}"
     rentcast:
       errors:
         no_valuation: RentCast не вернул оценку стоимости для этого адреса.
@@ -15,3 +19,17 @@ ru:
         no_valuation: Realie не вернул оценку стоимости для этого объекта.
         not_found: Realie не нашёл объект недвижимости по этому адресу.
         location_mismatch: Realie нашёл объект в другом городе или с другим почтовым индексом ZIP. Проверьте адрес.
+    chimnie:
+      errors:
+        invalid_uprn: "UPRN — это число длиной до 12 цифр. Проверьте UPRN и попробуйте снова."
+        no_estimate: "У Chimnie нет оценки стоимости этой недвижимости."
+        not_found: "Chimnie не нашёл недвижимость с этим UPRN."
+        unsupported_property: "Chimnie оценивает только жилую недвижимость; этот UPRN относится к коммерческой или смешанной недвижимости."
+        unauthorized: "Chimnie отклонил API-ключ. Проверьте ключ в разделе «Настройки → Самостоятельный хостинг»."
+        insufficient_balance: "На балансе вашего аккаунта Chimnie недостаточно средств для этого запроса."
+    terrascoutx:
+      errors:
+        no_property: "TerraScoutX не нашёл недвижимость по этому адресу."
+        no_valuation: "TerraScoutX не вернул оценку стоимости этой недвижимости."
+        location_mismatch: "TerraScoutX нашёл недвижимость с другим номером дома или почтовым индексом (ZIP). Проверьте адрес ещё раз."
+        insecure_url: "TERRASCOUTX_URL должен использовать https://."

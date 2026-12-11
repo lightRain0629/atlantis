@@ -133,6 +133,9 @@ ru:
       month: Месяц
       second: Секунда
       year: Год
+    relative:
+      future: через %{time}
+      past: "%{time} назад"
   defaults:
     brand_name: "%{brand_name}"
     common:
@@ -162,6 +165,7 @@ ru:
       other_than: должно отличаться от %{count}
       present: нужно оставить пустым
       required: не может отсутствовать
+      password_too_long: слишком длинный
       taken: уже существует
       too_long:
         few: слишком большой длины (не может быть больше чем %{count} символа)
@@ -199,6 +203,7 @@ ru:
   number:
     currency:
       format:
+        negative_format: "-%n %u"
         significant: false
         strip_insignificant_zeros: false
     format:
@@ -257,6 +262,7 @@ ru:
           mb: МБ
           pb: ПБ
           tb: ТБ
+          zb: ЗБ
     percentage:
       format:
         delimiter: ''
