@@ -31,7 +31,7 @@ public enum Tier0Lexicon {
   public static let incomeWords: [String] = ["income", "salary", "received", "earned", "sold", "зарплата", "зарплату", "зп", "получил", "получила", "доход", "заработал", "заработала", "продал", "продала", "aýlyk", "girdeji", "gazandym", "satdym"]
   public static let expenseWords: [String] = ["spent", "spend", "paid", "pay", "bought", "buy", "purchased", "expense", "потратил", "потратила", "заплатил", "заплатила", "оплатил", "оплатила", "купил", "купила", "расход", "harçladym", "tölädim", "töledim", "aldym", "satyn"]
   /// Allowed only when two of the person's accounts are named.
-  public static let transferWords: [String] = ["transfer", "transferred", "moved", "move", "перевел", "перевела", "перевод", "перекинул", "перекинула", "geçirdim"]
+  public static let transferWords: [String] = ["transfer", "transferred", "transfered", "moved", "move", "перевел", "перевела", "перевод", "перекинул", "перекинула", "geçirdim"]
   /// Debts, exchanges, money to people: never tier 0.
   public static let blockWords: [String] = ["lend", "lent", "borrow", "borrowed", "loan", "debt", "owe", "owes", "owed", "repay", "repaid", "back", "refund", "exchange", "exchanged", "swap", "sent", "send", "gave", "give", "split", "взял", "взяла", "занял", "заняла", "одолжил", "одолжила", "дал", "дала", "отдал", "отдала", "вернул", "вернула", "долг", "долга", "должен", "должна", "займ", "заем", "обмен", "обменял", "поменял", "поменяла", "отправил", "отправила", "karz", "karza", "karzyna", "bergi", "bergim", "berdim", "gaýtardym", "çalyşdym", "alyşdym", "ugratdym", "iberdim"]
   /// Before an account: it's the source.

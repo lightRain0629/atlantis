@@ -131,6 +131,7 @@ class CaptureTier0Lexicon {
   static const List<String> transferWords = [
     'transfer',
     'transferred',
+    'transfered',
     'moved',
     'move',
     'перевел',
