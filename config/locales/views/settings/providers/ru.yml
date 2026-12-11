@@ -59,6 +59,23 @@ ru:
         sync: Синхронизировать
         syncing: Синхронизация...
       connect: Подключить
+      financekit:
+        app_store: "App Store"
+        coming_soon: "Скоро!"
+        description: "Управляйте подключениями Apple Wallet в iOS-приложении Sure. Данные Wallet синхронизируются, пока приложение открыто; фоновая синхронизация пока недоступна."
+        summary: "Синхронизация Wallet"
+        accounts: "Связанные счета"
+        linked_accounts:
+          one: "%{count} связанный счёт"
+          few: "%{count} связанных счёта"
+          many: "%{count} связанных счетов"
+          other: "%{count} связанного счёта"
+        status:
+          active: "Синхронизация активна"
+          repair_required: "Требуется восстановление — откройте iOS-приложение Sure"
+        last_accepted_at: "Последний приём в Sure"
+        last_imported_at: "Последний импорт в вашу семью"
+        not_yet: "Пока нет"
       drawer_trust_statement: Доступ только для чтения. Sure никогда не может перемещать
         деньги, а ваши учетные данные хранятся в зашифрованном виде.
       empty_filter: Провайдеры, соответствующие фильтру, не найдены.
@@ -215,6 +232,8 @@ ru:
         api_key_placeholder_update: Введите новый API-ключ для обновления
         base_url_label: Базовый URL (необязательно)
         base_url_placeholder: https://lunchflow.app/api/v1 (по умолчанию)
+        sync_start_date_label: "Импортировать операции с"
+        sync_start_date_help: "Оставьте пустым, чтобы импортировать всё, что есть в Lunch Flow. Если перенести дату раньше, недостающий период импортируется при следующей синхронизации. Перенос даты позже не затрагивает уже импортированные операции."
         save_and_connect: Сохранить и подключить
         step_1_html: Перейдите на %{link} и создайте API-ключ.
         step_2: Вставьте ваш ключ ниже и подключитесь.
@@ -277,6 +296,7 @@ ru:
       sync_provider_in_progress: Синхронизация начата.
       sync_provider_no_items: Нет доступных подключений для синхронизации.
       taglines:
+        financekit: "Синхронизация (некоторых) счетов FinanceKit через iOS-приложение Sure."
         akahu: Синхронизация финансовых учреждений Новой Зеландии через Akahu.
         binance: Синхронизируйте ваши спотовые балансы Binance с использованием API-ключа
           только для чтения.
@@ -286,6 +306,7 @@ ru:
         coinstats: Отслеживайте весь ваш криптопортфель через кошельки и биржи.
         enable_banking: Синхронизируйте европейские банковские счета через открытый
           банкинг PSD2.
+        truelayer: "Синхронизация банковских счетов и кредитных карт Великобритании через открытый банкинг TrueLayer."
         ibkr: Синхронизируйте инвестиционные счета Interactive Brokers через Flex
           Query импорт.
         indexa_capital: Отслеживайте ваш автоматизированный инвестиционный портфель
@@ -302,12 +323,14 @@ ru:
         snaptrade: Подключите брокерские счета через сеть агрегации SnapTrade.
         sophtron: Подключите банки и коммунальные услуги США и Канады.
         redbark: Синхронизируйте австралийские банковские счета через открытый банкинг Redbark.
+        up: "Синхронизация счетов австралийского банка Up с помощью персонального токена доступа."
         monobank: Синхронизируйте карты и «банки» Monobank из Украины с помощью персонального API-токена.
         fio: Синхронизируйте счёт Fio banka с помощью API-токена только для чтения.
         wise: Автоматически синхронизируйте мультивалютные балансы Wise и международные переводы.
         coinspot: Синхронизируйте балансы CoinSpot, стоимость в AUD, переводы, пополнения, выводы и историю ордеров с помощью API-ключа только для чтения.
         onchain_wallet: Отслеживайте некастодиальные кошельки Bitcoin, EVM, Solana, Cosmos и Polkadot по их публичным адресам.
         trading212: Синхронизируйте инвестиционный портфель Trading 212 с помощью API-ключа только для чтения.
+        sharesight: "Синхронизация портфелей, которые вы ведёте в Sharesight, через его API."
         trade_republic: Синхронизируйте инвестиционный счёт Trade Republic через защищённый веб-вход только для чтения.
         questrade: Синхронизируйте инвестиционные счета Questrade напрямую через Questrade API.
       up_panel:
@@ -428,6 +451,22 @@ ru:
           other: Обнаружено %{count} счёта Trade Republic.
         status_configured_suffix: вкладку, чтобы управлять обнаруженными счетами.
         not_configured: Не настроено.
+      sharesight_panel:
+        steps:
+          step_1: "Попросите поддержку Sharesight включить доступ к API. Он доступен на платных тарифах."
+          step_2: "В настройках аккаунта Sharesight откройте страницу API и скопируйте client ID и client secret."
+          step_3: "Вставьте оба значения ниже и сохраните. Затем Sure найдёт ваши портфели, чтобы вы могли их связать."
+        client_id_label: "Client ID"
+        client_id_placeholder_new: "Вставьте ваш client ID Sharesight"
+        client_id_placeholder_existing: "Оставьте пустым, чтобы сохранить текущий client ID"
+        client_secret_label: "Client secret"
+        client_secret_placeholder_new: "Вставьте ваш client secret Sharesight"
+        client_secret_placeholder_existing: "Оставьте пустым, чтобы сохранить текущий client secret"
+        save_configuration: "Сохранить конфигурацию"
+        update_configuration: "Обновить конфигурацию"
+        status_configured_prefix: "Настроено. Перейдите на"
+        accounts_tab: "Счета"
+        status_configured_suffix: "вкладку, чтобы связать ваши портфели."
       trading212_panel:
         steps:
           step_1: Откройте Trading 212 → Settings → API (в веб-версии или мобильном приложении).

@@ -1,0 +1,12 @@
+---
+ru:
+  activerecord:
+    attributes:
+      property:
+        cost_tag: "Тег затрат"
+    errors:
+      models:
+        property:
+          attributes:
+            cost_tag:
+              other_family: "должен быть одним из ваших тегов"

@@ -15,15 +15,34 @@ ru:
         cost_estimates_title: Оценка стоимости
         end_date: Дата окончания
         failed: Неудачно
+        cancelled: "Отменено"
         filter: Фильтр
         no_usage_data: Данные об использовании за выбранный период не найдены
         page_title: Использование LLM и затраты
         prompt: запрос
         recent_usage: Недавнее использование
+        recent_usage_scope: "Для каждого вызова показаны все его запросы, даже вне выбранных дат, поэтому его сумма может отличаться от итогов выше: в них учтены только запросы из выбранного периода."
         start_date: Дата начала
         subtitle: Отслеживайте использование ИИ и предполагаемые затраты
         total_cost: Общая стоимость
         total_calls: "Всего вызовов"
+        requests_in_calls:
+          one: "%{count} запрос, включая повторы"
+          few: "%{count} запроса, включая повторы"
+          many: "%{count} запросов, включая повторы"
+          other: "%{count} запроса, включая повторы"
         avg_cost_per_call: "Средняя стоимость/вызов"
         based_on_calls: "Основано на %{with_cost} из %{total} вызовов с данными о стоимости"
         total_tokens: Всего токенов
+      requests:
+        summary:
+          one: "%{count} запрос"
+          few: "%{count} запроса"
+          many: "%{count} запросов"
+          other: "%{count} запроса"
+        request: "Запрос %{number}"
+        tokens: "%{prompt}/%{completion} токенов"
+        status:
+          succeeded: "Успешно"
+          failed: "Ошибка"
+          cancelled: "Отменено"

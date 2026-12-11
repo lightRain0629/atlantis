@@ -1,6 +1,13 @@
 ---
 ru:
   transactions:
+    bulk_deletions:
+      create:
+        part_transferred:
+          one: "%{count} разделённая операция не удалена: её часть связана как перевод. Сначала удалите этот перевод."
+          few: "%{count} разделённые операции не удалены: часть каждой из них связана как перевод. Сначала удалите эти переводы."
+          many: "%{count} разделённых операций не удалены: часть каждой из них связана как перевод. Сначала удалите эти переводы."
+          other: "%{count} разделённой операции не удалены: часть каждой из них связана как перевод. Сначала удалите эти переводы."
     activity_labels:
       buy: Покупка
       contribution: Пополнение
@@ -50,10 +57,14 @@ ru:
         merchant_prompt: Выберите продавца
         name_label: Название
         name_placeholder: Введите название, которое будет применено к выбранным операциям
+        no_change: "(без изменений)"
         none: "(нет)"
         notes_label: Заметки
         notes_placeholder: Введите заметку, которая будет применена к выбранным операциям
         overview: Обзор
+        reconciled_status_hint: "Применяется только к счетам, которые ведутся вручную (без синхронизации с банком)."
+        reconciled_status_label: "Статус сверки"
+        transfer_fields_hint: "У переводов дата и продавец не меняются. Категория применяется только к исходящим переводам, которые это допускают."
         save: Сохранить
         tags_label: Теги
         transactions_section: Операции
@@ -155,6 +166,19 @@ ru:
     dismiss_duplicate:
       failure: Не удалось отклонить предложение о дубликате
       success: Оставлено как отдельные операции
+    reconcile:
+      success: "Отмечено как «%{status}»"
+      failure: "Не удалось обновить статус сверки"
+      unavailable: "Сверка не включена для этой семьи"
+      not_manual_account: "Статус сверки применяется только к счетам, которые ведутся вручную (без синхронизации с банком)"
+      statuses:
+        unreconciled: "Не сверена"
+        cleared: "Подтверждена"
+        reconciled: "Сверена"
+      badge:
+        unreconciled_tooltip: "Ещё не сверена с выпиской. Нажмите, чтобы отметить как подтверждённую."
+        cleared_tooltip: "Подтверждена выпиской, но ещё не полностью сверена. Нажмите, чтобы отметить как сверенную."
+        reconciled_tooltip: "Период выписки полностью сверен. Нажмите, чтобы сбросить статус на «не сверена»."
     form:
       account: Счёт
       account_prompt: Выберите счёт
@@ -177,6 +201,7 @@ ru:
       submit: Добавить операцию
       tag_search_placeholder: Найти или создать тег
       tags_label: Теги
+      tags_save_error: "Не удалось сохранить теги. Измените их ещё раз, чтобы повторить попытку, или перезагрузите страницу."
       transfer: Перевод
       category_search_placeholder: Поиск категорий
       create_category: Создать «%{name}»
@@ -187,6 +212,7 @@ ru:
       create_merchant: Создать
       create_merchant_error: Не удалось создать продавца
       merchant_search_placeholder: Найдите или создайте продавца
+      no_matching_categories: "Нет подходящих категорий"
     header:
       edit_categories: Редактировать категории
       edit_imports: Редактировать импорты
@@ -224,6 +250,8 @@ ru:
       success: Операции успешно объединены
     new:
       new_transaction: Новая операция
+    transaction_category:
+      set_on_outflow: "Категория принадлежит исходящей стороне этого перевода, и изменить её можно только там"
     pending_duplicate_merge:
       confirm_title: Объединить с проведенной операцией (%{posted_amount})
       possible_duplicate: Дубликат?
@@ -236,16 +264,26 @@ ru:
     potential_duplicate_title: Обнаружен возможный дубликат
     search:
       filters:
+        balance_updates: "Балансы"
         account: Счёт
         amount: Сумма
         category: Категория
         date: Дата
         merchant: Продавец
+        ai: "ИИ"
+        attachment: "Вложение"
         status: Статус
+        reconcile_status: "Сверка"
+        reconcile_status_hint: "Учитываются только ручные счета."
         tag: Тег
         type: Тип
     searches:
       filters:
+        balance_updates_filter:
+          always_shown: "Показываются всегда, как задано в разделе"
+          hint: "Только для этого представления. Чтобы показывать их всегда, включите их в разделе"
+          preferences_link: "Предпочтения"
+          show: "Показывать синхронизированные обновления баланса"
         account_filter:
           filter_accounts: Фильтр по счетам
         amount_filter:
@@ -254,13 +292,27 @@ ru:
           less_than: Меньше чем
           placeholder: '0'
         badge:
+          balance_updates: "Синхронизированные балансы"
           confirmed: Подтверждено
           expense: Расход
           income: Доход
           on_or_after: не ранее %{date}
           on_or_before: не позднее %{date}
           pending: В ожидании
+          ai_current: "ИИ"
+          ai_history: "История ИИ"
+          attachment_with: "С вложением"
+          attachment_without: "Без вложения"
+          budget: "Бюджет: %{name}"
           transfer: Перевод
+        attachment_filter:
+          with: "С вложением"
+          without: "Без вложения"
+        ai_filter:
+          current: "ИИ"
+          current_description: "Категория всё ещё та, что была назначена автоматически (ИИ или Байес)."
+          history: "История ИИ"
+          history_description: "Категория была назначена автоматически, но с тех пор изменена."
         category_filter:
           filter_category: Фильтр по категориям
         date_filter:
@@ -289,7 +341,9 @@ ru:
         category_filter: Категория
         clear_filters: Очистить фильтры
         date_filter: Дата
+        loading: "Загрузка фильтров..."
         merchant_filter: Продавец
+        reconcile_status_filter: "Сверка"
         status_filter: Статус
         tag_filter: Тег
         type_filter: Тип
@@ -300,8 +354,11 @@ ru:
     selection_bar:
       duplicate: Дублировать
       edit: Редактировать
+      reconcile: "Сверить"
       selected: выбрано
     show:
+      category_set_on_hidden_outflow: "Это входящая сторона перевода. Её категория принадлежит исходящей стороне на счёте, к которому у вас нет доступа, и изменить её можно только там."
+      category_set_on_outflow: "Это входящая сторона перевода. Её категория принадлежит исходящей стороне, и изменить её можно только там, чтобы бюджеты учитывали её один раз."
       account_label: Счёт
       activity_type: Тип активности
       activity_type_description: Тип инвестиционной активности (Покупка, Продажа,
@@ -330,6 +387,9 @@ ru:
       mark_recurring_subtitle: Отслеживайте это как регулярную операцию. Разница в сумме автоматически рассчитывается на основе последних 6 месяцев аналогичных операций.
       mark_recurring_title: Регулярная операция
       memo: Заметка
+      original_description: "Исходное описание"
+      payment_channel: "Платёжный канал"
+      transaction_code: "Код операции"
       merchant_label: Продавец
       merge_duplicate: Да, объединить их
       name_label: Название
@@ -352,6 +412,22 @@ ru:
         учета.
       potential_duplicate_title: Обнаружен возможный дубликат
       provider_extras: Дополнения провайдера
+      plaid_payment_meta_label: "Платёжные данные · %{name}"
+      plaid_counterparty_label: "Контрагент %{index}"
+      provider_extra_fields:
+        by_order_of: "По поручению"
+        confidence_level: "Уровень уверенности"
+        entity_id: "ID организации"
+        logo_url: "URL логотипа"
+        name: "Название"
+        payee: "Получатель"
+        payer: "Плательщик"
+        phone_number: "Номер телефона"
+        ppd_id: "PPD ID"
+        reason: "Причина"
+        reference_number: "Номер ссылки"
+        type: "Тип"
+        website: "Сайт"
       settings: Настройки
       tab_transactions: Операции
       tab_upcoming: Предстоящие
@@ -372,6 +448,11 @@ ru:
       inflow: Поступления
       outflow: Отток
       total_transactions: Всего операций
+      scheduled_count:
+        one: "включая %{count} запланированную"
+        few: "включая %{count} запланированные"
+        many: "включая %{count} запланированных"
+        other: "включая %{count} запланированной"
     toggle_recurring_section: Переключить предстоящие регулярные операции
     transaction:
       activity_type_tooltip: Тип инвестиционной активности
@@ -383,19 +464,39 @@ ru:
       review_recommended: Рекомендуется проверка
       review_recommended_tooltip: Большая разница в сумме — рекомендуется проверить,
         не является ли это дубликатом
+      scheduled: "Запланирована"
+      scheduled_tooltip: "Дата в будущем — до неё не повлияет на ваш баланс"
       split: Разделена
       split_child_tooltip: Часть разделенной операции
       split_tooltip: Эта операция была разделена на несколько записей
       transfer_hint: Перевод?
       transfer_hint_dismiss: Это не перевод
       transfer_hint_tooltip: В другом счёте есть похожая встречная операция — нажмите, чтобы сопоставить их как перевод
+      view_merchant: "Открыть продавца"
     transfer_match:
       auto_matched: Автоматически сопоставлено
       auto_matched_short: А/С
+      auto_matched_tooltip_html: "%{amount} на счёте %{account}, %{date}. Нажмите, чтобы проверить."
+      auto_matched_tooltip_hidden: "Операция на счёте, который вам не виден."
       confirm_match: Подтвердить сопоставление
       payment_confirmed: Платеж подтвержден
       reject_match: Отклонить сопоставление
       transfer_confirmed: Перевод подтвержден
+    category_provenance:
+      title: "Автокатегоризация"
+      assigned: "Категорию «%{category}» назначил %{source} %{time_ago} назад."
+      changed_afterwards: "Позже категория была изменена."
+      deleted_category: "категория, которой больше нет"
+      sources:
+        ai: "ИИ"
+        bayes: "локальный байесовский классификатор"
+      labels:
+        ai:
+          current: "ИИ"
+          history: "История ИИ"
+        bayes:
+          current: "Байес"
+          history: "История Байеса"
     unknown_name: Неизвестная операция
     update:
       updated: Операция обновлена

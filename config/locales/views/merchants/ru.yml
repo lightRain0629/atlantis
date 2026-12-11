@@ -20,6 +20,9 @@ ru:
       name_placeholder: Имя продавца
       website_hint: Введите веб-сайт продавца, чтобы автоматически отобразить его
         логотип
+      logo_label: "Логотип"
+      logo_hint: "Заменяет логотип с сайта. JPEG, PNG или WebP, до %{max_megabytes} МБ."
+      remove_logo_label: "Удалить загруженный логотип"
       website_placeholder: Веб-сайт (например, starbucks.com)
     index:
       empty: Пока нет продавцов
@@ -97,3 +100,12 @@ ru:
     update:
       converted_success: Продавец преобразован и успешно обновлён
       success: Продавец успешно обновлён
+  merchants:
+    show:
+      average_transaction: "Средняя операция"
+      edit: "Редактировать продавца"
+      first_transaction: "Первая операция"
+      last_transaction: "Последняя операция"
+      summary: "Сводка"
+      total_spending: "Всего расходов"
+      total_transactions: "Всего операций"

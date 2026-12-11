@@ -49,6 +49,7 @@ ru:
       address_placeholder: Обязательно
       api_key_label: API-ключ
       api_key_placeholder: Обязательно
+      api_key_placeholder_update: "Введите новый API-ключ, чтобы обновить его"
       blockchain_fetch_error: Не удалось загрузить блокчейны. Пожалуйста, попробуйте
         позже.
       blockchain_label: Блокчейн

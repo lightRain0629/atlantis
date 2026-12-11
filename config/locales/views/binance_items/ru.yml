@@ -56,6 +56,10 @@ ru:
       success: Успешно подключено к Binance! Ваш счёт синхронизируется.
     destroy:
       success: Подключение к Binance запланировано на удаление.
+    select_accounts:
+      connection_unavailable: "Это подключение Binance недоступно. Выберите другое в настройках провайдеров."
+      no_credentials_configured: "Подключите Binance в настройках провайдеров, прежде чем добавлять его счета."
+      select_connection: "Выберите подключение Binance в настройках провайдеров."
     link_existing_account:
       errors:
         invalid_binance_account: Недействительный счёт Binance

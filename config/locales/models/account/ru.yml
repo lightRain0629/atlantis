@@ -7,6 +7,9 @@ ru:
     balance_desc:
       label: Баланс (по убыванию)
       label_short: Баланс ↓
+    manual:
+      label: "Вручную (перетащите, чтобы изменить порядок)"
+      label_short: "Вручную"
     name_asc:
       label: Имя (А-Я)
       label_short: Имя ↑
@@ -23,6 +26,12 @@ ru:
         logo: Иконка
         name: Имя
         subtype: Подтип
+      depository:
+        subtype: "Тип счёта"
+      investment:
+        subtype: "Тип инвестиций"
+      loan:
+        subtype: "Тип кредита"
     errors:
       models:
         account:
@@ -30,6 +39,8 @@ ru:
             logo:
               invalid_content_type: должна быть изображением PNG, JPEG, GIF, WebP или ICO
               too_large: должна быть меньше %{max_size} МБ
+            base:
+              cost_tag_other_family: "Тег затрат должен быть одним из ваших тегов"
     models:
       account: Счёт
       account/credit: Кредитная карта

@@ -1,6 +1,18 @@
 ---
 ru:
   credit_cards:
+    due:
+      in_days:
+        zero: "Оплатить сегодня"
+        one: "Оплатить через %{count} день"
+        few: "Оплатить через %{count} дня"
+        many: "Оплатить через %{count} дней"
+        other: "Оплатить через %{count} дня"
+      overdue:
+        one: "Просрочено на %{count} день"
+        few: "Просрочено на %{count} дня"
+        many: "Просрочено на %{count} дней"
+        other: "Просрочено на %{count} дня"
     edit:
       edit: Изменить %{account}
     form:
@@ -10,9 +22,17 @@ ru:
       apr_placeholder: '15.99'
       available_credit: Доступный кредит
       available_credit_placeholder: '10000'
+      due_day: "День оплаты"
       expiration_date: Дата окончания
       minimum_payment: Минимальный платёж
       minimum_payment_placeholder: '100'
+      statement_close_day: "Выписка закрывается"
+      statement_cycle_description: "День месяца, когда закрывается выписка, и день, к которому нужно внести платёж. Когда они заданы, на вкладке «Обзор» видно, какой была сумма последней выписки и что набегает к следующей. У подключённой карты они заполняются автоматически, а заданные вручную значения сохраняются."
+      sophtron_balance_sign_auto: "Автоматически"
+      sophtron_balance_sign_credit: "Переплата (банк должен вам)"
+      sophtron_balance_sign_debt: "Задолженность (вы должны банку)"
+      sophtron_balance_sign_description: "Меняйте этот параметр, только если Sophtron передаёт неоднозначный знак баланса. В автоматическом режиме знак балансов и операций по кредитной карте по-прежнему инвертируется. Заданное вручную значение также исправит знаки операций этой карты при следующей синхронизации."
+      sophtron_balance_sign_label: "Значение баланса Sophtron"
       simplefin_balance_sign_auto: Автоматически
       simplefin_balance_sign_credit: Переплата (банк должен вам)
       simplefin_balance_sign_debt: Задолженность (вы должны банку)
@@ -20,5 +40,47 @@ ru:
       simplefin_balance_sign_label: Значение баланса SimpleFIN
       treat_balance_as_available_credit_description: Включите, если ваш банк передаёт баланс этой карты как оставшийся доступный кредит, а не как сумму задолженности. Тогда задолженность рассчитывается из кредитного лимита, который сообщает банк, или из поля «Доступный кредит», если банк его не передаёт.
       treat_balance_as_available_credit_label: Баланс — это доступный кредит
+    tabs:
+      overview:
+        above_minimum: "Сумма этой выписки — %{balance}, больше минимального платежа %{minimum}. Если платить только минимум, остаток останется на карте под эту ставку APR."
+        annual_percentage_rate: "Годовая процентная ставка"
+        apr: "APR"
+        balance_carried_label: "Перенесённый остаток"
+        balance_updates: "Обновления баланса"
+        charges: "Списания"
+        estimated_interest_label: "Ожидаемые проценты"
+        monthly_rate_label: "Месячная ставка"
+        per_month: "%{amount}/мес."
+        closes_on_days:
+          zero: "Выписка закрывается %{date} (сегодня)"
+          one: "Выписка закрывается %{date} (через %{count} день)"
+          few: "Выписка закрывается %{date} (через %{count} дня)"
+          many: "Выписка закрывается %{date} (через %{count} дней)"
+          other: "Выписка закрывается %{date} (через %{count} дня)"
+        due_overdue_days:
+          one: "Срок оплаты %{date} (просрочено на %{count} день)"
+          few: "Срок оплаты %{date} (просрочено на %{count} дня)"
+          many: "Срок оплаты %{date} (просрочено на %{count} дней)"
+          other: "Срок оплаты %{date} (просрочено на %{count} дня)"
+        due_on_days:
+          zero: "Срок оплаты %{date} (сегодня)"
+          one: "Срок оплаты %{date} (через %{count} день)"
+          few: "Срок оплаты %{date} (через %{count} дня)"
+          many: "Срок оплаты %{date} (через %{count} дней)"
+          other: "Срок оплаты %{date} (через %{count} дня)"
+        credit_toward_next: "Переплата в счёт следующей выписки"
+        edit_card_details: "Изменить данные карты"
+        payments_applied: "Зачтённые платежи"
+        scheduled_payment: "Запланированный платёж %{amount} на %{date}"
+        since_last_statement: "С последней выписки"
+        statement_balance: "Баланс по выписке"
+        status_paid: "Оплачено"
+        status_partial: "Оплачено частично"
+        multi_currency_unavailable: "В этой выписке есть записи в нескольких валютах, и без курса для каждой из них сложить их здесь нельзя. Балансы оставлены пустыми, чтобы не показывать догадки."
+        no_cycle_description: "Укажите день закрытия выписки и день оплаты, и на этой вкладке появится сумма последней выписки и то, что набегает к следующей. У подключённой карты они обычно заполняются автоматически."
+        no_cycle_title: "Цикл выписки не задан"
+        unknown: "Неизвестно"
     new:
       title: Введите данные кредитной карты
+    update:
+      sophtron_balance_sign_error: "Не удалось применить значение баланса Sophtron. Предыдущая настройка сохранена. Попробуйте ещё раз."

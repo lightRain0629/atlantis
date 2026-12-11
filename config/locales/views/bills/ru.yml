@@ -41,9 +41,13 @@ ru:
       around: около %{date}
       overview: Обзор
       rules: Как распознаётся этот платёж
+      once_kind_hint: "Отметьте операцию как разовую, чтобы она не влияла на средние значения."
       rule_named: «%{name}»
       rule_amount_range: от %{min} до %{max}
+      rule_reference: "Оплаты с «%{reference}» в назначении платежа относятся к этому платежу независимо от суммы и даты"
+      rule_reference_only: "К этому платежу относятся только оплаты с «%{reference}» в назначении платежа, независимо от суммы и даты"
       rule_aliases: Также распознаётся как %{names}
+      rule_detected: "Соответствует операциям с названием %{name}"
       rule_learned_tolerance: Суммы в пределах %{percent} от обычной суммы относятся к этому платежу
       history_title: Последние 12 месяцев
       history_aria: Оплаты за последние двенадцать месяцев
@@ -80,6 +84,7 @@ ru:
       pulse_paid: оплачено
       pulse_overdue: просрочено
       pulse_next_seven: в ближайшие 7 дней
+      pulse_until: "до %{date}"
       pulse_bar_aria: Оплачено %{percent}% платежей этого месяца
       next_up: Ближайшие
       view_calendar: Посмотреть календарь
@@ -103,6 +108,8 @@ ru:
     match:
       same_merchant: Тот же продавец
       name_matches: Совпадает название
+      same_transfer: "Перевод на тот же счёт"
+      reference: "Назначение платежа содержит «%{reference}»"
       exact_amount: Точная сумма
       amount_off: Отличается на %{amount}
       due_date: Совпадает срок оплаты

@@ -20,6 +20,14 @@ ru:
       description: Начните отслеживать свои финансы, добавив операции или подключив
         свои счета, чтобы увидеть полные отчёты
       title: Нет доступных данных
+    biggest_expenses:
+      title: "Крупнейшие расходы"
+      one_time: "Разовая"
+      limit_aria: "Количество отображаемых расходов"
+      table:
+        name: "Название"
+        category: "Категория"
+        amount: "Сумма"
     google_sheets_instructions:
       close: Понятно
       example: Пример
@@ -38,9 +46,12 @@ ru:
       export: Экспорт CSV
       next_decade: Следующее десятилетие
       next_period: Следующий период
+      shortcut_hint: "%{action} (%{key})"
       next_year: Следующий год
       period_label:
         last_6_months: "%{start} – %{end}"
+        last_12_months: "%{start} – %{end}"
+        all_time: "%{start} – %{end}"
         past_year: "%{year}"
         quarterly: Квартал %{quarter} %{year}
         ytd: С начала года %{year}
@@ -50,6 +61,8 @@ ru:
       periods:
         custom: Пользовательский диапазон
         last_6_months: Последние 6 месяцев
+        last_12_months: "Последние 12 месяцев"
+        all_time: "За всё время"
         monthly: Ежемесячно
         quarterly: Ежеквартально
         ytd: С начала года
@@ -57,6 +70,20 @@ ru:
       previous_period: Предыдущий период
       previous_year: Предыдущий год
       print_report: Печать отчёта
+      tag_filter:
+        all: "Все теги"
+        selected:
+          one: "%{count} тег"
+          few: "%{count} тега"
+          many: "%{count} тегов"
+          other: "%{count} тега"
+        search: "Поиск тегов"
+        apply: "Применить"
+      section_aria: "Раздел «%{title}». Нажмите Enter или пробел, чтобы взять его для перемещения, затем двигайте клавишами со стрелками."
+      sections_aria: "Разделы отчётов"
+      built_at: "Обновлено %{time} назад"
+      updating: "обновляется в фоне"
+      refresh: "Обновить"
       showing_period: Показаны данные с %{start} по %{end}
       subtitle: Полный анализ вашего финансового состояния
       title: Отчёты
@@ -96,6 +123,11 @@ ru:
         one: "%{count} продажа"
         other: "%{count} продажи"
       taxable_realized_note: Эти доходы могут облагаться налогами
+      unconverted_note:
+        one: "%{count} прибыль не учтена: нет курса обмена к %{currency}"
+        few: "%{count} прибыли не учтены: нет курса обмена к %{currency}"
+        many: "%{count} прибылей не учтено: нет курса обмена к %{currency}"
+        other: "%{count} прибыли не учтено: нет курса обмена к %{currency}"
       title: Эффективность инвестиций
       top_holdings: Основные активы
       total_gains: Общие доходы
@@ -114,6 +146,34 @@ ru:
       title: Чистая стоимость
       total_assets: Активы
       total_liabilities: Обязательства
+    spending_vs_normal:
+      title: "Расходы относительно нормы"
+      summary_html: "За этот период потрачено %{total}. Норма для периода такой длины — %{normal}, по данным с %{baseline_start} по %{baseline_end}."
+      summary_so_far_html: "Пока потрачено %{total}. Норма для такого числа дней — %{normal}, по данным с %{baseline_start} по %{baseline_end}."
+      no_history_html: "За этот период потрачено %{total}. Пока недостаточно более ранней истории, чтобы определить норму."
+      no_history_short: "Пока недостаточно более ранней истории для сравнения."
+      no_spending: "За этот период расходов нет."
+      no_changes: "Расходы во всех категориях соответствуют норме."
+      treemap_title: "На что ушли деньги"
+      changes_title: "Что изменилось"
+      direct: "%{category} (без подкатегории)"
+      tooltip:
+        path: "%{parent} › %{category}"
+        total: "%{category}: %{amount}"
+        normal: "Норма: %{amount}"
+        more: "На %{amount} больше нормы (%{percent})"
+        less: "На %{amount} меньше нормы (%{percent})"
+        more_no_percent: "На %{amount} больше нормы"
+        less_no_percent: "На %{amount} меньше нормы"
+        no_normal: "Нет более ранней истории для сравнения"
+        open: "Выберите, чтобы увидеть эти операции"
+      legend:
+        less: "На 50–100% меньше"
+        slightly_less: "На 15–50% меньше"
+        normal: "Около нормы"
+        slightly_more: "На 15–50% больше"
+        more: "На 50–100% больше"
+        much_more: "Больше на 100%+"
     print:
       document_title: Финансовый отчёт
       generated_on: Создан %{date}
@@ -145,6 +205,14 @@ ru:
         more_categories: "+ %{count} ещё категорий"
         percent: "%"
         title: Расходы по категориям
+      biggest_expenses:
+        title: "Крупнейшие расходы"
+        date: "Дата"
+        name: "Название"
+        category: "Категория"
+        account: "Счёт"
+        amount: "Сумма"
+        one_time: "Разовая"
       summary:
         budget: Бюджет
         expenses: Расходы
@@ -243,6 +311,27 @@ ru:
       savings_rate: Норма сбережений
       spending_patterns: Модели расходов
       title: Тренды и анализ
+      category_trend:
+        title: "Динамика по категориям"
+        subtitle: "Итоги по месяцам или годам для выбранных категорий за вычетом возвратов."
+        filtered_by_tags: "Отфильтровано по тегам"
+        select: "Выбрать категории"
+        selected:
+          one: "%{count} категория"
+          few: "%{count} категории"
+          many: "%{count} категорий"
+          other: "%{count} категории"
+        search: "Поиск категорий"
+        apply: "Применить"
+        clear: "Очистить"
+        month: "Месяц"
+        year: "Год"
+        granularity_aria: "Шаг динамики"
+        data_table: "Показать таблицу данных"
+        data_table_caption: "Значения динамики по периодам"
+        data_table_period: "Период"
+        no_data: "Выберите более длинный период, чтобы увидеть динамику."
+        prompt: "Выберите категории, чтобы увидеть их динамику."
       total: Итого
       transactions: Операции
       weekday_spending: Расходы в будни

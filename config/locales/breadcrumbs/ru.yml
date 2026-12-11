@@ -17,6 +17,7 @@ ru:
     categories: Категории
     categorize: Категоризация
     chats: Чаты
+    classifier: "Классификатор"
     coinbase_items: Coinbase
     coinstats_items: CoinStats
     credit_cards: Кредитные карты
@@ -90,5 +91,6 @@ ru:
     feedback: Обратная связь
     monobank_items: Monobank
     plan: Планирование
+    portfolio: "Портфель"
     redbark_items: Redbark
     system_health: Состояние системы

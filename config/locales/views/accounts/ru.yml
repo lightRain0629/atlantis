@@ -4,7 +4,11 @@ ru:
     entries:
       destroy:
         success: Запись успешно удалена.
+        part_transferred: "Часть этой разделённой операции связана как перевод. Удалите этот перевод, прежде чем удалять операцию."
   accounts:
+    reconciliation_indicator:
+      matched: "Все операции сверены"
+      needs_attention: "Операции требуют сверки"
     account:
       change_simplefin_account: Изменить счёт SimpleFIN
       complete_setup: Завершить настройку
@@ -36,6 +40,7 @@ ru:
       warning_no_sync: Счёт больше не будет автоматически синхронизироваться с вашим
         провайдером
       warning_title: Что это значит
+      warning_wallet_connection: "Все счета в этом подключении Apple Wallet будут отвязаны. Их операции и балансы сохранятся. Вы можете подключиться снова через iOS-приложение Sure, заново настроив Wallet."
       warning_transactions_kept: Все существующие операции и балансы будут сохранены
     create:
       success: Счёт %{type} создан
@@ -69,8 +74,16 @@ ru:
       opening_balance_date_label: Дата начального баланса
       enable_category_matcher_label: Включить подбор категорий
       enable_category_matcher_hint: Если включено, к импортированным операциям применяется категория, предложенная провайдером. Отключите, чтобы оставлять новые операции без категории.
+      cost_basis_method_label: "Метод расчёта себестоимости"
+      cost_basis_method_hint: "Как продажа сопоставляется с купленными ранее акциями. При изменении метода пересчитываются прошлая реализованная прибыль и средняя стоимость ваших позиций. Для продажи акций с неизвестной себестоимостью прибыль показывается как неизвестная."
+      cost_basis_methods:
+        average: "Средняя стоимость"
+        fifo: "Первым пришёл — первым ушёл (FIFO)"
     index:
       accounts: Счета
+      financekit_accounts:
+        title: "Apple Wallet"
+        description: "Управляйте подключениями Apple Wallet и синхронизацией в iOS-приложении Sure."
       manual_accounts:
         other_accounts: Другие счета
       new_account: Новый счёт
@@ -93,6 +106,19 @@ ru:
         title: Как вы хотите добавить это?
       title: Что вы хотите добавить?
     not_authorized: У вас нет прав для управления этим счётом
+    reconcile_all:
+      success:
+        one: "%{count} операция отмечена статусом «%{status}»."
+        few: "%{count} операции отмечены статусом «%{status}»."
+        many: "%{count} операций отмечено статусом «%{status}»."
+        other: "%{count} операции отмечено статусом «%{status}»."
+      invalid_status: "Выберите корректный статус сверки."
+      not_manual_account: "Массовая сверка доступна только для счетов, которые ведутся вручную."
+    scheduled_balance_tooltip:
+      description: "Ваш баланс после проведения всех запланированных операций"
+      current: "Текущий баланс"
+      scheduled: "Запланировано"
+      projected: "Прогнозируемый баланс"
     select_provider:
       already_linked: Счёт уже связан с провайдером
       description: Выберите, какого провайдера вы хотите использовать для связи %{account_name}
@@ -187,10 +213,18 @@ ru:
         import_transactions: Импортировать операции
         include_in_reports: Включить в отчёты
         manage: Управление счетами
+        reconcile_all:
+          cleared: "Отметить все как подтверждённые"
+          confirm_accept: "Установить статус «%{status}»"
+          confirm_body: "Статус сверки изменится у всех операций этого счёта. Загруженные выписки останутся без изменений."
+          confirm_title: "Установить всем операциям статус «%{status}»?"
+          reconciled: "Отметить все как сверенные"
+          unreconciled: "Отметить все как несверенные"
         sharing: Совместное использование
         statements: Выписки
       tabs:
         activity: Активность
+        extra_repayments: "Досрочные погашения"
         holdings: Инвестиционные позиции
         overview: Обзор
         statements: Выписки
@@ -211,6 +245,12 @@ ru:
         debts: Долги
       expand_all: Развернуть все
       collapse_all: Свернуть все
+      reorder_account: "Переместить %{account}"
+      reorder_hint: "Перетащите, чтобы изменить порядок. С клавиатуры: нажмите Enter, затем клавиши со стрелками."
+      sort_mode:
+        start: "Упорядочить счета"
+        hint: "Перетаскивайте счета за маркер, чтобы изменить их порядок."
+        done: "Готово"
     subtype_regions:
       au: Австралия
       ca: Канада

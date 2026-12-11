@@ -7,6 +7,7 @@ ru:
       advanced_section_title: Расширенные
       ai_prompts_label: Запросы ИИ
       auto_matches_label: Автоматическое сопоставление
+      classifier_label: "Классификатор"
       api_key_label: API-ключи
       api_keys_label: API-ключи
       appearance_label: Внешний вид
@@ -39,6 +40,11 @@ ru:
       whats_new_label: Что нового
       background_jobs_label: Фоновые задачи
       system_health_label: Состояние системы
+    settings_search:
+      aria_label: "Поиск настроек"
+      no_results: "Нет настроек, соответствующих запросу."
+      placeholder: "Поиск настроек"
+      results_label: "Найденные настройки"
     settings_nav_link_large:
       next: Далее
       previous: Назад

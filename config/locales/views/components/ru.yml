@@ -5,6 +5,8 @@ ru:
       activity_date:
         balance_tooltip: Баланс на конец дня, после всех операций и корректировок
         no_balance_data: Нет данных о балансе на эту дату
+        projected: "Прогноз"
+        projected_balance_tooltip: "Оценка: текущий баланс плюс запланированные записи до этой даты"
       activity_feed:
         toggle_selection_checkboxes: Переключить выбор
       balance_reconciliation:
@@ -64,6 +66,34 @@ ru:
           start_principal: Основной долг на начало дня
           start_value: Стоимость активов на начало дня
       chart:
+        loan:
+          actual: "Записанный баланс"
+          scheduled: "Исходный график"
+          projected: "Прогноз от сегодняшнего дня"
+          today: "Сегодня"
+          interactive_chart: "интерактивный график"
+          no_payoff: "не погашается при текущем платеже"
+          aria_description: "График баланса кредита. Записанный баланс %{current_balance}. Погашение по исходному графику %{scheduled_payoff_date}. Прогноз погашения от сегодняшнего баланса %{projected_payoff_date}."
+          aria_extra_payoff: "Прогноз погашения с дополнительным платежом %{date}."
+          extra: "С дополнительным платежом"
+          aria_actual_history_starts: "История записанного баланса начинается %{date}."
+          aria_interest_share: "В платежах первого года проценты составляют около %{first}% выплаченной суммы, в платежах последнего года — около %{last}%."
+          aria_interest_share_overall: "Во всех платежах проценты составляют около %{share}% выплаченной суммы."
+          aria_composition: "Подсказка к каждому плановому платежу делит его на %{principal} и %{interest}."
+          interest_share: "Доля процентов"
+          principal_share: "Доля основного долга"
+          projected_payoff: "Прогноз погашения"
+          months_saved:
+            one: "на %{count} месяц раньше графика"
+            few: "на %{count} месяца раньше графика"
+            many: "на %{count} месяцев раньше графика"
+            other: "на %{count} месяца раньше графика"
+          on_schedule: "По графику"
+          interest_saved: "Экономия на процентах"
+          not_converged: "При текущем платеже этот баланс не будет погашен к исходной дате окончания; останется долг %{balloon}."
+          projection_basis: "Сравнивает сегодняшний записанный баланс с балансом по графику на тот же день. Платёж, внесённый раньше срока по графику, до этой даты считается опережением; внесённый позже — отставанием."
+          legend: "Ряды графика"
+          since_start: "с начала кредита"
         no_data_available: Нет данных
         title:
           balance: Баланс
@@ -72,6 +102,7 @@ ru:
           estimated_property_value: Оценочная стоимость недвижимости
           estimated_vehicle_value: Оценочная стоимость транспортных средств
           holdings_value: Стоимость активов
+          loan_remaining_balance: "Остаток долга"
           remaining_principal_balance: Остаток основного долга
           total_account_value: Общая стоимость счёта
           total_gains: Общая доходность
