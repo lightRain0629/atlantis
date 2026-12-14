@@ -165,9 +165,16 @@ class Capture::OperationSanitizerTest < ActiveSupport::TestCase
     assert_empty questions
   end
 
+  test "an account the person named by the start of its name keeps the operation" do
+    raw = { "kind" => "lend", "amount" => 15, "currency" => "USDT", "account_id" => @redotpay.id, "counterparty" => { "name" => "Batyr" } }
+
+    assert_equal @redotpay.id, sanitize(raw, input_text: "Перевел 15 usdt from redot to Batyr").first.sole["account_id"]
+    assert_equal @trust_wallet.id, sanitize(raw, input_text: "Перевел 15 usdt to Batyr").first.sole["account_id"]
+  end
+
   private
-    def sanitize(raws, locale: "en")
-      Capture::OperationSanitizer.new(@context, locale: locale).operations(Array.wrap(raws))
+    def sanitize(raws, locale: "en", input_text: nil)
+      Capture::OperationSanitizer.new(@context, locale: locale, input_text: input_text).operations(Array.wrap(raws))
     end
 
     def transfer(from, to, **attributes)
