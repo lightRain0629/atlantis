@@ -14,11 +14,12 @@ HwComboboxController.prototype._filterAsync = async function(inputType) {
   }
   this._searchAbortController = new AbortController();
 
+  const callbackId = this._enqueueCallback();
   const query = {
     q: this._fullQuery,
     input_type: inputType,
     for_id: this.element.dataset.asyncId,
-    callback_id: this._enqueueCallback()
+    callback_id: callbackId
   };
 
   const url = new URL(this.asyncSrcValue, window.location.origin);
@@ -39,9 +40,27 @@ HwComboboxController.prototype._filterAsync = async function(inputType) {
 
     if (response.ok) {
       await Turbo.renderStreamMessage(await response.text());
+    } else {
+      this._dequeueCallback(callbackId);
     }
   } catch (e) {
+    // Callbacks run strictly in queue order, so one whose response never
+    // arrives would make the combobox drop every later one, and a free-text
+    // query would never become the field's value.
+    this._dequeueCallback(callbackId);
     if (e.name !== "AbortError") throw e;
+  }
+};
+
+// A free-text combobox closed before its suggestions arrive has no value yet,
+// and hotwire_combobox would clear the typed text as invalid. Keep it as a
+// new value instead.
+const originalClearInvalidQuery = HwComboboxController.prototype._clearInvalidQuery;
+HwComboboxController.prototype._clearInvalidQuery = function() {
+  if (this._allowNew && this._isQueried && this._isUnjustifiablyBlank) {
+    this._selectNew();
+  } else {
+    originalClearInvalidQuery.call(this);
   }
 };
 
