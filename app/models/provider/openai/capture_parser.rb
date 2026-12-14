@@ -87,6 +87,7 @@ class Provider::Openai::CaptureParser
           went into or came from, and rate = money paid ÷ amount. "Paid off", "погасил(а) долг"
           and "we're even" settle the whole open amount; any money beyond it is a separate
           operation (income or expense), or a question when unclear.
+          With nothing open with that person, use the currency the money moved in and no rate.
         - date is YYYY-MM-DD. Use TODAY unless the person says another day ("yesterday", a date).
         - Money moving between two of their accounts whose currencies differ (check ACCOUNTS) is
           exchange, even when they say "transfer" or "sent". Put what arrived in to_amount when they

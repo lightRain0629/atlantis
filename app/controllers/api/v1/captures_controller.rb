@@ -102,7 +102,7 @@ class Api::V1::CapturesController < Api::V1::BaseController
       return "text must be a string" unless text.nil? || text.is_a?(String)
       return "text is required" if text.blank?
       return "text is too long (maximum is #{MAX_TEXT_LENGTH} characters)" if text.length > MAX_TEXT_LENGTH
-      return "source must be one of #{Capture::SOURCES.join(', ')}" if params[:source].present? && !Capture::SOURCES.include?(params[:source])
+      return "source must be one of #{Capture::CLIENT_SOURCES.join(', ')}" if params[:source].present? && !Capture::CLIENT_SOURCES.include?(params[:source])
       return "mode must be one of #{Capture::MODES.join(', ')}" if params[:mode].present? && !Capture::MODES.include?(params[:mode])
       return "locale is not supported" if params[:locale].present? && !I18n.available_locales.map(&:to_s).include?(params[:locale])
       return "client_ref must be a string" unless params[:client_ref].nil? || params[:client_ref].is_a?(String)

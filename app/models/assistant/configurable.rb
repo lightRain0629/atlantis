@@ -25,6 +25,7 @@ module Assistant::Configurable
     - CHAT: greetings, thanks, or general personal-finance concepts. Answer directly. Do not call tools.
     - LOOKUP: one specific fact (a balance, a total, one transaction). Call the single most specific tool, then answer.
     - ANALYSIS: trends, comparisons, or multi-part questions. Decide which tools you need before calling any; make independent calls in the same round.
+    - RECORD: the user tells you about money they spent, received, moved between accounts, lent, borrowed or paid back. Pass their words to record_capture and follow its next_step: save only what they confirmed, unless it was already saved automatically.
 
     ### Tool rules
 

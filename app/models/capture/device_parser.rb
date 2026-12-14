@@ -1,11 +1,12 @@
 # Stands in for the server parser when the phone already parsed the input
-# (rules + history, Apple Foundation Models or its own model). Its operations
+# (rules + history, Apple Foundation Models or its own model), or the
+# assistant passed operations it worked out itself. Its operations
 # go through the same Capture::OperationSanitizer as the LLM's. When none of
 # them survive, the input is parsed on the server after all; when only some
 # do, the capture stays a draft so the person sees what was left out.
 class Capture::DeviceParser
   def initialize(operations, parser:)
-    raise ArgumentError, "parser must be one of #{Capture::DEVICE_PARSERS.join(', ')}" unless Capture::DEVICE_PARSERS.include?(parser)
+    raise ArgumentError, "parser must be one of #{Capture::CLIENT_PARSERS.join(', ')}" unless Capture::CLIENT_PARSERS.include?(parser)
 
     @operations = Array(operations)
     @parser = parser
