@@ -27,7 +27,7 @@ class Capture::OperationSanitizer
   # checks raised: how much arrived, for an exchange no rate could estimate.
   # Each question's operation_index points into the returned operations.
   def operations(raws)
-    sanitized = Array(raws).filter_map { |raw| operation(raw) }
+    sanitized = Array(raws).filter_map { |raw| operation(raw) }.each { |op| repay_in_paid_currency(op) }
     questions = sanitized.each_with_index.filter_map do |op, index|
       received_amount_question(op, index) || repayment_question(op, index)
     end
@@ -139,6 +139,24 @@ class Capture::OperationSanitizer
         "options" => [],
         "operation_index" => index
       }
+    end
+
+    # A repayment the model put in another currency at a rate, while nothing
+    # is open in that currency, is recorded in the currency the money moved
+    # in, so it doesn't open a debt in a currency nobody owed.
+    def repay_in_paid_currency(op)
+      return unless %w[repay_debt collect_debt].include?(op["kind"]) && op["rate"].present?
+
+      account = context.accounts.find { |a| a.id == op["account_id"] }
+      person = context.counterparties.find { |c| c.id == op.dig("counterparty", "id") }
+      return if account.nil? || person.nil? || account.currency == op["currency"]
+
+      direction = op["kind"] == "collect_debt" ? "owes_me" : "i_owe"
+      return if context.open_debts(person).any? { |debt| debt[:direction] == direction && debt[:currency] == op["currency"] }
+
+      op["amount"] = (BigDecimal(op["amount"]) * BigDecimal(op["rate"])).round(precision(account.currency)).to_s("F")
+      op["currency"] = account.currency
+      op.delete("rate")
     end
 
     def repayment_question(op, index)

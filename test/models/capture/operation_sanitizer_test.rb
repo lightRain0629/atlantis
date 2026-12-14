@@ -154,6 +154,17 @@ class Capture::OperationSanitizerTest < ActiveSupport::TestCase
     assert_empty questions
   end
 
+  test "a repayment at a rate in a currency with nothing open is recorded in the currency the money moved in" do
+    owes_me(counterparties(:batyr), 0, "USD")
+    cash_tmt = create_account("Cash (TMT)", "TMT")
+
+    operations, questions = sanitize(debt("collect_debt", cash_tmt, counterparties(:batyr), amount: "5.60", currency: "USD", rate: "17.8571"))
+
+    assert_equal [ "100.0", "TMT", cash_tmt.id ], operations.sole.values_at("amount", "currency", "account_id")
+    assert_nil operations.sole["rate"]
+    assert_empty questions
+  end
+
   private
     def sanitize(raws, locale: "en")
       Capture::OperationSanitizer.new(@context, locale: locale).operations(Array.wrap(raws))

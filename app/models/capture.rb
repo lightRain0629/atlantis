@@ -2,12 +2,16 @@
 # finance records once confirmed (or straight away, when Capture::AutoSavePolicy
 # allows it). The contract is docs/personal/capture-api.md.
 class Capture < ApplicationRecord
-  SOURCES = %w[app siri shortcut share api].freeze
+  # Sources an API client may name; "assistant" is the chat and MCP tools.
+  CLIENT_SOURCES = %w[app siri shortcut share api].freeze
+  SOURCES = (CLIENT_SOURCES + %w[assistant]).freeze
   MODES = %w[auto draft].freeze
   # Where a capture's operations were parsed: on the server (by the LLM, or
-  # the stub when AI is unavailable) or on the phone, which sends them with create.
+  # the stub when AI is unavailable), on the phone, which sends them with
+  # create, or by the chat or MCP assistant that called record_capture.
   DEVICE_PARSERS = %w[device:rules device:apple_fm device:local_model].freeze
-  PARSERS = (%w[server:llm server:stub] + DEVICE_PARSERS).freeze
+  CLIENT_PARSERS = (DEVICE_PARSERS + %w[assistant]).freeze
+  PARSERS = (%w[server:llm server:stub] + CLIENT_PARSERS).freeze
   MAX_OPERATIONS = 20
   UNDO_WINDOW = 7.days
   # A capture still "parsing" after this long was abandoned (its process died),
