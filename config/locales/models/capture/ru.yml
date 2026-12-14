@@ -18,6 +18,12 @@ ru:
     sanitizer:
       estimated_to_amount: "Полученная сумма рассчитана по курсу 1 %{from} = %{rate} %{to}. Если пришло другое, измените сумму или скажите, сколько."
       received_amount_question: "Сколько пришло на %{account}?"
+      repayment_currency_question:
+        i_owe: "Ваш долг перед %{person}: %{debts}. Какую часть долга покрыли %{amount}?"
+        owes_me: "Долг %{person} перед вами: %{debts}. Какую часть долга покрыли %{amount}?"
+      repayment_exceeds_debt_question:
+        i_owe: "Ваш долг перед %{person} всего %{debts}. Все %{amount} — возврат долга, или часть за что-то другое?"
+        owes_me: "Долг %{person} перед вами всего %{debts}. Все %{amount} — возврат долга, или часть за что-то другое?"
     fee_name: "Комиссия — %{name}"
     speech:
       draft: "%{summary}. Сохранить?"

@@ -120,7 +120,7 @@ flowchart LR
 | `shadow_categorize` | background | generation: structured_output; judgement: judge | Categories (shadow runs) (family) | Transaction names; Transaction amounts; Categories your bank suggests; Your category names |
 | `detect_merchants` | background | structured_output | Merchants (family) | Transaction names; Merchant names |
 | `enhance_merchants` | background | structured_output | Merchants (family) | Merchant names |
-| `parse_capture` | interactive | structured_output | Quick capture (user) | What you say or type to record; Your account names, types and currencies; Your category names; Names of the people you track debts with; Your manual exchange rates |
+| `parse_capture` | interactive | structured_output | Quick capture (user) | What you say or type to record; Your account names, types and currencies; Your category names; Names of the people you track debts with; What you and each of those people still owe each other, per currency; Your manual exchange rates |
 <!-- /ai:routes_doc -->
 
 **Tests**

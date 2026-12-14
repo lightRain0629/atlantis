@@ -1,6 +1,6 @@
 # What a capture parser knows about the family: today's date, the user's own
 # accounts (and which one is the everyday account per currency), categories,
-# people and the latest manual rates. The LLM parser sends #to_h with its
+# people with their open debts and the latest manual rates. The LLM parser sends #to_h with its
 # prompt; phones fetch #for_device (with the history index their rules tier
 # matches against) from GET /api/v1/captures/context and cache it by #version.
 class Capture::ParseContext
@@ -27,7 +27,7 @@ class Capture::ParseContext
       family_currency: family.currency,
       accounts: accounts.map { |a| account_row(a) },
       categories: categories.map { |c| { id: c.id, name: c.name } },
-      counterparties: counterparties.map { |c| { name: c.name, aliases: Array(c.try(:aliases)) } },
+      counterparties: counterparties.map { |c| counterparty_row(c) },
       rates: manual_rates
     }
   end
@@ -62,6 +62,15 @@ class Capture::ParseContext
     @counterparties ||= family.respond_to?(:counterparties) ? family.counterparties.order(:name, :id).to_a : []
   end
 
+  # What is still owed with a person, per currency, from the debt accounts the
+  # user can see: direction "owes_me" when they owe the family, "i_owe" when
+  # the family owes them. Settled currencies are left out.
+  def open_debts(counterparty)
+    debt_balances.fetch(counterparty.id, []).reject(&:settled?).map do |balance|
+      { currency: balance.currency, direction: balance.net.positive? ? "owes_me" : "i_owe", amount: balance.net.amount.abs }
+    end
+  end
+
   # Per currency, the account everyday spending comes from: a depository
   # account named like "cash", else the first depository account, else (for a
   # currency only held elsewhere, like USDT on an exchange) its first asset account.
@@ -90,6 +99,21 @@ class Capture::ParseContext
   end
 
   private
+    def counterparty_row(counterparty)
+      row = { name: counterparty.name, aliases: Array(counterparty.try(:aliases)) }
+      debts = open_debts(counterparty)
+      row[:open_debts] = debts.map { |debt| debt.merge(amount: debt[:amount].to_s("F")) } if debts.any?
+      row
+    end
+
+    def debt_balances
+      @debt_balances ||= if counterparties.any? && defined?(Counterparty::Balances)
+        Counterparty.balances_by_counterparty(family.accounts.accessible_by(user))
+      else
+        {}
+      end
+    end
+
     def account_row(account)
       {
         id: account.id,

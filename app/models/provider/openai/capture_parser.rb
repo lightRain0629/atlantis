@@ -80,6 +80,13 @@ class Provider::Openai::CaptureParser
         - For debt kinds, counterparty is the person's name as said (match KNOWN PEOPLE when it is
           clearly the same person). Use a debt kind only when the words say borrowing, lending or
           paying back.
+        - KNOWN PEOPLE may list open_debts: "owes_me" means that person owes them, "i_owe" means
+          they owe that person. repay_debt and collect_debt are in the currency of the open debt,
+          and amount is at most what is open. When the money moved in another currency (TMT paid
+          for a USD debt), amount and currency are the debt's, account_id is the account the money
+          went into or came from, and rate = money paid ÷ amount. "Paid off", "погасил(а) долг"
+          and "we're even" settle the whole open amount; any money beyond it is a separate
+          operation (income or expense), or a question when unclear.
         - date is YYYY-MM-DD. Use TODAY unless the person says another day ("yesterday", a date).
         - Money moving between two of their accounts whose currencies differ (check ACCOUNTS) is
           exchange, even when they say "transfer" or "sent". Put what arrived in to_amount when they
@@ -103,6 +110,9 @@ class Provider::Openai::CaptureParser
         - "borrowed 120 tmt from Batyr" → {"operations": [{"kind": "borrow", "amount": 120, "currency": "TMT",
           "account_id": "<everyday TMT account>", "counterparty": "Batyr", "name": "Borrowed from Batyr", "confidence": 0.9}], "questions": []}
         - "paid back 50 dollars to Batyr" → kind "repay_debt", currency "USD", account_id the everyday USD account, counterparty "Batyr".
+        - "Ayshirin paid off her debt with 325 manat" (KNOWN PEOPLE: Ayshirin, open_debts [{"currency": "USD",
+          "direction": "owes_me", "amount": "18.0"}]) → kind "collect_debt", amount 18, currency "USD",
+          account_id the everyday TMT account, rate 18.0556 (325 ÷ 18), counterparty "Ayshirin".
         - "exchanged 100 usd to manat at 19.8" → {"operations": [{"kind": "exchange", "amount": 100, "currency": "USD",
           "account_id": "<everyday USD account>", "to_account_id": "<everyday TMT account>", "rate": 19.8, "confidence": 0.9}], "questions": []}
         - "sent 100 usdt to A" (A is not one of their accounts and nothing says loan or payment) →

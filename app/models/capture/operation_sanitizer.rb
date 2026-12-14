@@ -8,6 +8,10 @@
 # "exchange" within one currency a "transfer". An exchange that doesn't say
 # how much arrived gets an estimate from the rate table, or a question when
 # there is no rate (#operations).
+#
+# A repayment that doesn't fit what is open with the person (another
+# currency, or more than they owe) is kept below auto-save and gets a
+# question, so it isn't recorded as a new debt the other way.
 class Capture::OperationSanitizer
   # Below Capture::AutoSavePolicy::MIN_CONFIDENCE and Capture::LlmParser::CONFIDENT,
   # so an estimated received amount is never saved unseen.
@@ -24,7 +28,9 @@ class Capture::OperationSanitizer
   # Each question's operation_index points into the returned operations.
   def operations(raws)
     sanitized = Array(raws).filter_map { |raw| operation(raw) }
-    questions = sanitized.each_with_index.filter_map { |op, index| received_amount_question(op, index) }
+    questions = sanitized.each_with_index.filter_map do |op, index|
+      received_amount_question(op, index) || repayment_question(op, index)
+    end
     [ sanitized, questions ]
   end
 
@@ -40,7 +46,9 @@ class Capture::OperationSanitizer
 
     account = find_account(raw["account_id"])
     currency = currency_code(raw["currency"]) || account&.currency
-    account = account_for_currency(account, currency) unless %w[transfer exchange].include?(kind)
+    # A debt paid in another currency names its rate, and keeps the account the money moved through.
+    paid_across_currencies = Capture::Operation::DEBT_KINDS.include?(kind) && raw["rate"].present?
+    account = account_for_currency(account, currency) unless %w[transfer exchange].include?(kind) || paid_across_currencies
     return unless account
 
     op = {
@@ -131,6 +139,27 @@ class Capture::OperationSanitizer
         "options" => [],
         "operation_index" => index
       }
+    end
+
+    def repayment_question(op, index)
+      return unless %w[repay_debt collect_debt].include?(op["kind"])
+
+      person = context.counterparties.find { |c| c.id == op.dig("counterparty", "id") }
+      return unless person
+
+      direction = op["kind"] == "collect_debt" ? "owes_me" : "i_owe"
+      open = context.open_debts(person).select { |debt| debt[:direction] == direction }
+      return if open.empty?
+
+      same_currency = open.find { |debt| debt[:currency] == op["currency"] }
+      return if same_currency && BigDecimal(op["amount"]) <= same_currency[:amount]
+
+      op["confidence"] = [ op["confidence"], ESTIMATED_CONFIDENCE ].min
+      debts = open.map { |debt| "#{decimal_display(debt[:amount])} #{debt[:currency]}" }.to_sentence(locale: locale)
+      key = same_currency ? "repayment_exceeds_debt_question" : "repayment_currency_question"
+      key = "#{key}.#{direction}"
+      { "text" => translate(key, person: person.name, debts: debts, amount: "#{decimal_display(BigDecimal(op["amount"]))} #{op["currency"]}"),
+        "options" => [], "operation_index" => index }
     end
 
     def table_rate(from, to, date)

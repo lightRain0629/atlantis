@@ -25,7 +25,7 @@ module Ai::Routes
     enhance_merchants: { lane: :background,  needs: %i[structured_output], consent_as: :detect_merchants, consent: :family,
                          sends: %i[merchant_names] },
     parse_capture:     { lane: :interactive, needs: %i[structured_output],      consent: :user,
-                         sends: %i[capture_text account_names category_names counterparty_names manual_exchange_rates] }
+                         sends: %i[capture_text account_names category_names counterparty_names debt_balances manual_exchange_rates] }
   }.freeze
 
   module_function
