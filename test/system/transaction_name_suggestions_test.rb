@@ -87,6 +87,37 @@ class TransactionNameSuggestionsTest < ApplicationSystemTestCase
     assert_category categories(:food_and_drink)
   end
 
+  test "a typed name survives leaving the field before suggestions arrive" do
+    @user.family.update!(auto_generate_transaction_names: false)
+    open_new_transaction
+    delay_name_searches
+
+    fill_in "entry_name", with: "Mobile plan"
+    find("input[name='entry[amount]']").set("19.31")
+    assert_field "entry_name", with: "Mobile plan"
+    assert_no_selector "html[data-name-searches-pending]", wait: 5
+    assert_field "entry_name", with: "Mobile plan"
+
+    click_button "Add transaction"
+    assert_created_transaction "Mobile plan"
+  end
+
+  test "a search cancelled by further typing does not stall later suggestions" do
+    @user.family.update!(auto_generate_transaction_names: false)
+    open_new_transaction
+    delay_name_searches
+
+    fill_in "entry_name", with: "Mob"
+    assert_selector "html[data-name-searches-pending]"
+    find("#entry_name").send_keys("ile plan")
+    assert_no_selector "html[data-name-searches-pending]", wait: 5
+    assert_selector "input[type='hidden'][name='entry[name]'][value='Mobile plan']", visible: :all
+
+    find("input[name='entry[amount]']").set("19.31")
+    click_button "Add transaction"
+    assert_created_transaction "Mobile plan"
+  end
+
   private
     def open_new_transaction
       # Open the modal from its real parent page so submission returns to the
@@ -97,6 +128,27 @@ class TransactionNameSuggestionsTest < ApplicationSystemTestCase
         click_on "New transaction"
       end
       assert_selector "turbo-frame#modal dialog[open] #entry_name"
+    end
+
+    # Holds name searches back like a slow network. The html element carries
+    # data-name-searches-pending while any of them is in flight.
+    def delay_name_searches
+      page.execute_script(<<~JS)
+        let pending = 0;
+        const originalFetch = window.fetch;
+        window.fetch = (url, init) => {
+          const requestUrl = new URL(url, window.location.href);
+          if (requestUrl.pathname !== "/transactions/name_suggestions" || !requestUrl.searchParams.get("q")) {
+            return originalFetch(url, init);
+          }
+          document.documentElement.dataset.nameSearchesPending = ++pending;
+          return new Promise(resolve => setTimeout(resolve, 1000))
+            .then(() => originalFetch(url, init))
+            .finally(() => setTimeout(() => {
+              if (--pending === 0) delete document.documentElement.dataset.nameSearchesPending;
+            }, 300));
+        };
+      JS
     end
 
     def assert_created_transaction(name)
