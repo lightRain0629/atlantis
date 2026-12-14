@@ -30,6 +30,7 @@ en:
       category_names: Your category names
       chat_messages: Your chat messages
       counterparty_names: Names of the people you track debts with
+      debt_balances: What you and each of those people still owe each other, per currency
       depends_on_vector_store: Your uploaded documents, as whole files to a vector store or as text chunks to an embedding model
       manual_exchange_rates: Your manual exchange rates
       looked_up_financial_data: The financial data the assistant looks up to answer

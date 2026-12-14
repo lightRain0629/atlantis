@@ -40,6 +40,19 @@ class Capture::ParseContextTest < ActiveSupport::TestCase
     assert_not_equal accounts(:credit_card).id, sanitizer.operation(read_only)&.dig("account_id")
   end
 
+  test "people carry what is still open with them, per currency, from accounts the person can see" do
+    batyr = counterparties(:batyr)
+    create_debt_account(batyr, "OtherAsset", "USD", 18)
+    create_debt_account(batyr, "Loan", "TMT", 120)
+    create_debt_account(batyr, "OtherAsset", "EUR", 0)
+    create_debt_account(batyr, "OtherAsset", "GBP", 7, owner: users(:family_member)).account_shares.where(user: @user).destroy_all
+
+    row = @context.to_h[:counterparties].find { |c| c[:name] == "Batyr" }
+
+    assert_equal [ { currency: "TMT", direction: "i_owe", amount: "120.0" }, { currency: "USD", direction: "owes_me", amount: "18.0" } ], row[:open_debts]
+    assert_not @context.to_h[:counterparties].find { |c| c[:name] == "Arslan" }.key?(:open_debts)
+  end
+
   test "the device payload adds history to the LLM's context" do
     assert_equal @context.to_h, @context.for_device.except(:history)
     assert_equal @context.history, @context.for_device[:history]
@@ -93,4 +106,14 @@ class Capture::ParseContextTest < ActiveSupport::TestCase
     assert_equal [ "expense", "25.0", @account.currency ], history["Coffee"].values_at(:kind, :amount, :currency)
     assert_equal [ "income", "1000.0" ], history["Salary"].values_at(:kind, :amount)
   end
+
+  private
+    def create_debt_account(counterparty, accountable_type, currency, balance, owner: @user)
+      Account.create_and_sync(
+        { family: @family, owner: owner, counterparty: counterparty, name: counterparty.debt_account_name(accountable_type, currency),
+          balance: balance, currency: currency, accountable_type: accountable_type,
+          accountable_attributes: accountable_type == "Loan" ? { subtype: "other" } : {} },
+        skip_initial_sync: true
+      )
+    end
 end

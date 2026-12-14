@@ -98,6 +98,62 @@ class Capture::OperationSanitizerTest < ActiveSupport::TestCase
     assert_equal [ "transfer", "USD" ], op.values_at("kind", "currency")
   end
 
+  test "a repayment in another currency than the open debt keeps the operation and asks how much it covered" do
+    batyr = owes_me(counterparties(:batyr), 18, "USD")
+    cash_tmt = create_account("Cash (TMT)", "TMT")
+
+    operations, questions = sanitize(debt("collect_debt", cash_tmt, batyr, amount: 325, currency: "TMT", confidence: 0.95))
+
+    op = operations.sole
+    assert_equal [ "collect_debt", "325.0", "TMT", cash_tmt.id ], op.values_at("kind", "amount", "currency", "account_id")
+    assert_equal Capture::OperationSanitizer::ESTIMATED_CONFIDENCE, op["confidence"]
+    assert_operator op["confidence"], :<, Capture::AutoSavePolicy::MIN_CONFIDENCE
+    assert_equal [ { "text" => "Batyr owes you 18 USD. How much of that did the 325 TMT pay off?", "options" => [], "operation_index" => 0 } ], questions
+  end
+
+  test "a debt paid in another currency at a rate stays on the account the money went into" do
+    owes_me(counterparties(:batyr), 18, "USD")
+    cash_tmt = create_account("Cash (TMT)", "TMT")
+    cash_usd = create_account("Cash (USD)", "USD")
+
+    operations, questions = sanitize(debt("collect_debt", cash_tmt, counterparties(:batyr), amount: 18, currency: "USD", rate: "18.0556", confidence: 0.95))
+
+    op = operations.sole
+    assert_equal [ "18.0", "USD", cash_tmt.id, "18.0556" ], op.values_at("amount", "currency", "account_id", "rate")
+    assert_not_equal cash_usd.id, op["account_id"]
+    assert_equal 0.95, op["confidence"]
+    assert_empty questions
+  end
+
+  test "a repayment larger than the open debt asks whether part of it was for something else" do
+    owes_me(counterparties(:batyr), 18, "USD")
+
+    operations, questions = sanitize(debt("collect_debt", @redotpay, counterparties(:batyr), amount: 30, currency: "USD", confidence: 0.95), locale: "ru")
+
+    assert_equal Capture::OperationSanitizer::ESTIMATED_CONFIDENCE, operations.sole["confidence"]
+    assert_equal "Долг Batyr перед вами всего 18 USD. Все 30 USD — возврат долга, или часть за что-то другое?", questions.sole["text"]
+  end
+
+  test "paying back what the family owes is checked against the family's side of the debt" do
+    owes_me(counterparties(:batyr), 3, "USD", accountable_type: "Loan")
+
+    _operations, questions = sanitize(debt("repay_debt", @redotpay, counterparties(:batyr), amount: 5, currency: "USD"))
+    assert_equal "You owe Batyr only 3 USD. Was all of the 5 USD a repayment, or was part of it for something else?", questions.sole["text"]
+
+    counterparties(:batyr).accounts.update_all(balance: 0)
+    _operations, questions = sanitize(debt("collect_debt", @redotpay, counterparties(:batyr), amount: 5, currency: "USD"))
+    assert_empty questions, "nothing open: an earlier debt Atlantis never saw"
+  end
+
+  test "a repayment within the open debt raises no question" do
+    owes_me(counterparties(:batyr), 18, "USD")
+
+    operations, questions = sanitize(debt("collect_debt", @redotpay, counterparties(:batyr), amount: 18, currency: "USD", confidence: 0.95))
+
+    assert_equal 0.95, operations.sole["confidence"]
+    assert_empty questions
+  end
+
   private
     def sanitize(raws, locale: "en")
       Capture::OperationSanitizer.new(@context, locale: locale).operations(Array.wrap(raws))
@@ -105,6 +161,21 @@ class Capture::OperationSanitizerTest < ActiveSupport::TestCase
 
     def transfer(from, to, **attributes)
       { "kind" => "transfer", "currency" => from.currency, "account_id" => from.id, "to_account_id" => to.id }.merge(attributes.stringify_keys)
+    end
+
+    def debt(kind, account, counterparty, **attributes)
+      { "kind" => kind, "account_id" => account.id, "counterparty" => { "name" => counterparty.name } }.merge(attributes.stringify_keys)
+    end
+
+    # A person's debt account with a synced balance, as the People list reads it.
+    def owes_me(counterparty, amount, currency, accountable_type: "OtherAsset")
+      Account.create_and_sync(
+        { family: @family, owner: @user, counterparty: counterparty, name: counterparty.debt_account_name(accountable_type, currency),
+          balance: amount, currency: currency, accountable_type: accountable_type,
+          accountable_attributes: accountable_type == "Loan" ? { subtype: "other" } : {} },
+        skip_initial_sync: true
+      )
+      counterparty
     end
 
     def create_account(name, currency)

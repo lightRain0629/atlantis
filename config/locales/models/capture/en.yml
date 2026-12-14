@@ -18,6 +18,12 @@ en:
     sanitizer:
       estimated_to_amount: "Received amount estimated at 1 %{from} = %{rate} %{to}. If a different amount arrived, change it or say how much."
       received_amount_question: "How much arrived in %{account}?"
+      repayment_currency_question:
+        i_owe: "You owe %{person} %{debts}. How much of that did the %{amount} pay off?"
+        owes_me: "%{person} owes you %{debts}. How much of that did the %{amount} pay off?"
+      repayment_exceeds_debt_question:
+        i_owe: "You owe %{person} only %{debts}. Was all of the %{amount} a repayment, or was part of it for something else?"
+        owes_me: "%{person} owes you only %{debts}. Was all of the %{amount} a repayment, or was part of it for something else?"
     fee_name: "Fee — %{name}"
     speech:
       draft: "%{summary}. Save?"
