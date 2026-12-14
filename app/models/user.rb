@@ -267,6 +267,8 @@ class User < ApplicationRecord
     effective_type = family&.effective_assistant_type || "builtin"
     return false if effective_type == "mcp_only"
     return true unless Rails.application.config.app_mode.self_hosted?
+    # The family's own AI key can run chat with no server-wide provider.
+    return true if family&.ai_key&.serves?(:chat)
 
     case effective_type
     when "external"

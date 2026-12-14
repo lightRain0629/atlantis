@@ -652,6 +652,27 @@ class UserTest < ActiveSupport::TestCase
     Setting.openai_access_token = previous
   end
 
+  test "ai_available? is true with the family's own AI key serving chat and no server provider" do
+    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
+    previous = Setting.openai_access_token
+    with_env_overrides OPENAI_ACCESS_TOKEN: nil, ANTHROPIC_API_KEY: nil, ANTHROPIC_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: nil do
+      Setting.openai_access_token = nil
+      @user.update!(ai_enabled: true)
+      key = @user.family.create_ai_key!(provider: "gemini", api_key: "AIza-test", features: %w[parse_capture])
+      assert_not @user.reload.ai_available?, "a key that doesn't serve chat"
+
+      key.update!(features: %w[parse_capture chat])
+      assert @user.reload.ai_available?
+      assert @user.ai_enabled?
+
+      @user.family.update!(assistant_type: "mcp_only")
+      assert_not @user.reload.ai_available?
+    end
+  ensure
+    Setting.openai_access_token = previous
+    @user.family.update!(assistant_type: "builtin")
+  end
+
   test "ai_available? returns true when external assistant is configured and family type is external" do
     Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
     previous = Setting.openai_access_token
