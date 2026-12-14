@@ -223,14 +223,15 @@ class Capture::OperationSanitizer
       context.everyday_account_for(currency) || account
     end
 
-    # The account's name without "(TMT)", or a word of at least 4 letters the
-    # name starts with ("redot" for RedotPay).
+    # The account's name without "(TMT)", or a word the name starts with that
+    # is at least 4 letters and half the name ("redot" for RedotPay), so an
+    # everyday word ("check") doesn't name "Checking Account".
     def named_in_input?(account)
       name = account.name.downcase.sub(/\s*\(.*\)\z/, "")
       return true if input_text.downcase.include?(name)
 
       compact = name.gsub(/[^[:alnum:]]/, "")
-      input_text.downcase.scan(/[[:alnum:]]{4,}/).any? { |word| compact.start_with?(word) }
+      input_text.downcase.scan(/[[:alnum:]]{4,}/).any? { |word| word.length * 2 >= compact.length && compact.start_with?(word) }
     end
 
     def find_category(value)
