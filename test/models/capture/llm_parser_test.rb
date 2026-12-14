@@ -60,6 +60,8 @@ class Capture::LlmParserTest < ActiveSupport::TestCase
     assert_equal @cash_tmt.id, parse("coffee 25 manat").dig(:operations, 0, "account_id")
 
     assert_equal @checking.id, parse("coffee 25 manat from checking account").dig(:operations, 0, "account_id")
+    assert_equal @checking.id, parse("coffee 25 manat from check").dig(:operations, 0, "account_id"), "a word the name starts with"
+    assert_equal @cash_tmt.id, parse("coffee 25 manat at the checkout").dig(:operations, 0, "account_id"), "a longer word isn't the name"
   end
 
   test "drops operations it cannot trust and fields a kind has no use for" do
