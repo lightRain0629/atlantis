@@ -11,7 +11,7 @@ class Capture::Operation
   STORED_ATTRIBUTES = %w[
     kind amount currency account_id to_account_id to_amount rate fee counterparty
     category_id merchant_id tag_ids date name notes confidence recurring_match
-    summary explanation
+    summary explanation to_amount_estimated
   ].freeze
 
   SCALAR_ATTRIBUTES = %w[
@@ -94,6 +94,12 @@ class Capture::Operation
     { id: raw["id"].presence&.to_s, name: raw["name"].to_s.strip.presence }
   end
 
+  # Set by Capture::OperationSanitizer when to_amount came from the rate
+  # table rather than from the person.
+  def to_amount_estimated?
+    attributes["to_amount_estimated"] == true && !to_amount.nil?
+  end
+
   def recurring_match_matched?
     attributes.dig("recurring_match", "matched") == true
   end
@@ -151,6 +157,7 @@ class Capture::Operation
     end
     attrs["tag_ids"] = tag_ids if attrs["tag_ids"].nil? || attrs["tag_ids"].is_a?(Array)
     attrs["counterparty"] = counterparty.transform_keys(&:to_s) if counterparty
+    attrs.delete("to_amount_estimated") unless to_amount_estimated?
 
     normalized_op = self.class.new(attrs, index: index)
     defaults.merge(attrs).merge(

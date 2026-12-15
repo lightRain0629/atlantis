@@ -31,6 +31,11 @@ class Assistant::Function::RecordCapture < Assistant::Function
         - status "draft": show the summaries and ask the user to confirm, then call confirm_capture.
         - status "auto_saved": already saved under the user's auto-save rules; say what was saved.
 
+        A saved capture's `records` list every record it created, fee legs included ("with 0.15
+        usd fee" already records the fee): never create any of them again. An operation with
+        `to_amount_estimated` got its received amount from the rate table: tell the user it is an
+        estimate and ask how much actually arrived.
+
         If you have already worked out the exact records yourself, you may also pass `operations`
         (the capture operation shape: kind, amount, currency, account_id, and to_account_id,
         to_amount, rate, category_id, counterparty {name}, date, name, notes, confidence as needed).

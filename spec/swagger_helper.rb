@@ -162,6 +162,7 @@ RSpec.configure do |config|
               account_id: { type: :string, format: :uuid },
               to_account_id: { type: :string, format: :uuid, nullable: true },
               to_amount: { type: :string, nullable: true },
+              to_amount_estimated: { type: :boolean, description: 'Present (true) only while to_amount is the server\'s estimate from the rate table, not what the person said arrived' },
               rate: { type: :string, nullable: true, description: 'Units of the destination (or account) currency per unit of the operation currency' },
               fee: {
                 type: :object,

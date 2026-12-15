@@ -192,6 +192,10 @@ components:
         to_amount:
           type: string
           nullable: true
+        to_amount_estimated:
+          type: boolean
+          description: Present (true) only while to_amount is the server's estimate
+            from the rate table, not what the person said arrived
         rate:
           type: string
           nullable: true
@@ -389,6 +393,7 @@ components:
           - device:rules
           - device:apple_fm
           - device:local_model
+          - assistant
           -
           description: 'Where the operations were parsed: on the server (llm, or stub
             when AI is unavailable) or on the phone'

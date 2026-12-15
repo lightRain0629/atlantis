@@ -118,7 +118,8 @@ class Capture::OperationSanitizer
     end
 
     # Fills to_amount from the rate table on the operation's date, rounded to
-    # the destination currency, and says so. Without a rate it stays empty and
+    # the destination currency, and says so (in the explanation and with
+    # to_amount_estimated). Without a rate it stays empty and
     # #received_amount_question asks for it.
     def estimate_received_amount(op, to_account)
       op["confidence"] = [ op["confidence"], ESTIMATED_CONFIDENCE ].min
@@ -127,6 +128,7 @@ class Capture::OperationSanitizer
       return unless to_amount&.positive?
 
       op["to_amount"] = to_amount.to_s("F")
+      op["to_amount_estimated"] = true
       op["explanation"] = translate("estimated_to_amount", from: op["currency"], to: to_account.currency, rate: decimal_display(rate))
     end
 

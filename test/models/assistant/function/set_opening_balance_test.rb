@@ -39,6 +39,28 @@ class Assistant::Function::SetOpeningBalanceTest < ActiveSupport::TestCase
 
     assert_equal true, result[:current_balance][:changes]
     assert_equal "-500.0", result[:current_balance][:by]
+    assert_equal @account.reload.balance.to_s, result[:current_balance][:from]
+    assert_equal (@account.balance - 500).to_s, result[:current_balance][:to]
+    assert_equal "Dry run: nothing was changed.", result[:message]
+  end
+
+  # A model once raised an opening balance by 15 to make a current balance
+  # match, instead of fixing the transfer that was off by a fee.
+  test "is described as never a way to make a current balance match" do
+    description = Assistant::Function::SetOpeningBalance.description
+
+    assert_includes description, "only when the user asks about the opening or starting balance"
+    assert_includes description, "Never use it to make the current balance match"
+    assert_includes description, "apply only after they agree"
+  end
+
+  test "an applied change that moves the current balance says so and how to undo it" do
+    current = @account.reload.balance
+    result = @function.call("account_id" => @account.id, "balance" => 515)
+
+    assert_equal true, result[:changed]
+    assert_match "The current balance moved from #{current} to #{current + 15}", result[:message]
+    assert_match "set the opening balance back to 500.0", result[:message]
   end
 
   test "reports that a later balance update fixes the current balance" do
