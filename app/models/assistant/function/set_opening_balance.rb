@@ -17,17 +17,24 @@ class Assistant::Function::SetOpeningBalance < Assistant::Function
       <<~INSTRUCTIONS
         Sets the opening balance of a manual account (one not synced from a
         bank or other provider) and, optionally, the date it applies from.
-        Use it when an account's history starts on the wrong date or from the
-        wrong amount, e.g. a loan whose first repayment predates its opening
-        balance, or a savings account that opened at zero.
+        Use it only when the user asks about the opening or starting balance,
+        or the account's history starts on the wrong date or from the wrong
+        amount, e.g. a loan whose first repayment predates its opening balance,
+        or a savings account that opened at zero.
+
+        Never use it to make the current balance match a number the user
+        gives. A wrong current balance comes from a wrong or missing
+        transaction: fix that transaction or record the missing one instead.
 
         balance uses the same sign convention as get_accounts (a loan's
         outstanding amount is positive). date must be before the account's
         oldest entry; omit it to keep the current opening date.
 
-        The result says whether the current balance changes: if the account has
-        a later balance update, only the history before it changes. Pass
-        dry_run: true to see the effect without changing anything.
+        The result's current_balance says whether the current balance changes
+        (from, to): if the account has a later balance update, only the history
+        before it changes. Pass dry_run: true to see the effect without changing
+        anything; when the current balance would move, tell the user from and to
+        what, and apply only after they agree.
       INSTRUCTIONS
     end
   end
@@ -86,7 +93,7 @@ class Assistant::Function::SetOpeningBalance < Assistant::Function
     effect = current_balance_effect(account, new_date, balance - (before ? BigDecimal(before[:balance]) : 0))
 
     if ActiveModel::Type::Boolean.new.cast(params["dry_run"])
-      return { success: true, dry_run: true, account: account_summary(account), before: before, after: after, current_balance: effect }
+      return { success: true, dry_run: true, message: "Dry run: nothing was changed.", account: account_summary(account), before: before, after: after, current_balance: effect }
     end
 
     result = account.set_opening_anchor_balance(balance: balance, date: date)
@@ -98,8 +105,9 @@ class Assistant::Function::SetOpeningBalance < Assistant::Function
       account: account_summary(account),
       before: before,
       after: after,
-      current_balance: effect
-    }
+      current_balance: effect,
+      message: moved_balance_message(effect, before)
+    }.compact
   end
 
   private
@@ -128,8 +136,16 @@ class Assistant::Function::SetOpeningBalance < Assistant::Function
       elsif delta.zero?
         { changes: false, reason: "The opening balance amount is unchanged." }
       else
-        { changes: true, by: delta.to_s, reason: "No later balance update, so the current balance moves by the same amount as the opening balance." }
+        { changes: true, by: delta.to_s, from: account.balance.to_s, to: (account.balance + delta).to_s,
+          reason: "No later balance update, so the current balance moves by the same amount as the opening balance." }
       end
+    end
+
+    def moved_balance_message(effect, before)
+      return unless effect[:changes]
+
+      "The current balance moved from #{effect[:from]} to #{effect[:to]}; tell the user. If they only wanted the current " \
+        "balance corrected, set the opening balance back to #{before ? before[:balance] : 0} and fix the wrong transaction instead."
     end
 
     def account_summary(account)

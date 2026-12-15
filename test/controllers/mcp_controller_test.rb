@@ -243,6 +243,54 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "server/discover under a newer protocol header gets method not found, so the client falls back to initialize" do
+    with_mcp_env do
+      post "/mcp", params: jsonrpc_request("server/discover", {}, id: 0).to_json,
+           headers: mcp_headers(@token).merge("Mcp-Protocol-Version" => "2026-07-28")
+
+      assert_response :ok
+      body = JSON.parse(response.body)
+      assert_equal 0, body["id"]
+      assert_equal(-32601, body["error"]["code"])
+      assert_includes body["error"]["message"], "server/discover"
+      assert_equal MCP_PROTOCOL_VERSION, response.headers["Mcp-Protocol-Version"]
+    end
+  end
+
+  test "an unknown method gets method not found before its session id is checked" do
+    with_mcp_env do
+      post "/mcp", params: jsonrpc_request("resources/list", {}, id: 78).to_json,
+           headers: mcp_headers(@token).merge("Mcp-Protocol-Version" => "2099-01-01", "Mcp-Session-Id" => SecureRandom.uuid)
+
+      assert_response :ok
+      body = JSON.parse(response.body)
+      assert_equal 78, body["id"]
+      assert_equal(-32601, body["error"]["code"])
+    end
+  end
+
+  test "a 2026-07-28 client that probes, then initializes, gets a 2025-06-18 session it can list tools on" do
+    with_mcp_cache do
+      with_mcp_env do
+        modern_headers = mcp_headers(@token).merge("Mcp-Protocol-Version" => "2026-07-28")
+
+        post "/mcp", params: jsonrpc_request("server/discover", {}, id: 0).to_json, headers: modern_headers
+        assert_equal(-32601, JSON.parse(response.body).dig("error", "code"))
+
+        post "/mcp", params: jsonrpc_request("initialize", { protocolVersion: "2026-07-28" }, id: 1).to_json,
+             headers: modern_headers
+        assert_response :ok
+        result = JSON.parse(response.body)["result"]
+        assert_mcp_initialize_response(result)
+
+        post "/mcp", params: jsonrpc_request("tools/list", {}, id: 2).to_json,
+             headers: mcp_headers(@token).merge("Mcp-Protocol-Version" => result["protocolVersion"], "Mcp-Session-Id" => result["sessionId"])
+        assert_response :ok
+        assert JSON.parse(response.body).dig("result", "tools").any?
+      end
+    end
+  end
+
   # -- Notifications (requests without id) --
 
   test "notifications are accepted with 202 and no body, as MCP's Streamable HTTP transport requires" do
@@ -523,6 +571,8 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       assert_equal 26, body["id"]
       assert_equal(-32600, body["error"]["code"])
       assert_includes body["error"]["message"], "2099-01-01"
+      assert_equal({ "supported" => [ "2025-03-26", MCP_PROTOCOL_VERSION ], "requested" => "2099-01-01" }, body["error"]["data"])
+      assert_equal MCP_PROTOCOL_VERSION, response.headers["Mcp-Protocol-Version"]
     end
   end
 

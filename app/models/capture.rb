@@ -216,6 +216,11 @@ class Capture < ApplicationRecord
     auto_saved? || confirmed?
   end
 
+  # Saved once, then undone: its records are gone.
+  def undone?
+    discarded? && confirmed_at.present?
+  end
+
   # Adds the person's answers to the parser's context and parses again. If the
   # parser fails the capture is left as it was (502 parse_failed); over the
   # family's daily AI quota it fails instead (quota_exceeded).
@@ -273,7 +278,7 @@ class Capture < ApplicationRecord
     destroyed_entries = []
 
     with_lock do
-      next if discarded? && confirmed_at.present?
+      next if undone?
       raise NotUndoableError unless saved?
       raise UndoWindowExpiredError if created_at < UNDO_WINDOW.ago
 

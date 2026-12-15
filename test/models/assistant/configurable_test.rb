@@ -107,4 +107,16 @@ class AssistantConfigurableTest < ActiveSupport::TestCase
     assert_includes config[:instructions],
       "Never mention internal tool or function names in your responses"
   end
+
+  # A model once answered "updated to $21.45" for a change it never made, added
+  # a fee a capture had already recorded, and moved an opening balance to make
+  # a current balance match.
+  test "instructions guard corrections against claimed, repeated and balance-forcing changes" do
+    instructions = Assistant.config_for(chats(:one))[:instructions]
+
+    assert_includes instructions, "check that tool's result: claim only what a successful result shows"
+    assert_includes instructions, "say for each one whether it was done"
+    assert_includes instructions, "Don't create a record that a tool result already lists as created, such as a fee"
+    assert_includes instructions, "Never change an opening balance to make the current balance match"
+  end
 end

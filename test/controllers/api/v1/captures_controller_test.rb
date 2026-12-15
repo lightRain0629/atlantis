@@ -576,6 +576,18 @@ class Api::V1::CapturesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [], response.parsed_body["entry_ids"]
   end
 
+  test "undoing twice is a no-op the second time" do
+    @capture.confirm!
+    @capture.undo!
+
+    assert_no_difference "Entry.count" do
+      post undo_api_v1_capture_url(@capture), headers: api_headers(@write_key), as: :json
+    end
+
+    assert_response :success
+    assert_equal "discarded", response.parsed_body["status"]
+  end
+
   test "undo is refused after seven days" do
     @capture.confirm!
     @capture.update_columns(created_at: 8.days.ago)
