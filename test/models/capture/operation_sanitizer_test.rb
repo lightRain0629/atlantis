@@ -21,6 +21,7 @@ class Capture::OperationSanitizerTest < ActiveSupport::TestCase
     assert_equal "exchange", op["kind"]
     assert_equal [ "15.0", "USDT", @trust_wallet.id, @redotpay.id ], op.values_at("amount", "currency", "account_id", "to_account_id")
     assert_equal "14.99", op["to_amount"], "15 × 0.99912 rounded to USD's two decimals"
+    assert_equal true, op["to_amount_estimated"]
     assert_nil op["rate"]
     assert_equal Capture::OperationSanitizer::ESTIMATED_CONFIDENCE, op["confidence"]
     assert_operator op["confidence"], :<, Capture::AutoSavePolicy::MIN_CONFIDENCE
@@ -45,6 +46,7 @@ class Capture::OperationSanitizerTest < ActiveSupport::TestCase
 
     assert_equal [ "exchange", "14.8", 0.9 ], op.values_at("kind", "to_amount", "confidence")
     assert_nil op["explanation"]
+    assert_nil op["to_amount_estimated"]
   end
 
   test "without a rate the exchange stays and a question asks how much arrived" do

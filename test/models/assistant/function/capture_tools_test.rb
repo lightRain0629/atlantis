@@ -68,6 +68,66 @@ class Assistant::Function::CaptureToolsTest < ActiveSupport::TestCase
     assert_equal [ "12.00", "Lunch" ], result[:operations].sole.values_at(:amount, :name)
   end
 
+  # The model once added a 0.15 fee with create_transaction after the capture
+  # had already recorded it.
+  test "a saved capture lists every record it created, fee legs included" do
+    apple = create_account("Apple Balance", "USD")
+    stub_capture_parser(operations: [ transfer_operation(from: @account, to: apple, "amount" => "15", "fee" => { "amount" => "0.15", "currency" => "USD" }) ])
+
+    draft = tool(:record_capture).call("text" => "moved 15 to apple balance with 0.15 usd fee", "mode" => "draft")
+    assert_equal({ "amount" => "0.15", "currency" => "USD" }, draft[:operations].sole[:fee])
+    assert_nil draft[:records]
+
+    saved = tool(:confirm_capture).call("capture_id" => draft[:capture_id])
+
+    rows = saved[:records].map { |r| r.values_at(:kind, :amount, :direction, :currency, :account) }
+    assert_equal [
+      [ "transfer", "15.0", "out", "USD", @account.name ],
+      [ "transfer", "15.0", "in", "USD", "Apple Balance" ],
+      [ "fee", "0.15", "out", "USD", @account.name ]
+    ], rows
+    assert_equal I18n.t("models.category.defaults.fees"), saved[:records].last[:category]
+    assert_match "fees included: don't record any of it again", saved[:next_step]
+    assert_includes Assistant::Function::RecordCapture.description, "never create any of them again"
+    assert_includes Assistant::Function::ConfirmCapture.description, "don't create any of them again"
+  end
+
+  # The model once showed an estimated "14.99 USD" as if it was what arrived.
+  test "an estimated received amount is flagged until the user gives the real one" do
+    usdt = create_account("Trust Wallet", "USDT")
+    usd = create_account("RedotPay", "USD")
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(ExchangeRate.new(from_currency: "USDT", to_currency: "USD", date: Date.current, rate: 0.99912))
+
+    draft = tool(:record_capture).call("text" => "sent 15 usdt to redotpay", "mode" => "draft",
+                                       "operations" => [ transfer_operation(from: usdt, to: usd, "amount" => "15", "confidence" => 0.95) ])
+
+    row = draft[:operations].sole
+    assert_equal [ "exchange", "14.99", true ], row.values_at(:kind, :to_amount, :to_amount_estimated)
+    assert_match "estimated at 1 USDT = 0.99912 USD", row[:explanation]
+    assert_match "Operation 0: to_amount is an estimate", draft[:next_step]
+    assert_match "ask how much actually arrived", draft[:next_step]
+
+    saved = tool(:confirm_capture).call("capture_id" => draft[:capture_id], "operations" => [ { "index" => 0, "to_amount" => "15.02" } ])
+
+    assert_equal "confirmed", saved[:status]
+    assert_equal [ "15.02", nil, nil ], saved[:operations].sole.values_at(:to_amount, :to_amount_estimated, :explanation)
+    assert_no_match "estimate", saved[:next_step]
+    assert_equal 15.02, saved[:records].find { |r| r[:direction] == "in" }[:amount].to_f
+  end
+
+  test "a saved estimate still tells the model to ask how much arrived" do
+    usdt = create_account("Trust Wallet", "USDT")
+    usd = create_account("RedotPay", "USD")
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(ExchangeRate.new(from_currency: "USDT", to_currency: "USD", date: Date.current, rate: 0.99912))
+    draft = tool(:record_capture).call("text" => "sent 15 usdt to redotpay", "mode" => "draft",
+                                       "operations" => [ transfer_operation(from: usdt, to: usd, "amount" => "15") ])
+
+    saved = tool(:confirm_capture).call("capture_id" => draft[:capture_id])
+
+    assert_equal true, saved[:operations].sole[:to_amount_estimated]
+    assert_match "offer to undo this capture and record it again", saved[:next_step]
+  end
+
   test "questions are answered by id and the capture is read again" do
     stub_capture_parser(
       { questions: [ { "text" => "Was the 100 to Batyr a payment or a loan?", "options" => [ "Payment", "Loan" ] } ] },
@@ -135,5 +195,12 @@ class Assistant::Function::CaptureToolsTest < ActiveSupport::TestCase
   private
     def tool(name)
       Assistant.function_classes(@user).find { |fn| fn.name == name.to_s }.new(@user)
+    end
+
+    def create_account(name, currency)
+      @family.accounts.create_and_sync(
+        { name: name, balance: 0, currency: currency, accountable_type: "Depository", owner: @user },
+        skip_initial_sync: true
+      )
     end
 end
