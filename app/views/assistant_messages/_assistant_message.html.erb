@@ -18,6 +18,8 @@
 
       <div class="prose prose--ai-chat"><%= markdown(assistant_message.content) %></div>
     </details>
+  <% elsif assistant_message.failed? %>
+    <%= render "assistant_messages/failed_turn", assistant_message: assistant_message %>
   <% else %>
     <% if assistant_message.chat.debug_mode? && assistant_message.tool_calls.any? %>
       <%= render "assistant_messages/tool_calls", message: assistant_message %>

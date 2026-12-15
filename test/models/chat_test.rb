@@ -244,6 +244,35 @@ class ChatTest < ActiveSupport::TestCase
     assert_equal "failed", pending.reload.status
   end
 
+  test "handle_undelivered_response! keeps a blank pending bubble that already ran tools" do
+    BackgroundJobHealth.stubs(:snapshot).returns({})
+    BackgroundJobHealth.stubs(:summary).returns("")
+
+    chat = chats(:one)
+    pending = chat.messages.create!(type: "AssistantMessage", content: "", ai_model: "gpt-4.1", status: :pending,
+                                    created_at: 5.minutes.ago)
+    ToolCall::Function.create!(message: pending, provider_id: "call_1", provider_call_id: "call_1",
+                               function_name: "create_transaction", function_arguments: {}, function_result: { success: true })
+
+    assert chat.handle_undelivered_response!(pending)
+
+    assert_equal "failed", pending.reload.status
+    assert_equal 1, pending.tool_calls.count
+  end
+
+  test "retry skips a failed reply and asks again for the user message before it" do
+    chat = chats(:one)
+    chat.messages.destroy_all
+    user_message = chat.messages.create!(type: "UserMessage", content: "Hello", ai_model: "gpt-4.1")
+    chat.messages.where.not(id: user_message.id).destroy_all
+    chat.messages.create!(type: "AssistantMessage", content: "Partial", ai_model: "gpt-4.1", status: "failed")
+
+    assert chat.needs_assistant_response?
+    chat.expects(:ask_assistant_later).with(user_message).once
+
+    chat.retry_last_message!
+  end
+
   test "handle_undelivered_response! ignores a pending bubble younger than the server timeout" do
     chat = chats(:two)
     fresh = chat.messages.create!(type: "AssistantMessage", content: "", ai_model: "gpt-4.1", status: :pending, created_at: 5.seconds.ago)

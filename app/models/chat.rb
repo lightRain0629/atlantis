@@ -75,14 +75,16 @@ class Chat < ApplicationRecord
     end
   end
 
+  # Failed replies stay in the chat when they ran tools; they don't answer the
+  # message before them, so they're skipped here.
   def needs_assistant_response?
-    conversation_messages.ordered.last.role != "assistant"
+    conversation_messages.where.not(status: "failed").ordered.last&.role != "assistant"
   end
 
   def retry_last_message!
     update!(error: nil)
 
-    last_message = conversation_messages.ordered.last
+    last_message = conversation_messages.where.not(status: "failed").ordered.last
 
     if last_message.present? && last_message.role == "user"
 
@@ -228,10 +230,11 @@ class Chat < ApplicationRecord
       next false unless assistant_message.pending?
       next false if assistant_message.created_at > self.class.undelivered_response_timeout.ago
 
-      if assistant_message.content.blank?
+      if assistant_message.content.blank? && assistant_message.tool_calls.none?
         assistant_message.destroy!
       else
-        # Demote partially-streamed turns to `failed` so history builders exclude them.
+        # Demote partially-streamed turns, and turns that already ran tools, to
+        # `failed` so history builders exclude them but their tool calls stay.
         assistant_message.update_columns(status: "failed")
       end
       true
@@ -239,6 +242,7 @@ class Chat < ApplicationRecord
 
     return false unless resolved
 
+    assistant_message.broadcast_replace_to(self) unless assistant_message.destroyed?
     capture_undelivered_response!(assistant_message)
     update!(error: undelivered_error_payload(assistant_message).to_json)
     broadcast_append target: messages_target, partial: "chats/error", locals: { chat: self }

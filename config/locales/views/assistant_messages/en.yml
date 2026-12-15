@@ -1,0 +1,7 @@
+---
+en:
+  assistant_messages:
+    failed_turn:
+      title: "This reply stopped with an error before it finished"
+      changes_kept: "It had already made these changes, and they are kept. Check them before you press Retry: the next reply is told about them, so it won't repeat them."
+      no_changes: "It didn't change any of your data."
