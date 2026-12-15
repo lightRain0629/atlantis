@@ -1,4 +1,6 @@
 class Assistant::Function::GetTransactions < Assistant::Function
+  include Assistant::Function::CaptureEntries
+
   class << self
     def default_page_size
       50
@@ -34,6 +36,8 @@ class Assistant::Function::GetTransactions < Assistant::Function
           "loan_payment", "investment_contribution") and from a one-off
           ("one_time"). Use it before attributing spend to a category.
         - `transfer_account` names the account on the other side of a transfer.
+        - `capture_id` appears when one of the user's captures saved the row;
+          undo_capture with it takes back everything that capture saved.
         - `pending` and `excluded` appear only when true; an absent key means
           false. A pending row may still change amount or disappear.
         - `clean_name` is the raw bank label with its prefixes, embedded dates
@@ -215,6 +219,7 @@ class Assistant::Function::GetTransactions < Assistant::Function
     ).offset(pagy.offset).limit(pagy.limit)
 
     totals = search.totals
+    capture_ids = capture_ids_by_entry(paginated_transactions.map(&:entry).map(&:id))
 
     normalized_transactions = paginated_transactions.map do |txn|
       entry = txn.entry
@@ -241,6 +246,7 @@ class Assistant::Function::GetTransactions < Assistant::Function
       # The tool description tells the caller that an absent key means false.
       row[:pending] = true if txn.pending?
       row[:excluded] = true if entry.excluded?
+      row[:capture_id] = capture_ids[entry.id] if capture_ids[entry.id]
 
       # A transfer's two legs can sit on either side of a sharing boundary: the
       # visible leg is legitimately in this result, but naming the account on

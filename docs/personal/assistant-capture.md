@@ -22,6 +22,12 @@ The builtin assistant's instructions have a RECORD case: money the user describe
 - `record_capture` with text needs the `parse_capture` AI feature (the family's AI key, or a platform route). Without it the server parser is the stub, the capture is an empty draft, and the next step asks for the details or explicit `operations`.
 - The API still accepts only the client sources (`Capture::CLIENT_SOURCES`) and device parsers; `assistant` is for the tools.
 
+## Deleting records
+- `get_transactions` adds `capture_id` to a row that one of the user's saved captures created (`Assistant::Function::CaptureEntries`).
+- `delete_transaction` doesn't delete a record that a capture of the user's saved within the undo window. It returns `error: "capture_record"` with the `capture_id` and points to `undo_capture`; `ignore_capture: true` deletes just that record.
+- `delete_transaction` doesn't delete one side of a transfer alone (debts with a person are transfers too), because `Transfer#release_transactions` would turn the other side into income or spending. It returns `error: "transfer_leg"` with both sides and the fee transactions. `delete_transfer: true` deletes both sides and the fees in one database transaction (both accounts must be writable); `unmatch_transfer` first keeps the other side. A pending match without fees changed neither side, so that side is deleted and the dropped match is listed in `also_changed`.
+- Every successful delete lists the other records it deleted in `also_deleted` and the ones it changed in `also_changed`.
+
 ## Connecting an MCP client
 - URL: `https://<host>/mcp` (production: `https://money.umyt.dev/mcp`). Sign-in is OAuth with dynamic client registration, so a client such as Claude only needs the URL; the user approves access in the browser. Any active user can connect, not only admins.
 - Settings → MCP lists connected clients (linked in the nav for admins; members can open `/settings/mcp`).

@@ -278,4 +278,17 @@ class Assistant::Function::GetTransactionsTest < ActiveSupport::TestCase
     assert_equal "FNAC", row[:clean_name]
     assert_not row.key?(:operation_date), "no point repeating the date the row already carries"
   end
+
+  test "names the user's saved capture that created a row" do
+    capture = Capture.create!(family: @user.family, user: @user, status: "confirmed", source: "assistant", mode: "auto",
+                              input_text: "coffee 25", entry_ids: [ @transaction.entry.id ], confirmed_at: Time.current)
+    Capture.create!(family: @user.family, user: users(:family_member), status: "confirmed", source: "app", mode: "auto",
+                    input_text: "lunch", entry_ids: [ transactions(:transfer_in).entry.id ], confirmed_at: Time.current)
+
+    rows = @function.call("page_size" => 100).fetch(:transactions).index_by { |item| item[:id] }
+
+    assert_equal capture.id, rows.fetch(@transaction.id)[:capture_id]
+    assert_not rows.fetch(transactions(:transfer_in).id).key?(:capture_id), "another member's capture is not the user's to undo"
+    assert rows.values.count { |row| row.key?(:capture_id) } == 1
+  end
 end
