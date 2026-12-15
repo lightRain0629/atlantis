@@ -1,0 +1,28 @@
+<%# locals: (assistant_message:) %>
+<% write_calls = Assistant::FailedTurns.write_calls(assistant_message) %>
+
+<div class="flex items-start gap-3 mb-6">
+  <%= render "chats/ai_avatar" %>
+
+  <div class="flex-1 min-w-0 space-y-3">
+    <% if assistant_message.content.present? %>
+      <div class="prose prose--ai-chat"><%= markdown(assistant_message.content) %></div>
+    <% end %>
+
+    <%= render DS::Alert.new(title: t(".title"), variant: :warning) do %>
+      <% if write_calls.any? %>
+        <p><%= t(".changes_kept") %></p>
+        <ul class="list-disc pl-4 space-y-1">
+          <% write_calls.each do |tool_call| %>
+            <li>
+              <span class="font-mono"><%= tool_call.function_name %></span>
+              <span class="block text-xs text-secondary font-mono break-all"><%= Assistant::FailedTurns.summary(tool_call.function_arguments) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p><%= t(".no_changes") %></p>
+      <% end %>
+    <% end %>
+  </div>
+</div>

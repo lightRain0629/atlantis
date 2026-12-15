@@ -31,6 +31,14 @@ The builtin assistant's instructions have a RECORD case: money the user describe
 - `delete_transaction` doesn't delete one side of a transfer alone (debts with a person are transfers too), because `Transfer#release_transactions` would turn the other side into income or spending. It returns `error: "transfer_leg"` with both sides and the fee transactions. `delete_transfer: true` deletes both sides and the fees in one database transaction (both accounts must be writable); `unmatch_transfer` first keeps the other side. A pending match without fees changed neither side, so that side is deleted and the dropped match is listed in `also_changed`.
 - Every successful delete lists the other records it deleted in `also_deleted` and the ones it changed in `also_changed`.
 
+## When a chat reply fails
+A reply can stop with an error after its tools already wrote something. What they wrote stays, so the reply stays too (`Assistant::FailedTurns`):
+- **Kept, not deleted.** A failed reply that ran tools is kept as `failed` with its tool calls. Only a failed reply with no text and no tool calls is removed. The watchdog for undelivered replies does the same.
+- **Shown.** The chat shows the failed reply with a warning and the calls that may have changed data (every tool not named `get_*`, `list_*`, `search_*` or `preview_*`), so the user can check them before pressing Retry.
+- **Told to the next reply.** Retry asks again from the user message. Every reply after a failure gets a note in its instructions with those calls, their arguments and results, and the drafts they left open (`draft` or `needs_input`), so the model doesn't repeat them and asks about the drafts. The note goes into the instructions, not the replayed history, so it reaches every provider path, including the Responses API, which chains history by response id. Once a reply finishes, the note stops.
+- **Logged.** Each failure is a `DebugLogEntry` (`category: "assistant"`, `source: "assistant.builtin"`) with the chat, message and reply ids, the error class and message, the number of tool rounds and the tool names.
+- **Tool-call limit.** The request after the last allowed round (`ASSISTANT_MAX_TOOL_CALL_ITERATIONS`, default 8) sends `tool_choice: none` and adds a line to the instructions asking for a text answer that says what was done. A model that still asks for tools ends the turn with `ToolCallLimitError`, and the failed reply is kept as above.
+
 ## Connecting an MCP client
 - URL: `https://<host>/mcp` (production: `https://money.umyt.dev/mcp`). Sign-in is OAuth with dynamic client registration, so a client such as Claude only needs the URL; the user approves access in the browser. Any active user can connect, not only admins.
 - Settings → MCP lists connected clients (linked in the nav for admins; members can open `/settings/mcp`).

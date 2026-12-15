@@ -130,6 +130,42 @@ class Assistant::ResponderTest < ActiveSupport::TestCase
     assert tool_choices_seen[0..-2].all?(&:nil?)
   end
 
+  test "the request after the final round tells the model to answer in text, and its answer ends the turn" do
+    function_request = Provider::LlmConcept::ChatFunctionRequest.new(
+      id: "1", call_id: "1", function_name: "echo", function_args: "{}"
+    )
+    tool_response = Provider::LlmConcept::ChatResponse.new(
+      id: "1", model: "gpt-4.1", messages: [], function_requests: [ function_request ]
+    )
+    text_response = Provider::LlmConcept::ChatResponse.new(
+      id: "3", model: "gpt-4.1",
+      messages: [ Provider::LlmConcept::ChatMessage.new(id: "3", output_text: "I saved both; the fee is left.") ],
+      function_requests: []
+    )
+
+    instructions_seen = []
+    @llm.stubs(:chat_response).with do |_prompt, **kwargs|
+      instructions_seen << kwargs[:instructions]
+      true
+    end.returns(
+      provider_success_response(tool_response),
+      provider_success_response(tool_response),
+      provider_success_response(text_response)
+    )
+
+    responses = []
+    @responder.on(:response) { |data| responses << data }
+
+    with_iteration_cap(2) do
+      @responder.respond
+    end
+
+    assert_equal [ "instructions", "instructions" ], instructions_seen.first(2)
+    assert_equal "instructions\n\n#{Assistant::Responder::FINAL_ROUND_INSTRUCTIONS}", instructions_seen.last
+    assert_equal "3", responses.last[:id]
+    assert_nil responses.last[:function_tool_calls]
+  end
+
   test "a model that never stops calling tools hits the cap and raises" do
     function_request = Provider::LlmConcept::ChatFunctionRequest.new(
       id: "1", call_id: "1", function_name: "echo", function_args: "{}"

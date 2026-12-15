@@ -6,6 +6,12 @@ class Assistant::Responder
   # verification read and a summary, with margin. Override with
   # ASSISTANT_MAX_TOOL_CALL_ITERATIONS (low-resource hosts may want 2).
   DEFAULT_MAX_TOOL_CALL_ITERATIONS = 8
+  # Added to the instructions of the request after the final permitted round,
+  # with tool_choice :none, so a model that has already changed data says what
+  # it did instead of the turn ending in an error.
+  FINAL_ROUND_INSTRUCTIONS = "No more tools can run in this reply. Answer the user now in text: " \
+    "say what you did, including anything you already saved, changed or deleted, and what is left " \
+    "so they can ask you to continue."
 
   # Splits in-flight function results into tool rounds, in order. #respond
   # tags each result with the :round that produced it; providers that rebuild
@@ -51,7 +57,8 @@ class Assistant::Responder
       })
 
       # On the final permitted round the follow-up request forbids further
-      # tool calls via tool_choice, so the model must answer in text with
+      # tool calls via tool_choice, and its instructions say so for models
+      # that ignore tool_choice, so the model must answer in text with
       # whatever it has gathered instead of the turn dying in
       # ToolCallLimitError. The real tool definitions stay in the request —
       # Anthropic rejects messages containing tool blocks when no tools are
@@ -61,7 +68,8 @@ class Assistant::Responder
       response, response_has_text = request_response(
         function_results: provider_preserves_response_context? ? function_results : in_flight_function_results.dup,
         previous_response_id: response.id,
-        tool_choice: final_round ? :none : nil
+        tool_choice: final_round ? :none : nil,
+        instructions: final_round ? [ instructions, FINAL_ROUND_INSTRUCTIONS ].compact_blank.join("\n\n") : instructions
       )
       any_response_has_text ||= response_has_text
     end
@@ -74,7 +82,7 @@ class Assistant::Responder
   private
     attr_reader :message, :instructions, :function_tool_caller, :llm
 
-    def request_response(function_results: [], previous_response_id: nil, tool_choice: nil)
+    def request_response(function_results: [], previous_response_id: nil, tool_choice: nil, instructions: self.instructions)
       response_has_text = false
 
       leading_whitespace = +""
@@ -100,7 +108,8 @@ class Assistant::Responder
         streamer: streamer,
         function_results: function_results,
         previous_response_id: previous_response_id,
-        tool_choice: tool_choice
+        tool_choice: tool_choice,
+        instructions: instructions
       )
 
       response_has_text ||= response.messages.any? { |response_message| response_message.output_text.present? }
@@ -118,7 +127,7 @@ class Assistant::Responder
       DEFAULT_MAX_TOOL_CALL_ITERATIONS
     end
 
-    def get_llm_response(streamer:, function_results: [], previous_response_id: nil, tool_choice: nil)
+    def get_llm_response(streamer:, function_results: [], previous_response_id: nil, tool_choice: nil, instructions: self.instructions)
       Usage.capture("ai_assistant_served_daily")
       response = llm.chat_response(
         message.content,

@@ -293,7 +293,7 @@ class AssistantTest < ActiveSupport::TestCase
     assert_equal 1, response.tool_calls.size
   end
 
-  test "cleans up the pending message when the tool-call limit is exceeded" do
+  test "keeps a turn that hit the tool-call limit as failed with its tool calls" do
     @assistant.expects(:get_model_provider).with("gpt-4.1").returns(@provider).once
     Assistant::Function::GetAccounts.any_instance.stubs(:call).returns("accounts").once
 
@@ -321,7 +321,8 @@ class AssistantTest < ActiveSupport::TestCase
       @assistant.respond_to(@message, assistant_message: pending)
     end
 
-    assert_not AssistantMessage.exists?(pending.id)
+    assert_equal "failed", pending.reload.status
+    assert_equal [ "get_accounts" ], pending.tool_calls.map(&:function_name)
     assert_includes @chat.reload.technical_error_message, "tool-call limit"
   end
 
