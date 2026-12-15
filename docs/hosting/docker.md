@@ -164,8 +164,7 @@ On a self-hosted instance, Sure sends these emails:
 - Rule notifications, from rules with a "Send email notification" action.
 - The follow-up email after a PDF import is processed.
 - A daily summary to every super admin after the demo family is refreshed, but only when **Enable daily demo family refresh** is on under Settings > Self-Hosting and a demo family has been selected for it. It is off by default.
-
-Invitations are never emailed on a self-hosted instance, even with SMTP set up. After you add a member, copy the invitation link from Settings > Profile Info and send it to them yourself.
+- Invitations, when `SMTP_ADDRESS` is set. Without it, the invitation is not emailed: after you add a member, copy the invitation link from Settings > Profile Info and send it to them yourself. The link is shown either way.
 
 | Variable | What it does | Default when not set |
 |----------|--------------|----------------------|

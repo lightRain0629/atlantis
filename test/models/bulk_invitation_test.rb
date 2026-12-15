@@ -14,7 +14,7 @@ class BulkInvitationTest < ActiveSupport::TestCase
       inviter: @admin,
       role: "member",
       emails: "A@Example.com, b@example.com\n a@example.com ; \n",
-      self_hosted: true
+      email_invites: false
     ).process
 
     assert_equal %w[a@example.com b@example.com], bulk.emails.sort
@@ -27,7 +27,7 @@ class BulkInvitationTest < ActiveSupport::TestCase
       inviter: @admin,
       role: "member",
       emails: "not-an-email, good@example.com",
-      self_hosted: true
+      email_invites: false
     ).process
 
     assert_equal 1, bulk.invalid
@@ -47,7 +47,7 @@ class BulkInvitationTest < ActiveSupport::TestCase
       inviter: @admin,
       role: "member",
       emails: existing_user.email,
-      self_hosted: true
+      email_invites: false
     ).process
 
     # An invitation never moves an existing account; it only creates a pending
@@ -69,7 +69,7 @@ class BulkInvitationTest < ActiveSupport::TestCase
       inviter: @admin,
       role: "member",
       emails: "boom@example.com, ok@example.com",
-      self_hosted: false
+      email_invites: true
     ).process
 
     results_by_email = bulk.results.index_by(&:email)
@@ -100,19 +100,35 @@ class BulkInvitationTest < ActiveSupport::TestCase
     assert_empty bulk.emails
   end
 
-  test "reports link_only and enqueues no mail when self_hosted" do
+  test "reports link_only and enqueues no mail when invites are not emailed" do
     assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
       bulk = BulkInvitation.new(
         family: @family,
         inviter: @admin,
         role: "member",
         emails: "nobody@example.com",
-        self_hosted: true
+        email_invites: false
       ).process
 
       assert_equal 1, bulk.link_only
       assert_equal 0, bulk.sent
       assert_equal :link_only, bulk.results.first.status
+    end
+  end
+
+  test "enqueues mail and reports sent when invites are emailed" do
+    assert_enqueued_jobs 1, only: ActionMailer::MailDeliveryJob do
+      bulk = BulkInvitation.new(
+        family: @family,
+        inviter: @admin,
+        role: "member",
+        emails: "someone@example.com",
+        email_invites: true
+      ).process
+
+      assert_equal 1, bulk.sent
+      assert_equal 0, bulk.link_only
+      assert_equal :sent, bulk.results.first.status
     end
   end
 end
