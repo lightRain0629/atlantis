@@ -10,7 +10,7 @@ Status: **implemented**. The capture contract is `docs/personal/capture-api.md`;
 | `record_capture` | yes | `text` (the user's words) → a capture with `source: "assistant"`. `mode` is `auto` (default, the auto-save policy may save small familiar expenses) or `draft` (never saves without `confirm_capture`). Optional `operations` in the capture operation shape skip the server parser (`parser: "assistant"`), for a client that already worked out the records; they go through `Capture::OperationSanitizer` like the phone's. |
 | `answer_capture` | no | Answers a `needs_input` capture's questions by id and parses it again (`Capture#answer!`). |
 | `confirm_capture` | yes | Saves a draft (`Capture#confirm!`). Optional `operations` replace the parsed list; each one keeps the parsed fields it doesn't mention (matched by `index`), so a correction can be just `{ "index": 0, "amount": "30" }`. |
-| `undo_capture` | yes | Deletes what a saved capture created (`Capture#undo!`, within 7 days) or discards a draft. |
+| `undo_capture` | yes | Deletes what a saved capture created (`Capture#undo!`, within 7 days) or discards a draft. Undoing an undone capture succeeds and changes nothing (`status: "discarded"`, `next_step` "Already undone…"), so the model doesn't read it as a failure. |
 | `get_captures` | no | The user's recent captures from every source, newest first; `status` filters `draft`, `needs_input`, `saved`, `discarded`, `failed`. |
 | `get_people` | no | People with what is open per currency (`owes_me`, `i_owe`, `net`), from the debt accounts the user can see. `name` matches a name or alias. |
 

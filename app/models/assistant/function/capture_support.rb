@@ -55,7 +55,7 @@ module Assistant::Function::CaptureSupport
       when "auto_saved", "confirmed"
         "Saved. Tell the user briefly what was recorded. undo_capture reverses it within #{Capture::UNDO_WINDOW.inspect}."
       when "discarded"
-        "Nothing is saved from this capture."
+        capture.undone? ? "Undone; the records it created were deleted." : "Nothing is saved from this capture."
       when "failed"
         "Parsing failed. Tell the user the error, or retry with record_capture and explicit operations."
       end
