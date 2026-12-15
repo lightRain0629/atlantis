@@ -34,6 +34,7 @@ class Assistant::Function::UndoCapture < Assistant::Function
   def call(params = {})
     capture = find_capture(params["capture_id"])
     return capture_not_found unless capture
+    return capture_result(capture).merge(next_step: "Already undone; its records were deleted. Nothing more to do.") if capture.undone?
 
     capture.saved? ? capture.undo! : capture.discard!
     capture_result(capture.reload)

@@ -46,6 +46,30 @@ class Assistant::Function::CaptureToolsTest < ActiveSupport::TestCase
     assert_equal "discarded", undone[:status]
   end
 
+  test "undoing a capture twice succeeds both times and the second changes nothing" do
+    stub_capture_parser(operations: [ expense_operation(account: @account) ])
+    capture_id = tool(:record_capture).call("text" => "coffee 25", "mode" => "draft")[:capture_id]
+    tool(:confirm_capture).call("capture_id" => capture_id)
+
+    first = nil
+    assert_difference "Entry.count", -1 do
+      first = tool(:undo_capture).call("capture_id" => capture_id)
+    end
+    assert first[:success]
+    assert_equal "discarded", first[:status]
+    assert_match "Undone", first[:next_step]
+
+    discarded_at = Capture.find(capture_id).discarded_at
+    second = nil
+    assert_no_difference "Entry.count" do
+      second = tool(:undo_capture).call("capture_id" => capture_id)
+    end
+    assert second[:success]
+    assert_equal "discarded", second[:status]
+    assert_match "Already undone", second[:next_step]
+    assert_equal discarded_at, Capture.find(capture_id).discarded_at
+  end
+
   test "confirm with corrected operations keeps the parsed fields it doesn't change" do
     stub_capture_parser(operations: [ expense_operation(account: @account) ])
     capture_id = tool(:record_capture).call("text" => "coffee 25", "mode" => "draft")[:capture_id]

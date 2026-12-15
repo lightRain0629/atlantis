@@ -3,6 +3,7 @@ class McpController < ApplicationController
 
   PROTOCOL_VERSION = "2025-06-18"
   SUPPORTED_PROTOCOL_VERSIONS = [ "2025-03-26", PROTOCOL_VERSION ].freeze
+  SERVED_METHODS = [ "initialize", "tools/list", "tools/call" ].freeze
   MCP_SESSION_TTL = 1.day
   REQUIRED_SCOPE = "read_write"
 
@@ -67,6 +68,15 @@ class McpController < ApplicationController
     end
 
     def dispatch_jsonrpc(request_id, method, params)
+      # Unknown methods are answered before the protocol version and session
+      # checks. A 2026-07-28 client opens with server/discover under its own
+      # version header; Method not found tells it to fall back to initialize,
+      # where the version is negotiated down to one this server speaks.
+      unless SERVED_METHODS.include?(method)
+        render_jsonrpc_error(request_id, -32601, "Method not found: #{method}")
+        return nil
+      end
+
       return unless prepare_mcp_request_context(request_id, method, params)
 
       case method
@@ -76,9 +86,6 @@ class McpController < ApplicationController
         handle_tools_list
       when "tools/call"
         handle_tools_call(request_id, params)
-      else
-        render_jsonrpc_error(request_id, -32601, "Method not found: #{method}")
-        nil
       end
     end
 
@@ -199,17 +206,22 @@ class McpController < ApplicationController
     def prepare_mcp_request_context(request_id, method, params)
       return true if method == "initialize"
 
-      @mcp_protocol_version = mcp_request_header("Mcp-Protocol-Version").presence || PROTOCOL_VERSION
+      requested_version = mcp_request_header("Mcp-Protocol-Version").presence || PROTOCOL_VERSION
 
-      unless SUPPORTED_PROTOCOL_VERSIONS.include?(@mcp_protocol_version)
+      # The response header keeps the server's default rather than echoing a
+      # version it cannot speak; data lists what initialize can negotiate.
+      unless SUPPORTED_PROTOCOL_VERSIONS.include?(requested_version)
         render_jsonrpc_error(
           request_id,
           -32600,
-          t("mcp.errors.unsupported_protocol_version", version: @mcp_protocol_version),
-          status: :bad_request
+          t("mcp.errors.unsupported_protocol_version", version: requested_version),
+          status: :bad_request,
+          data: { supported: SUPPORTED_PROTOCOL_VERSIONS, requested: requested_version }
         )
         return false
       end
+
+      @mcp_protocol_version = requested_version
 
       session_id = mcp_request_header("Mcp-Session-Id").presence
       return true unless session_id

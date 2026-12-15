@@ -10,7 +10,7 @@ Status: **implemented**. The capture contract is `docs/personal/capture-api.md`;
 | `record_capture` | yes | `text` (the user's words) → a capture with `source: "assistant"`. `mode` is `auto` (default, the auto-save policy may save small familiar expenses) or `draft` (never saves without `confirm_capture`). Optional `operations` in the capture operation shape skip the server parser (`parser: "assistant"`), for a client that already worked out the records; they go through `Capture::OperationSanitizer` like the phone's. |
 | `answer_capture` | no | Answers a `needs_input` capture's questions by id and parses it again (`Capture#answer!`). |
 | `confirm_capture` | yes | Saves a draft (`Capture#confirm!`). Optional `operations` replace the parsed list; each one keeps the parsed fields it doesn't mention (matched by `index`), so a correction can be just `{ "index": 0, "amount": "30" }`. |
-| `undo_capture` | yes | Deletes what a saved capture created (`Capture#undo!`, within 7 days) or discards a draft. |
+| `undo_capture` | yes | Deletes what a saved capture created (`Capture#undo!`, within 7 days) or discards a draft. Undoing an undone capture succeeds and changes nothing (`status: "discarded"`, `next_step` "Already undone…"), so the model doesn't read it as a failure. |
 | `get_captures` | no | The user's recent captures from every source, newest first; `status` filters `draft`, `needs_input`, `saved`, `discarded`, `failed`. |
 | `get_people` | no | People with what is open per currency (`owes_me`, `i_owe`, `net`), from the debt accounts the user can see. `name` matches a name or alias. |
 
@@ -24,6 +24,12 @@ The builtin assistant's instructions have a RECORD case: money the user describe
 - Only the user's own captures are found, as in the API.
 - `record_capture` with text needs the `parse_capture` AI feature (the family's AI key, or a platform route). Without it the server parser is the stub, the capture is an empty draft, and the next step asks for the details or explicit `operations`.
 - The API still accepts only the client sources (`Capture::CLIENT_SOURCES`) and device parsers; `assistant` is for the tools.
+
+## Deleting records
+- `get_transactions` adds `capture_id` to a row that one of the user's saved captures created (`Assistant::Function::CaptureEntries`).
+- `delete_transaction` doesn't delete a record that a capture of the user's saved within the undo window. It returns `error: "capture_record"` with the `capture_id` and points to `undo_capture`; `ignore_capture: true` deletes just that record.
+- `delete_transaction` doesn't delete one side of a transfer alone (debts with a person are transfers too), because `Transfer#release_transactions` would turn the other side into income or spending. It returns `error: "transfer_leg"` with both sides and the fee transactions. `delete_transfer: true` deletes both sides and the fees in one database transaction (both accounts must be writable); `unmatch_transfer` first keeps the other side. A pending match without fees changed neither side, so that side is deleted and the dropped match is listed in `also_changed`.
+- Every successful delete lists the other records it deleted in `also_deleted` and the ones it changed in `also_changed`.
 
 ## Connecting an MCP client
 - URL: `https://<host>/mcp` (production: `https://money.umyt.dev/mcp`). Sign-in is OAuth with dynamic client registration, so a client such as Claude only needs the URL; the user approves access in the browser. Any active user can connect, not only admins.
