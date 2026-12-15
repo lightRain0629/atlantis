@@ -35,6 +35,36 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("invitations.create.success"), flash[:notice]
   end
 
+  test "self-hosted with SMTP configured emails the invitation" do
+    with_self_hosting do
+      stub_smtp_address("smtp.example.test")
+
+      assert_difference("Invitation.count") do
+        assert_enqueued_with(job: ActionMailer::MailDeliveryJob) do
+          post invitations_url, params: { invitation: { email: "new@example.com", role: "member" } }
+        end
+      end
+
+      assert_redirected_to settings_profile_path
+      assert_equal I18n.t("invitations.create.success"), flash[:notice]
+    end
+  end
+
+  test "self-hosted without SMTP creates the invitation for sharing by link only" do
+    with_self_hosting do
+      stub_smtp_address(nil)
+
+      assert_difference("Invitation.count") do
+        assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
+          post invitations_url, params: { invitation: { email: "new@example.com", role: "member" } }
+        end
+      end
+
+      assert_redirected_to settings_profile_path
+      assert_equal I18n.t("invitations.create.link_ready"), flash[:notice]
+    end
+  end
+
   test "inviting an email that already belongs to an account answers like any invitation and moves no one" do
     existing_user = users(:empty)
     original_family_id = existing_user.family_id
@@ -237,6 +267,38 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert @admin.family.invitations.pending.where(email: "two@example.com").exists?
   end
 
+  test "bulk_create on self-hosted with SMTP configured emails every invitation" do
+    with_self_hosting do
+      stub_smtp_address("smtp.example.test")
+
+      assert_enqueued_jobs 2, only: ActionMailer::MailDeliveryJob do
+        post bulk_create_invitations_url, params: {
+          bulk_invitation: { emails: "one@example.com, two@example.com", role: "member" }
+        }
+      end
+
+      assert_response :success
+      assert_includes response.body, I18n.t("invitations.bulk_create.summary", sent: 2, link_only: 0, invalid: 0)
+    end
+  end
+
+  test "bulk_create on self-hosted without SMTP reports invitations as link only" do
+    with_self_hosting do
+      stub_smtp_address(nil)
+
+      assert_difference("Invitation.count", 2) do
+        assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
+          post bulk_create_invitations_url, params: {
+            bulk_invitation: { emails: "one@example.com, two@example.com", role: "member" }
+          }
+        end
+      end
+
+      assert_response :success
+      assert_includes response.body, I18n.t("invitations.bulk_create.summary", sent: 0, link_only: 2, invalid: 0)
+    end
+  end
+
   test "bulk_create de-duplicates emails within the batch" do
     Rails.application.config.stubs(:app_mode).returns("managed".inquiry)
 
@@ -378,4 +440,12 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     delete invitation_url(id: "invalid-id")
     assert_response :not_found
   end
+
+  private
+    # Production builds smtp_settings from SMTP_ADDRESS at boot, so stub the
+    # running mailer settings rather than the environment variable.
+    def stub_smtp_address(address)
+      ApplicationMailer.stubs(:delivery_method).returns(:smtp)
+      ApplicationMailer.stubs(:smtp_settings).returns({ address: address, port: "587" })
+    end
 end

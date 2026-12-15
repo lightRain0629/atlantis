@@ -18,8 +18,12 @@ class InvitationsController < ApplicationController
     # one. The answer is the same for any email, so admins cannot probe which
     # emails have an account.
     if save_invitation
-      InvitationMailer.invite_email(@invitation).deliver_later unless self_hosted?
-      flash[:notice] = t(".success")
+      if OutgoingEmail.available?
+        InvitationMailer.invite_email(@invitation).deliver_later
+        flash[:notice] = t(".success")
+      else
+        flash[:notice] = t(".link_ready")
+      end
     else
       flash[:alert] = @invitation.errors.of_kind?(:email, :own_email) ? t(".own_email") : t(".failure")
     end
@@ -54,7 +58,7 @@ class InvitationsController < ApplicationController
       inviter: Current.user,
       role: bulk_invitation_role,
       emails: bulk_invitation_params[:emails],
-      self_hosted: self_hosted?
+      email_invites: OutgoingEmail.available?
     )
 
     # Reject oversized batches before any invitation is created or mail is
