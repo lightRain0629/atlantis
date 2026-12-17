@@ -44,6 +44,17 @@ The web app reads its name from `PRODUCT_NAME` (default "Sure") through `Rails.c
 
 **Mobile.** The app's name is fixed, so its strings say "Atlantis" directly: `app_en.arb`, the intro screens, the biometric prompt and the iOS local-network usage text. Run `fvm flutter gen-l10n` after changing the ARB files.
 
+## Contact, feedback and the changelog
+Links that used to send people to the Sure community (its Discord, GitHub issues and releases) point at Atlantis instead.
+- **Settings:** `config/initializers/contact.rb` reads `SUPPORT_EMAIL` (default `n.umyt@proton.me`), `SUPPORT_TELEGRAM` (default `UmytN`) and `SOURCE_URL` (default this repo). An empty value hides the links that use it. `ContactHelper` builds the links.
+- **Web:**
+  - The sidebar help button and "Contact" in the user menu open Telegram, or the email when Telegram is unset.
+  - The Feedback page opens an email with a subject for feature requests and bug reports, and has a Telegram card.
+  - In the user menu, the version opens the changelog and the commit opens `SOURCE_URL`.
+- **Changelog:** `/changelog` ("What's new" in Settings) shows `docs/personal/changelog/<locale>.md` (en and ru), falling back to en. It shows upstream's GitHub releases only when there's no file. **Add an entry there for every user-facing change**, in plain language and in both languages. The "What's new" popup after a deploy still looks for upstream release tags, so it stays hidden.
+- **Mobile:** "Contact us" opens Telegram (`mobile/lib/constants/contact.dart`), and the default and example server URL is `https://money.umyt.dev`.
+- **Still upstream:** the admin-only links to upstream's hosting docs (Redis error page, encryption guide). On Android, "Check for update" looks up the store listing for the upstream package id `am.sure.mobile`, until the package id changes.
+
 ## Regenerating the mobile icons
 After changing the PNGs in `mobile/assets/icon/`:
 ```bash

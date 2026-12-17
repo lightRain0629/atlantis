@@ -746,7 +746,16 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='release-highlight']", count: 0
   end
 
+  test "changelog shows this installation's own notes" do
+    Provider::Registry.expects(:get_provider).with(:github).never
+
+    get changelog_path
+    assert_response :ok
+    assert_select "h1", text: "What's new in Atlantis"
+  end
+
   test "changelog" do
+    Changelog.stubs(:source).returns(nil)
     VCR.use_cassette("git_repository_provider/fetch_latest_release_notes") do
       get changelog_path
       assert_response :ok
@@ -755,6 +764,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "changelog with nil release notes" do
+    Changelog.stubs(:source).returns(nil)
     # Mock the GitHub provider to return nil (simulating API failure or no releases)
     github_provider = mock
     github_provider.expects(:fetch_latest_release_notes).returns(nil)
@@ -767,6 +777,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "changelog with incomplete release notes" do
+    Changelog.stubs(:source).returns(nil)
     # Mock the GitHub provider to return incomplete data (missing some fields)
     github_provider = mock
     incomplete_data = {
@@ -789,6 +800,14 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get feedback_path
     assert_response :ok
     assert_select "[data-breadcrumbs]", text: /Feedback/
+  end
+
+  test "feedback reaches this installation's own contacts" do
+    get feedback_path
+    assert_response :ok
+    assert_select "a[href^='mailto:n.umyt@proton.me?subject=']", count: 2
+    assert_select "a[href='https://t.me/UmytN']", text: /@UmytN/
+    assert_select "a[href*='discord'], a[href*='we-promise']", count: 0
   end
 
   test "dashboard renders spending trend widget" do

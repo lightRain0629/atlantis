@@ -99,6 +99,9 @@ class PagesController < ApplicationController
 
   def changelog
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.changelog"), nil ] ]
+    @changelog = Changelog.source
+    return render(:own_changelog, layout: "settings") if @changelog
+
     @release_notes = github_provider.fetch_latest_release_notes
 
     # Fallback if no release notes are available

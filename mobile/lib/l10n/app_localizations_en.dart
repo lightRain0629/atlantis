@@ -470,7 +470,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backendConfigUrlLabel => 'Atlantis server URL';
 
   @override
-  String get backendConfigUrlHint => 'https://app.sure.am';
+  String get backendConfigUrlHint => 'https://money.umyt.dev';
 
   @override
   String get backendConfigProxyHeadersLabel => 'Custom proxy headers';

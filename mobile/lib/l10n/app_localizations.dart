@@ -967,7 +967,7 @@ abstract class AppLocalizations {
   /// Hint text for the server URL field.
   ///
   /// In en, this message translates to:
-  /// **'https://app.sure.am'**
+  /// **'https://money.umyt.dev'**
   String get backendConfigUrlHint;
 
   /// Label for the custom proxy headers section on the config screen.
@@ -1228,7 +1228,7 @@ abstract class AppLocalizations {
   /// **'Local data cleared successfully. Pull to refresh to sync from server.'**
   String get settingsClearDataSuccessDetailed;
 
-  /// Snackbar shown when the contact/Discord link cannot be opened.
+  /// Snackbar shown when the contact (Telegram) link cannot be opened.
   ///
   /// In en, this message translates to:
   /// **'Unable to open link'**
