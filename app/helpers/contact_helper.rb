@@ -25,8 +25,11 @@ module ContactHelper
     support_telegram_url || support_email_url
   end
 
+  def source_code_url
+    Rails.configuration.x.contact.source_url.to_s.strip.delete_suffix("/").presence
+  end
+
   def source_commit_url(sha)
-    source_url = Rails.configuration.x.contact.source_url.to_s.strip.delete_suffix("/").presence
-    "#{source_url}/commit/#{sha}" if source_url && sha.present?
+    "#{source_code_url}/commit/#{sha}" if source_code_url && sha.present?
   end
 end

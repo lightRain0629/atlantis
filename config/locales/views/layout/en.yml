@@ -29,6 +29,9 @@ en:
       footer:
         privacy_policy: Privacy Policy
         terms_of_service: Terms of Service
+      source_credit:
+        based_on: "Based on %{upstream_name}, licensed under %{license}"
+        source_code: Source code
       confirm_dialog:
         are_you_sure: Are you sure?
         cannot_be_undone: This action cannot be undone.

@@ -14,6 +14,7 @@ class ContactHelperTest < ActionView::TestCase
     assert_equal "https://t.me/UmytN", support_telegram_url
     assert_equal "https://t.me/UmytN", support_contact_url
     assert_equal "mailto:n.umyt@proton.me?subject=Atlantis%3A%20bug%20report", support_email_url(subject: "Atlantis: bug report")
+    assert_equal "https://github.com/lightRain0629/sure", source_code_url
     assert_equal "https://github.com/lightRain0629/sure/commit/abc123", source_commit_url("abc123")
   end
 
@@ -32,6 +33,7 @@ class ContactHelperTest < ActionView::TestCase
 
     assert_nil support_contact_url
     assert_nil support_email_url(subject: "x")
+    assert_nil source_code_url
     assert_nil source_commit_url("abc123")
   end
 end

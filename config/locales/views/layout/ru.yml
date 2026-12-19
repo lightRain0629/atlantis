@@ -33,6 +33,9 @@ ru:
       footer:
         privacy_policy: Политика конфиденциальности
         terms_of_service: Условия использования
+      source_credit:
+        based_on: "Основано на %{upstream_name}, лицензия %{license}"
+        source_code: Исходный код
       notification_tray:
         download_complete: Загрузка завершена
         download_failed: Не удалось скачать файл. Попробуйте ещё раз.

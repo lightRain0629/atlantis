@@ -79,4 +79,25 @@ class FooterTest < ActionDispatch::IntegrationTest
   ensure
     Rails.application.reload_routes!
   end
+
+  test "credits Sure under AGPL-3.0 and links the source, without the fork wording" do
+    Rails.configuration.x.contact.stubs(:source_url).returns("https://example.com/source")
+
+    get new_session_path
+
+    assert_response :ok
+    assert_select "footer", text: /Based on Sure, licensed under AGPL-3.0/
+    assert_select "footer a[href='https://example.com/source']", text: "Source code"
+    assert_no_match(/Maybe Finance/, response.body)
+  end
+
+  test "keeps the credit but drops the source link when no source URL is set" do
+    Rails.configuration.x.contact.stubs(:source_url).returns("")
+
+    get new_session_path
+
+    assert_response :ok
+    assert_select "footer", text: /Based on Sure/
+    assert_select "footer a", text: "Source code", count: 0
+  end
 end

@@ -10,4 +10,16 @@ class Settings::GuidesControllerTest < ActionDispatch::IntegrationTest
     assert_select 'img[src^="/assets/guide-create-account"]', count: 1
     assert_select 'img[src^="assets/"]', count: 0
   end
+
+  test "guide uses the product name and leaves out the upstream community note" do
+    Brand::I18nProductName.stubs(:product_name).returns("Atlantis")
+    sign_in users(:family_admin)
+
+    get settings_guides_path
+
+    assert_response :success
+    assert_includes response.body, "Creating your Atlantis Account"
+    assert_select "a[href*='discord.gg']", count: 0
+    assert_select "a[href*='github.com']", count: 0
+  end
 end

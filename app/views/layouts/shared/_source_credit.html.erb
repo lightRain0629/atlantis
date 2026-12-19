@@ -1,0 +1,9 @@
+<%# AGPL-3.0: tells people who use this installation what it is based on and where its source is. %>
+<% css_class = local_assigns.fetch(:css_class, nil) %>
+<p class="<%= css_class %>">
+  <%= t("layouts.shared.source_credit.based_on", upstream_name: "Sure", license: "AGPL-3.0") %>
+  <% if (url = source_code_url) %>
+    &bull;
+    <%= link_to t("layouts.shared.source_credit.source_code"), url, target: "_blank", rel: "noopener noreferrer", class: "hover:underline" %>
+  <% end %>
+</p>

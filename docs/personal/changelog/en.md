@@ -1,5 +1,10 @@
 # What's new in Atlantis
 
+## 20 December 2026
+- The page footer and the user menu now say "Based on Sure, licensed under AGPL-3.0", with a link to the source code, instead of "community fork of Maybe Finance".
+- The guide in Settings calls the app Atlantis and no longer sends you to the Sure community.
+- **Android:** the app has its own id now. Uninstall the old Atlantis app once before installing the new one.
+
 ## 17 December 2026
 - **Contact and feedback reach us.** "Contact", the help button and the Feedback page now open Telegram (@UmytN) or an email to n.umyt@proton.me. Before, they went to the Sure open-source community.
 - This page now lists Atlantis's own changes.

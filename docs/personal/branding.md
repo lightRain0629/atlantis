@@ -53,7 +53,12 @@ Links that used to send people to the Sure community (its Discord, GitHub issues
   - In the user menu, the version opens the changelog and the commit opens `SOURCE_URL`.
 - **Changelog:** `/changelog` ("What's new" in Settings) shows `docs/personal/changelog/<locale>.md` (en and ru), falling back to en. It shows upstream's GitHub releases only when there's no file. **Add an entry there for every user-facing change**, in plain language and in both languages. The "What's new" popup after a deploy still looks for upstream release tags, so it stays hidden.
 - **Mobile:** "Contact us" opens Telegram (`mobile/lib/constants/contact.dart`), and the default and example server URL is `https://money.umyt.dev`.
-- **Still upstream:** the admin-only links to upstream's hosting docs (Redis error page, encryption guide). On Android, "Check for update" looks up the store listing for the upstream package id `am.sure.mobile`, until the package id changes.
+- **Guide:** Settings → Guides renders upstream's `docs/onboarding/guide.md` with the product name (through `Brand::I18nProductName.rebrand`) and without its "report problems to the Sure community" note (`Settings::GuidesController`). The file itself is unchanged.
+- **Android package id:** `dev.umyt.atlantis`, the same as the iOS bundle id. It used to be upstream's `am.sure.mobile`, so "Check for update" could find upstream's Play Store app. A phone with the old build needs to uninstall it once, because Android treats the new id as a different app.
+- **Still upstream:** the admin-only links to upstream's hosting docs (Redis error page, encryption guide), and the unused store-upload workflows in `.github/workflows/`.
+
+## Credit and source (AGPL-3.0)
+Atlantis is based on Sure, which is AGPL-3.0, so people using the hosted app must be able to get its source. The web footer no longer says "community fork of Maybe Finance". It shows "© <year> Atlantis" and the line "Based on Sure, licensed under AGPL-3.0 • Source code" (`layouts/shared/_source_credit`). The same line is under the version in the user menu. "Source code" opens `SOURCE_URL` and is hidden when that setting is empty; the credit stays. `LICENSE` and the upstream attribution in `README.md` are unchanged.
 
 ## Regenerating the mobile icons
 After changing the PNGs in `mobile/assets/icon/`:

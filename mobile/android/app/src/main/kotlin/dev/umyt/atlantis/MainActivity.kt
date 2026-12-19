@@ -1,4 +1,4 @@
-package am.sure.mobile
+package dev.umyt.atlantis
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
