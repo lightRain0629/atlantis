@@ -4,5 +4,5 @@ Rails.application.configure do
   config.x.contact = ActiveSupport::OrderedOptions.new
   config.x.contact.email = ENV.fetch("SUPPORT_EMAIL", "n.umyt@proton.me")
   config.x.contact.telegram = ENV.fetch("SUPPORT_TELEGRAM", "UmytN")
-  config.x.contact.source_url = ENV.fetch("SOURCE_URL", "https://github.com/lightRain0629/sure")
+  config.x.contact.source_url = ENV.fetch("SOURCE_URL", "https://github.com/lightRain0629/atlantis")
 end
