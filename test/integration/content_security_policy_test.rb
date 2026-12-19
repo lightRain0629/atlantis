@@ -29,6 +29,16 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     assert_select "script:not([src])[nonce=?]", nonce, count: inline_scripts.size
   end
 
+  test "a first visit to a page that doesn't start a session still gets a nonce" do
+    get new_registration_url(invitation: "unknown")
+
+    nonce = response.headers["Content-Security-Policy"][/'nonce-([0-9a-f]+)'/, 1]
+    assert nonce.present?, "an empty nonce blocks every script on the page"
+
+    inline_scripts = assert_select "script:not([src])"
+    assert_select "script:not([src])[nonce=?]", nonce, count: inline_scripts.size
+  end
+
   test "the cached account sidebar still runs its script in a new session" do
     store = ActiveSupport::Cache::MemoryStore.new
     original = [ ActionController::Base.perform_caching, ActionController::Base.cache_store ]
