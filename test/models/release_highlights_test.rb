@@ -2,6 +2,7 @@ require "test_helper"
 
 class ReleaseHighlightsTest < ActiveSupport::TestCase
   setup do
+    Changelog.stubs(:latest_tag).returns(nil)
     @user = users(:family_admin)
     @user.update!(preferences: {})
   end

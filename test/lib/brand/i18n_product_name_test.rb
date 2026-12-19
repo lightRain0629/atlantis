@@ -63,7 +63,7 @@ class Brand::I18nProductNameTest < ActiveSupport::TestCase
       onboardings: { trial: { title: "Try Sure" }, other: "Sure" },
       subscriptions: { create: { welcome: "Welcome to Sure!" } },
       subscriptions_extra: "Sure",
-      imports: { new: { import_sure: "Import from Sure", import_csv: "Sure CSV" } }
+      imports: { new: { import_sure: "Import from Sure" } }
     }
 
     result = Subject.rebrand(data, name: "Atlantis")
@@ -72,8 +72,7 @@ class Brand::I18nProductNameTest < ActiveSupport::TestCase
     assert_equal "Atlantis", result[:onboardings][:other]
     assert_equal "Welcome to Sure!", result[:subscriptions][:create][:welcome]
     assert_equal "Atlantis", result[:subscriptions_extra]
-    assert_equal "Import from Sure", result[:imports][:new][:import_sure]
-    assert_equal "Atlantis CSV", result[:imports][:new][:import_csv]
+    assert_equal "Import from Atlantis", result[:imports][:new][:import_sure]
   end
 
   test "the I18n backend stores rebranded translations and interpolates afterwards" do
@@ -108,6 +107,7 @@ class Brand::I18nProductNameTest < ActiveSupport::TestCase
     assert_equal "Atlantis", backend.translate(:en, "sessions.new.title")
     assert_equal "Книга Atlantis", backend.translate(:ru, "account_statements.show.ledger_amount")
     assert_equal "Try Sure for 45 days", backend.translate(:en, "onboardings.trial.title")
+    assert_equal "Import from Atlantis", backend.translate(:en, "imports.new.import_sure")
   end
 
   private

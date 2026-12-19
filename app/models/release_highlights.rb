@@ -19,6 +19,11 @@ module ReleaseHighlights
     def pending_tag_for(user)
       return unless user
 
+      # This installation's own changelog replaces upstream's releases.
+      if (own_tag = Changelog.latest_tag)
+        return user.release_seen?(own_tag) ? nil : own_tag
+      end
+
       version = Sure.version
       return unless eligible?(version)
 

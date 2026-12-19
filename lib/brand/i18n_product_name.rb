@@ -17,16 +17,11 @@ module Brand
       (?:(?<![\p{L}\p{N}_])([aA])[ ])?(?<![\p{L}\p{N}_])#{WORD}(?![\p{L}\p{N}_])
     /x
 
-    # Keys (and everything under them) that name the upstream project, its
-    # hosted service or its export format rather than this app.
+    # Keys (and everything under them) that describe the upstream project's
+    # hosted service, which only managed mode shows.
     EXCLUDED_KEYS = %w[
       onboardings.trial
       subscriptions
-      sure_import
-      imports.new.import_sure
-      imports.type_labels.sure_import
-      imports.table.row.type_labels.sure_import
-      imports.ready.missing_merchant_warning_description
     ].freeze
 
     # EXCLUDED_KEYS as a tree: { "onboardings" => { "trial" => true }, ... }.

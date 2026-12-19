@@ -29,6 +29,11 @@ module ContactHelper
     Rails.configuration.x.contact.source_url.to_s.strip.delete_suffix("/").presence
   end
 
+  # A file in this installation's source, e.g. "docs/hosting/docker.md".
+  def source_file_url(path)
+    "#{source_code_url}/blob/main/#{path}" if source_code_url
+  end
+
   def source_commit_url(sha)
     "#{source_code_url}/commit/#{sha}" if source_code_url && sha.present?
   end

@@ -1,7 +1,8 @@
 # What's new in Atlantis
 
 ## 20 December 2026
-- The page footer and the user menu now say "Based on Sure, licensed under AGPL-3.0", with a link to the source code, instead of "community fork of Maybe Finance".
+- **"What's new" pops up** once with the newest changes after an update, like this one.
+- The page footer shows "© 2026 Atlantis" and a link to the source code, instead of "community fork of Maybe Finance".
 - The guide in Settings calls the app Atlantis and no longer sends you to the Sure community.
 - **Android:** the app has its own id now. Uninstall the old Atlantis app once before installing the new one.
 
