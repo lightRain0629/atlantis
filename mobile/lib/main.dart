@@ -175,6 +175,22 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _checkBackendConfig();
     _initDeepLinks();
+    _reloadBalancesAfterChanges();
+  }
+
+  /// Balances on the home screen follow every change that reaches the
+  /// server: records from the form, captures, and anything sent later.
+  void _reloadBalancesAfterChanges() {
+    final accounts = context.read<AccountsProvider>();
+    final auth = context.read<AuthProvider>();
+    void reload() => unawaited(() async {
+          final token = await auth.getValidAccessToken();
+          if (token != null) {
+            await accounts.refreshAfterMutation(accessToken: token);
+          }
+        }());
+    context.read<CaptureCoordinator>().onDelivered = reload;
+    context.read<TransactionsProvider>().onServerChanged = reload;
   }
 
   @override
@@ -186,14 +202,33 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      // Sends captures saved offline and refreshes the phone's parse context.
-      unawaited(context.read<CaptureCoordinator>().sync());
-    }
+    if (state == AppLifecycleState.resumed) unawaited(_onResumed());
     if (state == AppLifecycleState.paused) {
       _markLockedIfEnabled();
     } else if (state == AppLifecycleState.resumed && _isLocked) {
       // Lock screen is already showing via build(); biometric auto-triggers there.
+    }
+  }
+
+  /// Re-checks the connection (it may have changed while the app was in the
+  /// background), sends whatever is waiting, and reloads balances so records
+  /// saved meanwhile (for example with Siri) show up.
+  Future<void> _onResumed() async {
+    final connectivity = context.read<ConnectivityService>();
+    final captures = context.read<CaptureCoordinator>();
+    final transactions = context.read<TransactionsProvider>();
+    final accounts = context.read<AccountsProvider>();
+    final auth = context.read<AuthProvider>();
+    try {
+      await connectivity.checkConnectivity();
+      await captures.resumed();
+      final token = await auth.getValidAccessToken();
+      if (token == null) return;
+      await transactions.retryPending(accessToken: token);
+      await accounts.fetchAccounts(accessToken: token, forceSync: true);
+    } catch (e) {
+      LogService.instance
+          .error('AppWrapper', 'Resume sync failed with ${e.runtimeType}');
     }
   }
 

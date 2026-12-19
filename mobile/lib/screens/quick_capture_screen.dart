@@ -413,7 +413,9 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
     }
     unawaited(() async {
       final token = await _accessToken();
-      if (token != null) await accounts.fetchAccounts(accessToken: token);
+      if (token != null) {
+        await accounts.refreshAfterMutation(accessToken: token);
+      }
     }());
   }
 

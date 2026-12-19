@@ -62,6 +62,10 @@ class TransactionsProvider with ChangeNotifier {
 
   SyncService get syncService => _syncService;
 
+  /// Called after a change reached the server (a create, update or delete,
+  /// or queued records sent), so screens that show balances can reload them.
+  VoidCallback? onServerChanged;
+
   void setConnectivityService(ConnectivityService service) {
     _connectivityService = service;
     if (!_isListenerAttached) {
@@ -270,6 +274,7 @@ class TransactionsProvider with ChangeNotifier {
               syncStatus: SyncStatus.synced,
               serverId: serverTransaction.id,
             );
+            onServerChanged?.call();
             // Reload to update UI
             await fetchTransactions(
                 accessToken: accessToken, accountId: accountId);
@@ -345,6 +350,7 @@ class TransactionsProvider with ChangeNotifier {
       );
 
       if (result['success'] == true) {
+        onServerChanged?.call();
         var updatedTransaction = result['transaction'];
         if (updatedTransaction is! Transaction) {
           final refreshed = await _transactionsService.getTransaction(
@@ -457,6 +463,7 @@ class TransactionsProvider with ChangeNotifier {
         );
 
         if (result['success'] == true) {
+          onServerChanged?.call();
           // Delete from local storage
           await _offlineStorage.deleteTransactionByServerId(transactionId);
           _transactions.removeWhere((t) => t.id == transactionId);
@@ -507,6 +514,7 @@ class TransactionsProvider with ChangeNotifier {
         );
 
         if (result['success'] == true) {
+          onServerChanged?.call();
           // Delete from local storage
           for (final id in transactionIds) {
             await _offlineStorage.deleteTransactionByServerId(id);
@@ -603,6 +611,7 @@ class TransactionsProvider with ChangeNotifier {
       final result = await _syncService.performFullSync(accessToken);
 
       if (result.success) {
+        onServerChanged?.call();
         // Reload from local storage
         final updatedTransactions = await _offlineStorage.getTransactions();
         _transactions = updatedTransactions;
@@ -619,6 +628,32 @@ class TransactionsProvider with ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Sends records saved on the phone that haven't reached the server yet,
+  /// for example after an upload that failed while the phone was online.
+  /// Does nothing offline or with nothing waiting.
+  Future<void> retryPending({required String accessToken}) async {
+    if (_connectivityService?.isOffline == true) return;
+    _lastAccessToken = accessToken;
+    try {
+      final pending = await _offlineStorage.getPendingTransactions();
+      if (pending.isEmpty) return;
+      final result = await _syncService.syncPendingTransactions(accessToken);
+      if (_isDisposed) return;
+      if ((result.syncedCount ?? 0) > 0) {
+        onServerChanged?.call();
+        _transactions = await _offlineStorage.getTransactions(
+          accountId: _currentAccountId,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      _log.error(
+        'TransactionsProvider',
+        'retryPending failed with ${e.runtimeType}',
+      );
     }
   }
 

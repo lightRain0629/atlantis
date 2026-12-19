@@ -9,6 +9,13 @@ import '../services/connectivity_service.dart';
 import '../services/log_service.dart';
 
 class AccountsProvider with ChangeNotifier {
+  AccountsProvider({this.settleDelay = const Duration(seconds: 3)});
+
+  /// How long after a change to reload balances a second time: the server
+  /// recalculates them in a background job, so the first reload can still
+  /// show the old ones.
+  final Duration settleDelay;
+
   final AccountsService _accountsService = AccountsService();
   final BalanceSheetService _balanceSheetService = BalanceSheetService();
   final OfflineStorageService _offlineStorage = OfflineStorageService();
@@ -20,6 +27,8 @@ class AccountsProvider with ChangeNotifier {
   String? _errorMessage;
   Map<String, dynamic>? _pagination;
   ConnectivityService? _connectivityService;
+  Timer? _settleTimer;
+  bool _isDisposed = false;
 
   // Summary / net worth data
   String? _netWorthFormatted;
@@ -239,5 +248,25 @@ class AccountsProvider with ChangeNotifier {
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  /// Reloads accounts and net worth from the server after something changed
+  /// them (a saved record, a delivered capture), and once more after
+  /// [settleDelay]. Changes close together share the second reload.
+  Future<void> refreshAfterMutation({required String accessToken}) async {
+    _settleTimer?.cancel();
+    _settleTimer = Timer(settleDelay, () {
+      if (!_isDisposed) {
+        unawaited(fetchAccounts(accessToken: accessToken, forceSync: true));
+      }
+    });
+    await fetchAccounts(accessToken: accessToken, forceSync: true);
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    _settleTimer?.cancel();
+    super.dispose();
   }
 }
