@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class ReleaseHighlightsSystemTest < ApplicationSystemTestCase
   setup do
+    Changelog.stubs(:latest_tag).returns(nil)
     @user = users(:family_admin)
     @user.update!(preferences: { "last_seen_release_tag" => "v0.7.5" })
     Sure.stubs(:version).returns(Calver.new("0.7.5-hotfix.1"))

@@ -445,7 +445,7 @@
   "backendConfigUrlLabel": "Atlantis server URL",
   "@backendConfigUrlLabel": { "description": "Label for the server URL field on the config screen." },
 
-  "backendConfigUrlHint": "https://app.sure.am",
+  "backendConfigUrlHint": "https://money.umyt.dev",
   "@backendConfigUrlHint": { "description": "Hint text for the server URL field." },
 
   "backendConfigProxyHeadersLabel": "Custom proxy headers",
@@ -590,7 +590,7 @@
   "@settingsClearDataSuccessDetailed": { "description": "Snackbar shown after local data is cleared, prompting the user to pull to refresh." },
 
   "settingsContactOpenLinkError": "Unable to open link",
-  "@settingsContactOpenLinkError": { "description": "Snackbar shown when the contact/Discord link cannot be opened." },
+  "@settingsContactOpenLinkError": { "description": "Snackbar shown when the contact (Telegram) link cannot be opened." },
 
   "settingsResetAccountContent": "Resetting your account will delete all your accounts, categories, merchants, tags, and other data, but keep your user account intact.\n\nThis action cannot be undone. Are you sure?",
   "@settingsResetAccountContent": { "description": "Body text for the reset-account confirmation dialog." },

@@ -4,7 +4,7 @@ class ReleaseHighlightsController < ApplicationController
   # interaction so ordinary page renders never hit the GitHub API.
   def show
     tag = ReleaseHighlights.pending_tag_for(Current.user)
-    @release_notes = tag && Provider::Registry.get_provider(:github)&.fetch_release_notes(tag)
+    @release_notes = tag && (own_release_notes(tag) || Provider::Registry.get_provider(:github)&.fetch_release_notes(tag))
 
     if @release_notes
       render :show, layout: false
@@ -24,4 +24,10 @@ class ReleaseHighlightsController < ApplicationController
   rescue ArgumentError
     head :unprocessable_entity
   end
+
+  private
+    def own_release_notes(tag)
+      entry = Changelog.latest_entry(tag) or return
+      { name: entry[:name], body: helpers.markdown(entry[:markdown]) }
+    end
 end

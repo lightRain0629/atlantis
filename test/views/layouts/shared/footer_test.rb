@@ -79,4 +79,23 @@ class FooterTest < ActionDispatch::IntegrationTest
   ensure
     Rails.application.reload_routes!
   end
+
+  test "links the source, without any upstream wording" do
+    Rails.configuration.x.contact.stubs(:source_url).returns("https://example.com/source")
+
+    get new_session_path
+
+    assert_response :ok
+    assert_select "footer a[href='https://example.com/source']", text: "Source code"
+    assert_no_match(/Maybe Finance|Based on Sure|community fork/, response.body)
+  end
+
+  test "drops the source link when no source URL is set" do
+    Rails.configuration.x.contact.stubs(:source_url).returns("")
+
+    get new_session_path
+
+    assert_response :ok
+    assert_select "footer a", text: "Source code", count: 0
+  end
 end

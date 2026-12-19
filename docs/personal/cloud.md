@@ -1,6 +1,6 @@
 # Claude Code cloud sessions
 
-How cloud sessions on `lightRain0629/sure` get a working Rails environment, and what keeps their work inside this fork.
+How cloud sessions on `lightRain0629/atlantis` get a working Rails environment, and what keeps their work inside this fork.
 
 ## Environment setup script (claude.ai/code → environment settings)
 Paste this into the environment's **setup script**. It's cached per environment, so the slow Ruby compile happens once:
@@ -32,7 +32,7 @@ The image already ships rbenv with `RBENV_ROOT=/opt/rbenv`, so Ruby lands in `/o
 Then `bin/rails test <paths>` works.
 
 ## Keeping work inside the fork
-- **The GitHub App boundary (the hard limit):** cloud sessions can open PRs only on repos where the Claude GitHub App is installed. Install it on `lightRain0629/sure` only, never on `we-promise`.
+- **The GitHub App boundary (the hard limit):** cloud sessions can open PRs only on repos where the Claude GitHub App is installed. Install it on `lightRain0629/atlantis` only, never on `we-promise`.
 - **Deny rules** in `.claude/settings.json`: no `git push upstream`, no `gh … --repo/-R we-promise…`, no `gh api` calls to upstream pulls or issues. These rules load only in **single-repository** cloud sessions, so start fork sessions with this repo alone.
-- **Instructions:** `FORK.md` (imported from `CLAUDE.md`) tells every session to open PRs with `gh pr create --repo lightRain0629/sure --base main` and never to write cross-repo references.
+- **Instructions:** `FORK.md` (imported from `CLAUDE.md`) tells every session to open PRs with `gh pr create --repo lightRain0629/atlantis --base main` and never to write cross-repo references.
 - **Locally:** the `upstream` remote's push URL is disabled, and `gh repo set-default` points at the fork.

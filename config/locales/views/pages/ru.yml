@@ -168,11 +168,15 @@ ru:
         previous_comparison_days: (1–%{end_day})
     feedback:
       bug_report: Сообщить об ошибке
+      bug_report_subject: "%{product}: ошибка"
       description: Сообщите нам, если у вас есть замечания. Можно приложить ссылки
         на видео или скриншоты.
       discuss: Обсудите %{product} с другими
+      email_note: Предложения и сообщения об ошибках открывают письмо на %{email}.
       feature_request: Предложить функцию
+      feature_request_subject: "%{product}: предложение"
       heading: Оставьте отзыв
+      telegram: Написать %{handle} в Telegram
       title: Обратная связь
     intro:
       coming_soon: Скоро появится

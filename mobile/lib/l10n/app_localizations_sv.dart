@@ -477,7 +477,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get backendConfigUrlLabel => 'Adress till Sure-servern';
 
   @override
-  String get backendConfigUrlHint => 'https://app.sure.am';
+  String get backendConfigUrlHint => 'https://money.umyt.dev';
 
   @override
   String get backendConfigProxyHeadersLabel => 'Anpassade proxyheaders';

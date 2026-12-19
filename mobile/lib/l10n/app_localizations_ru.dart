@@ -472,7 +472,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backendConfigUrlLabel => 'Адрес сервера Atlantis';
 
   @override
-  String get backendConfigUrlHint => 'https://app.sure.am';
+  String get backendConfigUrlHint => 'https://money.umyt.dev';
 
   @override
   String get backendConfigProxyHeadersLabel => 'Свои заголовки прокси';

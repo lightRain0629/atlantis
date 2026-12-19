@@ -21,6 +21,7 @@ import '../services/api_config.dart';
 import '../services/custom_proxy_headers_service.dart';
 import '../widgets/custom_proxy_headers_editor.dart';
 import '../l10n/app_localizations.dart';
+import '../constants/contact.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -289,7 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _launchContactUrl(BuildContext context) async {
     final l = AppLocalizations.of(context);
-    final uri = Uri.parse('https://discord.com/invite/36ZGBsxYEK');
+    final uri = Uri.parse(supportTelegramUrl);
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -632,7 +633,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: const Icon(Icons.chat_bubble_outline),
             title: Text(l.settingsContactUs),
             subtitle: Text(
-              'https://discord.com/invite/36ZGBsxYEK',
+              supportTelegramHandle,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 decoration: TextDecoration.underline,

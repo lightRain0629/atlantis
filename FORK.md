@@ -1,10 +1,10 @@
 # Personal fork rules
 
-This repo is **lightRain0629/sure**, a personal fork of [we-promise/sure](https://github.com/we-promise/sure) (AGPL-3.0) used by one family. Upstream is merged in about once a month.
+This repo is **lightRain0629/atlantis**, a personal fork of [we-promise/sure](https://github.com/we-promise/sure) (AGPL-3.0) used by one family. Upstream is merged in about once a month.
 
 ## Nothing goes to upstream by accident
-- Push only to `origin` (lightRain0629/sure). Never push to `upstream`; its push URL is disabled on purpose.
-- Open PRs **only against this fork**: `gh pr create --repo lightRain0629/sure --base main`. Never open issues, PRs, comments or reviews on `we-promise/sure`. Offering something upstream is a manual decision the owner makes.
+- Push only to `origin` (lightRain0629/atlantis). Never push to `upstream`; its push URL is disabled on purpose.
+- Open PRs **only against this fork**: `gh pr create --repo lightRain0629/atlantis --base main`. Never open issues, PRs, comments or reviews on `we-promise/sure`. Offering something upstream is a manual decision the owner makes.
 - In commits, PR text and code comments, don't write cross-repo references such as `we-promise/sure#123` or links to upstream issues and PRs, because GitHub posts a backlink on the upstream thread. Describe the upstream change in words instead.
 
 ## Working in this fork

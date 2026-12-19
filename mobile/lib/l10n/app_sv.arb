@@ -144,7 +144,7 @@
   "backendConfigSubtitle": "Uppdatera adressen till din Sure-server",
   "backendConfigExampleUrlsLabel": "Exempeladresser",
   "backendConfigUrlLabel": "Adress till Sure-servern",
-  "backendConfigUrlHint": "https://app.sure.am",
+  "backendConfigUrlHint": "https://money.umyt.dev",
   "backendConfigProxyHeadersLabel": "Anpassade proxyheaders",
   "backendConfigProxyHeadersSubtitle": "Valfria headers för en omvänd proxy eller autentiseringsgateway",
   "backendConfigProxyHeadersCount": "{count} konfigurerade",

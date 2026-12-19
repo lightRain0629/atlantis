@@ -1,0 +1,6 @@
+<%# AGPL-3.0: people who use this installation can get its source. %>
+<% if (url = source_code_url) %>
+  <p class="<%= local_assigns[:css_class] %>">
+    <%= link_to t("layouts.shared.source_link.source_code"), url, target: "_blank", rel: "noopener noreferrer", class: "hover:underline" %>
+  </p>
+<% end %>

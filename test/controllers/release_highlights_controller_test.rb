@@ -2,6 +2,7 @@ require "test_helper"
 
 class ReleaseHighlightsControllerTest < ActionDispatch::IntegrationTest
   setup do
+    Changelog.stubs(:latest_tag).returns(nil)
     Sure.stubs(:version).returns(Calver.new("2026.11.30"))
     sign_in @user = users(:family_admin)
     @user.update!(preferences: {})

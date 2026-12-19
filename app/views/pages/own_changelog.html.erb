@@ -1,0 +1,7 @@
+<%= content_for :page_title, t("pages.changelog.title") %>
+
+<div class="bg-container shadow-border-xs rounded-xl p-4 grow overflow-y-auto">
+  <div class="text-secondary text-sm prose prose--github-release-notes max-w-none">
+    <%= markdown(@changelog) %>
+  </div>
+</div>

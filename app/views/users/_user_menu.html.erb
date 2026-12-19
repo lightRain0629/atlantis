@@ -34,12 +34,13 @@
         <div class="px-4 py-3 border-t border-tertiary">
           <p class="text-sm">
             <span class="font-medium text-primary"><%= t(".version") %>:</span>
-            <%= link_to Sure.version.to_release_tag, "https://github.com/we-promise/sure/releases/tag/#{Sure.version.to_release_tag}", target: "_blank", class: "hover:underline" %>
+            <%= link_to Sure.version.to_release_tag, changelog_path, class: "hover:underline" %>
 
-            <% if Sure.commit_sha.present? %>
-              (<%= link_to Sure.commit_sha.first(7), "https://github.com/we-promise/sure/commit/#{Sure.commit_sha}", target: "_blank", class: "hover:underline" %>)
+            <% if (commit_url = source_commit_url(Sure.commit_sha)) %>
+              (<%= link_to Sure.commit_sha.first(7), commit_url, target: "_blank", class: "hover:underline" %>)
             <% end %>
           </p>
+          <%= render "layouts/shared/source_link", css_class: "mt-1 text-xs text-secondary" %>
         </div>
       <% end %>
     <% end %>
@@ -60,7 +61,9 @@
       <% if self_hosted? && !intro_mode %>
         <%= render DS::MenuItem.new(variant: "link", roving: false, text: t(".feedback"), icon: "megaphone", href: feedback_path) %>
       <% end %>
-      <%= render DS::MenuItem.new(variant: "link", roving: false, text: t(".contact"), icon: "message-square-more", href: "https://discord.gg/36ZGBsxYEK", target: "_blank", rel: "noopener noreferrer") %>
+      <% if support_contact_url %>
+        <%= render DS::MenuItem.new(variant: "link", roving: false, text: t(".contact"), icon: "message-square-more", href: support_contact_url, target: "_blank", rel: "noopener noreferrer") %>
+      <% end %>
 
       <%= render DS::MenuItem.new(variant: "divider") %>
 

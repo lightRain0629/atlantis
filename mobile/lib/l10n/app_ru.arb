@@ -144,7 +144,7 @@
   "backendConfigSubtitle": "Укажите адрес сервера Atlantis",
   "backendConfigExampleUrlsLabel": "Примеры адресов",
   "backendConfigUrlLabel": "Адрес сервера Atlantis",
-  "backendConfigUrlHint": "https://app.sure.am",
+  "backendConfigUrlHint": "https://money.umyt.dev",
   "backendConfigProxyHeadersLabel": "Свои заголовки прокси",
   "backendConfigProxyHeadersSubtitle": "Необязательные заголовки для обратного прокси или шлюза авторизации",
   "backendConfigProxyHeadersCount": "Настроено: {count}",

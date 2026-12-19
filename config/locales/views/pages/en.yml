@@ -8,6 +8,10 @@ en:
       feature_request: Write a feature request
       bug_report: File a bug report
       discuss: "Discuss %{product} with others"
+      feature_request_subject: "%{product}: feature request"
+      bug_report_subject: "%{product}: bug report"
+      telegram: "Message %{handle} on Telegram"
+      email_note: "Feature requests and bug reports open an email to %{email}."
     intro:
       not_authorized: "Intro is only available to guest users."
       welcome: "Welcome!"
