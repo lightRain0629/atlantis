@@ -1,0 +1,107 @@
+# Builds the app image for every change on main, pushes it to GHCR and
+# deploys it to money.umyt.dev (atlantis-1). See docs/personal/ci-cd.md.
+name: Atlantis deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'mobile/**'
+      - 'desktop/**'
+      - 'charts/**'
+      - '.github/workflows/atlantis-mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, in order; a newer push waits instead of cancelling.
+concurrency:
+  group: atlantis-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/lightrain0629/atlantis
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      # The app reads its version from .sure-version; Gem::Version rejects a
+      # bare sha, so this is the dev-version format the server always used.
+      # The mobile, desktop and chart sources don't belong in the image.
+      - name: Prepare the build context
+        run: |
+          short="${GITHUB_SHA::9}"
+          printf '0.0.0-dev.%s\n' "$short" > .sure-version
+          echo "SHORT_SHA=$short" >> "$GITHUB_ENV"
+          rm -rf mobile desktop charts
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: BUILD_COMMIT_SHA=${{ env.SHORT_SHA }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://money.umyt.dev
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      # The key may only run /opt/sure/ci-deploy.sh on the server (a forced
+      # command); it reads this job's short-lived token from stdin to pull.
+      - name: Deploy on atlantis-1
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -o BatchMode=yes "root@$HOST" "deploy $GITHUB_SHA"
+
+      # Migrations run when web boots, so wait for it to answer again.
+      - name: Wait for the app
+        run: |
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null https://money.umyt.dev/up; then
+              echo "money.umyt.dev is up"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::money.umyt.dev did not answer /up within 10 minutes"
+          exit 1

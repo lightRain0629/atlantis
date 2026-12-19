@@ -56,7 +56,7 @@ Links that used to send people to the Sure community (its Discord, GitHub issues
 - **Mobile:** "Contact us" opens Telegram (`mobile/lib/constants/contact.dart`), and the default and example server URL is `https://money.umyt.dev`.
 - **Guide:** Settings → Guides renders upstream's `docs/onboarding/guide.md` with the product name (through `Brand::I18nProductName.rebrand`) and without its "report problems to the Sure community" note (`Settings::GuidesController`). The file itself is unchanged.
 - **Android package id:** `dev.umyt.atlantis`, the same as the iOS bundle id. It used to be upstream's `am.sure.mobile`, so "Check for update" could find upstream's Play Store app. A phone with the old build needs to uninstall it once, because Android treats the new id as a different app.
-- **Still upstream:** the unused store-upload workflows in `.github/workflows/` (Actions are off).
+- **Still upstream:** the store-upload workflows in `.github/workflows/`, disabled in the repo settings (see `ci-cd.md`).
 
 ## Source (AGPL-3.0)
 Atlantis is AGPL-3.0, so people using the hosted app must be able to get its source. The web footer shows "© <year> Atlantis" and a "Source code" link (`layouts/shared/_source_link`); the same link is under the version in the user menu. It opens `SOURCE_URL` and is hidden when that setting is empty. The pages no longer mention Sure or Maybe Finance; the admin-only setup links (Redis error page, encryption guide) open `docs/hosting/docker.md` in `SOURCE_URL`. `LICENSE` stays as it is, and `.github/README.md` is what GitHub shows for this repo (the root `README.md` is upstream's and stays untouched for merges).
