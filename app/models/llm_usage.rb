@@ -16,8 +16,9 @@ class LlmUsage < ApplicationRecord
   # symbol key until the row is saved and read back.
   before_validation -> { self.status = "failed" }, if: -> { succeeded? && metadata.is_a?(Hash) && metadata.with_indifferent_access[:error].present? }
   # A call on the family's own key, whichever recorder writes its row, is
-  # marked so Ai::Quota leaves it out.
-  before_create -> { self.metadata = (metadata || {}).merge("key" => "family") }, if: -> { FamilyAiKey::LlmProvider.calling? }
+  # marked so Ai::Quota leaves it out: a provider call through
+  # FamilyAiKey::LlmProvider, or a generation on the key's endpoint.
+  before_create -> { self.metadata = (metadata || {}).merge("key" => "family") }, if: -> { FamilyAiKey::LlmProvider.calling? || FamilyAiKey.endpoint_name?(provider) }
   after_create -> { Ai::Quota.forget(family_id) }
 
   scope :for_family, ->(family) { where(family: family) }
@@ -40,8 +41,10 @@ class LlmUsage < ApplicationRecord
   end.freeze
 
   # Calculate cost for a model and token usage
-  # Provider is automatically inferred from the model using the pricing map
-  # Returns nil if pricing is not available for the model (e.g., custom/self-hosted providers)
+  # Provider is inferred from the model using the pricing map.
+  # Returns nil if pricing is not available for the model (e.g., custom/self-hosted providers).
+  # Removal rides with PR 7, which deletes it when presets carry model prices. A stored
+  # cost is never recalculated; the usage page sums what the request-time write recorded.
   # @param apply_long_context_pricing [Boolean] use per-request tiers; disable for aggregate batch estimates
   # @return [Float, nil] estimated USD cost
   def self.calculate_cost(model:, prompt_tokens:, completion_tokens:, cache_creation_tokens: 0, cache_read_tokens: 0,

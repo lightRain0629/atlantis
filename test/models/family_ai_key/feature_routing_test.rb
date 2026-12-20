@@ -3,7 +3,7 @@ require "test_helper"
 # Features a family's own key serves run on it (router plan, provider, model,
 # no quota); the others stay on the platform; a failing key never falls back.
 class FamilyAiKey::FeatureRoutingTest < ActiveSupport::TestCase
-  include EntriesTestHelper
+  include EntriesTestHelper, ActiveJob::TestHelper
 
   setup do
     @user = users(:family_admin)
@@ -31,9 +31,6 @@ class FamilyAiKey::FeatureRoutingTest < ActiveSupport::TestCase
 
     assert_equal :quota_exceeded, Ai.availability(:categorize, family: @family).reason
     assert_equal :quota_exceeded, Ai.availability(:parse_capture, family: @family, user: @user).reason
-    platform = mock("platform")
-    Provider::Registry.stubs(:preferred_llm_provider).returns(platform)
-    assert_same platform, @family.resolved_categorization_provider
   end
 
   test "consent still applies on the key" do
@@ -43,17 +40,25 @@ class FamilyAiKey::FeatureRoutingTest < ActiveSupport::TestCase
     assert_equal :user_disabled, Ai.availability(:chat, family: @family, user: @user).reason
   end
 
-  test "each call site takes the key's provider for a served feature" do
-    Provider::Registry.expects(:preferred_llm_provider).never
+  test "each served feature runs on the key: generations on its route, chat and capture on its provider" do
+    use_no_ai
     @key.update!(features: FamilyAiKey::FEATURES)
     @family.reload
 
-    assert_kind_of FamilyAiKey::LlmProvider, @family.resolved_categorization_provider
-    assert_kind_of FamilyAiKey::LlmProvider, Family::AutoMerchantDetector.new(@family).send(:llm_provider)
-    assert_kind_of FamilyAiKey::LlmProvider, ProviderMerchant::Enhancer.new(@family).send(:llm_provider)
-    assert_kind_of FamilyAiKey::LlmProvider, RecurringTransaction::AiSetupSuggester.new(@family, user: @user).send(:llm_provider)
-    assert_kind_of FamilyAiKey::LlmProvider, PdfImport::AiProcessor.new(PdfImport.new(family: @family)).send(:route_provider)
+    (FamilyAiKey::FEATURES - %w[chat parse_capture]).each do |feature|
+      assert_equal "family_gemini", Ai.plan(feature.to_sym, family: @family, user: @user)&.route&.endpoint&.name, "#{feature} runs on the key"
+    end
+    assert_kind_of FamilyAiKey::LlmProvider, FamilyAiKey.provider_for(@family, :chat)
+    assert_kind_of FamilyAiKey::LlmProvider, FamilyAiKey.provider_for(@family, :parse_capture)
     assert_equal "gemini-2.5-flash", Chat.default_model(@family)
+  end
+
+  test "usage on the key's endpoint is the family's, so the quota leaves it out" do
+    row = @family.llm_usages.create!(provider: "family_gemini", model: "gemini-2.5-flash", operation: "detect_merchants",
+                                     prompt_tokens: 5_000, completion_tokens: 0, total_tokens: 5_000)
+
+    assert_equal "family", row.metadata["key"]
+    assert_includes LlmUsage.on_family_key, row
   end
 
   test "chat on the key answers with the key's model over the quota, and its usage is the family's" do
@@ -91,22 +96,16 @@ class FamilyAiKey::FeatureRoutingTest < ActiveSupport::TestCase
                  chat.reload.presentable_error_message
   end
 
-  test "a failing key fails categorization and merchant detection without the platform" do
-    @key.update!(features: FamilyAiKey::FEATURES)
-    @family.reload
+  test "a failing key fails a generation without the platform" do
+    use_no_ai
     account = @family.accounts.create!(name: "Key test", balance: 100, currency: "USD", accountable: Depository.new)
     transaction = create_transaction(account: account, name: "Coffee shop").transaction
-    @family.categories.create!(name: "Coffee")
-    OpenAI::Client.any_instance.stubs(:chat).raises(Faraday::ClientError.new("402", { status: 402 }))
+    requests = stub_ai(:detect_merchants, raises: Ai::Error::NoCredit)
     Provider::Registry.expects(:preferred_llm_provider).never
 
-    error = assert_raises(Family::AutoCategorizer::Error) do
-      Family::AutoCategorizer.new(@family, transaction_ids: [ transaction.id ]).auto_categorize
-    end
-    assert_match I18n.t("family_ai_key.failure_reasons.no_credit"), error.message
+    Ai::GenerationJob.perform_now(:detect_merchants, ai_run_args(:detect_merchants, ids: [ transaction.id ], family: @family))
 
-    assert_difference -> { DebugLogEntry.where(category: "family_ai_key").count }, 1 do
-      assert_equal 0, Family::AutoMerchantDetector.new(@family, transaction_ids: [ transaction.id ]).auto_detect
-    end
+    assert_equal [ "family_gemini" ], requests.map { _1.model.endpoint.name }.uniq
+    assert_nil transaction.reload.merchant
   end
 end

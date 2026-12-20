@@ -140,8 +140,8 @@ class FamilyAiKeyTest < ActiveSupport::TestCase
     assert_nil FamilyAiKey.provider_for(families(:empty), :chat)
 
     key.update!(features: %w[categorize chat])
-    @family.update!(categorization_provider: "jev")
-    assert_not @family.reload.ai_key.serves?(:categorize), "Jev keeps categorizing for a family that chose it"
+    Ai::LegacyEnvConfig.stubs(:categorization_provider).returns("jev")
+    assert_not @family.reload.ai_key.serves?(:categorize), "Jev keeps categorizing when the instance uses it"
     @family.stubs(:chat_mode_external?).returns(true)
     assert_not @family.ai_key.serves?(:chat), "an external assistant keeps answering chat"
   end

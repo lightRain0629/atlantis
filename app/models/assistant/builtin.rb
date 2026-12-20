@@ -33,10 +33,18 @@ class Assistant::Builtin < Assistant::Base
       message: message,
       instructions: [ instructions, Assistant::FailedTurns.note(chat) ].compact_blank.join("\n\n"),
       function_tool_caller: function_tool_caller,
-      llm: llm_provider
+      llm: llm_provider,
+      reply: assistant_message.gate_id
     )
 
     latest_response_id = starting_response_id
+
+    responder.on(:request) do |waited|
+      next unless assistant_message.pending?
+
+      assistant_message.waited!(waited)
+      chat.broadcast_pending_status(assistant_message, I18n.t("chats.thinking"))
+    end
 
     responder.on(:output_text) do |text|
       if assistant_message.content.blank?
