@@ -128,10 +128,16 @@ class PagesController < ApplicationController
   end
 
   def privacy
+    @legal_page = LegalPage.source(:privacy)
+    return render(:own_legal, layout: "blank") if @legal_page
+
     render layout: "blank"
   end
 
   def terms
+    @legal_page = LegalPage.source(:terms)
+    return render(:own_legal, layout: "blank") if @legal_page
+
     render layout: "blank"
   end
 
