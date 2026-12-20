@@ -1540,59 +1540,59 @@ class AppLocalizationsRu extends AppLocalizations {
   String get captureWaitingTitle => 'Ждут вас';
 
   @override
-  String get accountTypeDepository => 'Bank Account';
+  String get accountTypeDepository => 'Банковский счёт';
 
   @override
-  String get accountTypeCreditCard => 'Credit Card';
+  String get accountTypeCreditCard => 'Кредитная карта';
 
   @override
-  String get accountTypeInvestment => 'Investment';
+  String get accountTypeInvestment => 'Инвестиции';
 
   @override
-  String get accountTypeLoan => 'Loan';
+  String get accountTypeLoan => 'Кредит';
 
   @override
-  String get accountTypeProperty => 'Property';
+  String get accountTypeProperty => 'Недвижимость';
 
   @override
-  String get accountTypeVehicle => 'Vehicle';
+  String get accountTypeVehicle => 'Транспорт';
 
   @override
-  String get accountTypeCrypto => 'Crypto';
+  String get accountTypeCrypto => 'Крипто';
 
   @override
-  String get accountTypeOtherAsset => 'Other Asset';
+  String get accountTypeOtherAsset => 'Прочий актив';
 
   @override
-  String get accountTypeOtherLiability => 'Other Liability';
+  String get accountTypeOtherLiability => 'Прочее обязательство';
 
   @override
-  String get netWorthTitle => 'Net Worth';
+  String get netWorthTitle => 'Чистая стоимость';
 
   @override
-  String get netWorthOutdated => 'Outdated';
+  String get netWorthOutdated => 'Устарело';
 
   @override
-  String get netWorthAssets => 'Assets';
+  String get netWorthAssets => 'Активы';
 
   @override
-  String get netWorthLiabilities => 'Liabilities';
+  String get netWorthLiabilities => 'Обязательства';
 
   @override
-  String get syncStatusPending => 'Pending';
+  String get syncStatusPending => 'Ожидает';
 
   @override
-  String get syncStatusPendingSemantics => 'Transaction pending sync';
+  String get syncStatusPendingSemantics => 'Операция ждёт синхронизации';
 
   @override
-  String get syncStatusDeleting => 'Deleting';
+  String get syncStatusDeleting => 'Удаляется';
 
   @override
-  String get syncStatusDeletingSemantics => 'Transaction pending deletion';
+  String get syncStatusDeletingSemantics => 'Операция ждёт удаления';
 
   @override
-  String get syncStatusFailed => 'Failed';
+  String get syncStatusFailed => 'Ошибка';
 
   @override
-  String get syncStatusFailedSemantics => 'Sync failed';
+  String get syncStatusFailedSemantics => 'Синхронизация не удалась';
 }

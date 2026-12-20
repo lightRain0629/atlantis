@@ -9,6 +9,13 @@
 - The page footer shows "© 2026 Atlantis" and a link to the source code.
 - The guide in Settings calls the app Atlantis and no longer sends you to an outside community.
 - **Android:** the app has its own id now. Uninstall the old Atlantis app once before installing the new one.
+- **Credit cards:** enter the card's credit limit and see how much of it you're using. Interest is now counted day by day, with the daily rate shown, and the card's overview forecasts the next statement. A minimum payment can be a percentage of the statement, and an introductory rate can be entered with the day it ends.
+- **Net cash** on the dashboard's balance sheet: the money in the accounts you choose, minus their debts.
+- **Create a rule from a transaction.** A transaction's details offer a rule that handles future transactions like it.
+- **The assistant** can change a transaction's date and amount, and it says when a total leaves out a currency.
+- **Passwords:** changing or resetting a password now follows the same rules as sign-up: upper- and lowercase letters and a special character.
+- **The phone app** shows account types, the net worth card and sync badges in Russian. It is also available in French.
+- Pending invitations stay on screen on phones, and links in emails use https.
 
 ## 17 December 2026
 - **Contact and feedback reach us.** "Contact", the help button and the Feedback page now open Telegram (@UmytN) or an email to n.umyt@proton.me. Before, they went to an outside open-source community.
