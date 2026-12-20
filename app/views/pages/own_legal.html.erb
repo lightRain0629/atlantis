@@ -1,0 +1,9 @@
+<% content_for :title, t("pages.#{action_name}.title") %>
+
+<div class="flex justify-center p-4 sm:p-6 lg:p-8">
+  <article class="w-full max-w-3xl bg-container border border-primary rounded-xl p-6 sm:p-8 shadow-sm">
+    <div class="text-secondary text-sm prose prose--github-release-notes max-w-none">
+      <%= markdown(@legal_page) %>
+    </div>
+  </article>
+</div>

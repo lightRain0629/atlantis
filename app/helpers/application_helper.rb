@@ -18,7 +18,8 @@ module ApplicationHelper
   # The instance's own privacy policy or terms URL, or nil when unset. The
   # /privacy and /terms routes redirect to the same variables.
   def legal_page_url(page)
-    ENV[{ privacy: "LEGAL_PRIVACY_URL", terms: "LEGAL_TERMS_URL" }.fetch(page)].presence
+    ENV[{ privacy: "LEGAL_PRIVACY_URL", terms: "LEGAL_TERMS_URL" }.fetch(page)].presence ||
+      (public_send("#{page}_path") if LegalPage.exists?(page))
   end
 
   def styled_form_with(**options, &block)

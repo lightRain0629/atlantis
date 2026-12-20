@@ -3,7 +3,11 @@ require "test_helper"
 class FooterTest < ActionDispatch::IntegrationTest
   # The routes read LEGAL_* when they load, which is lazy outside CI. Load them
   # before any override so /privacy and /terms keep their unset-variable routes.
-  setup { Rails.application.reload_routes_unless_loaded }
+  setup do
+    Rails.application.reload_routes_unless_loaded
+    # These tests cover the LEGAL_* URLs; legal_pages_test covers our own pages.
+    LegalPage.stubs(:exists?).returns(false)
+  end
 
   test "leaves out both legal links when neither URL is configured" do
     with_env_overrides("LEGAL_PRIVACY_URL" => nil, "LEGAL_TERMS_URL" => nil) do
@@ -65,6 +69,7 @@ class FooterTest < ActionDispatch::IntegrationTest
   end
 
   test "legal pages still render their placeholder when no URL is configured" do
+    LegalPage.stubs(:source).returns(nil)
     with_env_overrides("LEGAL_PRIVACY_URL" => nil, "LEGAL_TERMS_URL" => nil) do
       Rails.application.reload_routes!
 
