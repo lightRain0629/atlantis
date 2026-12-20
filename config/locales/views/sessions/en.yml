@@ -31,6 +31,7 @@ en:
       openid_connect: Sign in with OpenID Connect
       oidc: Sign in with OpenID Connect
       google_auth_connect: Sign in with Google
+      apple: Sign in with Apple
       local_login_admin_only: Local login is restricted to administrators.
       passkey_button: Sign in with a passkey
       passkey_unsupported: This browser does not support passkeys.

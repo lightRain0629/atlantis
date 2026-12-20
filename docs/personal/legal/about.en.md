@@ -12,7 +12,7 @@ Atlantis is a personal finance app for a family. It keeps track of every account
 
 ## Who can use it
 
-Atlantis is private and free. You can join only by invitation from a family that already uses it. You sign in with your email and password, a passkey, or your Google account.
+Atlantis is private and free. You can join only by invitation from a family that already uses it. You sign in with your email and password, a passkey, or your Google or Apple account.
 
 [Sign in](/sessions/new)
 

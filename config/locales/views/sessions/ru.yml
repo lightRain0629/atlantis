@@ -28,6 +28,7 @@ ru:
       email_placeholder: you@example.com
       forgot_password: Забыли пароль?
       google_auth_connect: Войти через Google
+      apple: Войти через Apple
       local_login_admin_only: Локальная авторизация ограничена для администраторов.
       no_auth_methods_enabled: В данный момент не включены методы аутентификации.
         Пожалуйста, свяжитесь с администратором.
