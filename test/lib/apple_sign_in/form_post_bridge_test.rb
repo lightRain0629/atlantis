@@ -19,6 +19,18 @@ class AppleSignIn::FormPostBridgeTest < ActiveSupport::TestCase
     assert_equal "no-store", headers["cache-control"]
   end
 
+  test "the 303 leaves the browser's session cookie alone, even when something writes the session" do
+    # Stands in for the CSP nonce, which a middleware between the session and
+    # the bridge writes into the session on the way out.
+    session_writer = ->(app) { ->(env) { app.call(env).tap { env["rack.session"][:csp_nonce] = "n1" } } }
+    stack = Rack::Session::Cookie.new(session_writer.call(@bridge), secret: "s" * 64)
+
+    response = Rack::MockRequest.new(stack).post("/auth/apple/callback", params: { code: "c1", state: "s1" })
+
+    assert_equal 303, response.status
+    assert_nil response.headers["set-cookie"]
+  end
+
   test "an error from Apple is passed on" do
     env = Rack::MockRequest.env_for("/auth/apple/callback", method: "POST", params: { error: "user_cancelled_authorize", state: "s1" })
 
