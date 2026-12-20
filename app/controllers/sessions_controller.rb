@@ -415,6 +415,8 @@ class SessionsController < ApplicationController
   private
     # Store the provider identity and trusted issuer for deferred account linking.
     def pending_oidc_auth(auth, issuer)
+      # The invitation whose sign-up page started this sign-in (SsoInvitation).
+      invitation_token = request.env["omniauth.params"]&.dig("invitation").presence
       {
         "provider" => auth.provider,
         "uid" => auth.uid,
@@ -423,7 +425,7 @@ class SessionsController < ApplicationController
         "first_name" => auth.info&.first_name,
         "last_name" => auth.info&.last_name,
         "issuer" => issuer
-      }
+      }.merge(invitation_token ? { "invitation_token" => invitation_token } : {})
     end
 
     # Require explicit relinking when a legacy identity has no trusted issuer.

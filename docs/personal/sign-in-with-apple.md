@@ -1,6 +1,6 @@
 # Sign in with Apple
 
-People can sign in with their Apple Account on the web and in the mobile app (the app opens the same flow in the browser). It works like Google sign-in: with `AUTH_JIT_MODE=link_only` (production), an Apple login links to an existing account after a password check, or creates an account only for an email with a pending invitation.
+People can sign in with their Apple Account on the web and in the mobile app (the app opens the same flow in the browser), and an invited person can sign up with it from the invitation link (see "Signing up with Google or Apple" below). It works like Google sign-in: with `AUTH_JIT_MODE=link_only` (production), an Apple login links to an existing account after a password check, or creates an account only for an email with a pending invitation.
 
 ## Apple Developer setup (team `RYNL54USUS`)
 - **App ID** `dev.umyt.atlantis`: the Sign In with Apple capability is on, as a primary App ID.
@@ -31,7 +31,13 @@ All four must be set, or Apple isn't registered and its button doesn't show:
 - **Labels:** `sessions.new.apple` (en, ru) on the login page and in `/api/v1/auth/sso_providers`.
 
 ## Known limits
-- **Hide My Email:** if someone chooses it, Apple gives a private relay address. It won't match an invitation sent to their real email, so they can't create an account that way. They can sign up with the invitation first and then link Apple from Settings, or share their real email when Apple asks.
+- **Hide My Email:** if someone chooses it, Apple gives a private relay address. Signing up from the invitation link still works. The "Sign up with Apple" button on the sign-up page carries the invitation, so the account is created for it under the invited email. Signing in from the plain sign-in page with a relay address can only link to an existing account.
 - **Email to relay addresses:** to deliver to relay addresses, register `money.umyt.dev` and the sender `noreply@money.umyt.dev` under Apple Developer → Services → Sign in with Apple for Email Communication.
 - **Provider source:** the provider list comes from boot-time config. With `AUTH_PROVIDERS_SOURCE=db` (providers managed in the admin UI), Apple isn't listed. Production uses the default (YAML).
 - **No native iOS sheet yet:** the iOS app uses the browser flow. The native sheet (`ASAuthorizationAppleIDProvider`) would need a server endpoint that checks an ID token issued for the bundle ID `dev.umyt.atlantis`.
+
+## Signing up with Google or Apple
+The sign-up page (`registrations/_sso_sign_up`, `SsoSignUpHelper`) shows "Sign up with Google" and "Sign up with Apple" when it was opened from an invitation. It also shows them when just-in-time creation is open, which production never is.
+- **The token travels with the sign-in:** with an invitation, each button posts to `/auth/<provider>?invitation=<token>`. OmniAuth hands the token back at the callback (`omniauth.params`), and `SessionsController#pending_oidc_auth` keeps it with the pending sign-in.
+- **The account joins that invitation:** `SsoInvitation#sso_invitation_for` finds the invitation by that token first, and by the provider's email otherwise. An invitation found by token sets the new account's email to the invited one, because the provider's email can differ or be a relay address. The account joins the invitation's family and role, and the invitation is marked accepted.
+- **Without a valid pending invitation,** link-only mode still refuses to create an account.

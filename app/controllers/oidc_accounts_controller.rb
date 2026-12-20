@@ -1,4 +1,5 @@
 class OidcAccountsController < ApplicationController
+  include SsoInvitation
   skip_authentication only: [ :link, :create_link, :new_user, :create_user ]
   before_action :set_pending_auth, only: [ :link, :create_link, :new_user, :create_user ]
   before_action :reject_removed_identity, only: [ :link, :create_link, :new_user, :create_user ]
@@ -20,7 +21,7 @@ class OidcAccountsController < ApplicationController
     @user_exists = @legacy_oidc_relink || (@email.present? && User.find_by_email_with_legacy_fallback(@email).present?)
 
     # Check for a pending invitation for this email
-    @pending_invitation = Invitation.pending.find_by(email: @email) if @email.present?
+    @pending_invitation = sso_invitation_for(@pending_auth)
 
     # Determine whether we should offer JIT account creation for this
     # pending auth, based on JIT mode and allowed domains.
@@ -99,7 +100,7 @@ class OidcAccountsController < ApplicationController
 
     # Pre-fill user details from OIDC provider
     @user = User.new(
-      email: @pending_auth["email"],
+      email: sso_invitation_for(@pending_auth)&.email || @pending_auth["email"],
       first_name: @pending_auth["first_name"],
       last_name: @pending_auth["last_name"]
     )
@@ -117,10 +118,10 @@ class OidcAccountsController < ApplicationController
       return
     end
 
-    email = @pending_auth["email"]
-
-    # Check for a pending invitation for this email
-    invitation = Invitation.pending.find_by(email: email)
+    # An invitation reached by its token sets the account's email: the
+    # provider's may be a private relay address.
+    invitation = sso_invitation_for(@pending_auth)
+    email = invitation&.email || @pending_auth["email"]
 
     # Respect global JIT configuration: in link_only mode or when the email
     # domain is not allowed, block JIT account creation—unless there's a

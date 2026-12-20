@@ -8,6 +8,11 @@ en:
       user:
         create: Continue
   registrations:
+    sso_sign_up:
+      or: or
+      button: Sign up with %{provider}
+      providers:
+        apple: Apple
     closed: Signups are currently closed.
     create:
       failure: There was a problem signing up.
