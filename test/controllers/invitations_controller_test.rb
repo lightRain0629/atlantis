@@ -36,33 +36,31 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "self-hosted with SMTP configured emails the invitation" do
-    with_self_hosting do
-      stub_smtp_address("smtp.example.test")
+    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :configured))
 
+    with_self_hosting do
       assert_difference("Invitation.count") do
         assert_enqueued_with(job: ActionMailer::MailDeliveryJob) do
           post invitations_url, params: { invitation: { email: "new@example.com", role: "member" } }
         end
       end
-
-      assert_redirected_to settings_profile_path
-      assert_equal I18n.t("invitations.create.success"), flash[:notice]
     end
+
+    assert_redirected_to settings_profile_path
   end
 
-  test "self-hosted without SMTP creates the invitation for sharing by link only" do
-    with_self_hosting do
-      stub_smtp_address(nil)
+  test "self-hosted without SMTP configured creates the invitation but emails nothing" do
+    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :not_configured))
 
+    with_self_hosting do
       assert_difference("Invitation.count") do
         assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
           post invitations_url, params: { invitation: { email: "new@example.com", role: "member" } }
         end
       end
-
-      assert_redirected_to settings_profile_path
-      assert_equal I18n.t("invitations.create.link_ready"), flash[:notice]
     end
+
+    assert_redirected_to settings_profile_path
   end
 
   test "inviting an email that already belongs to an account answers like any invitation and moves no one" do
@@ -268,9 +266,9 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "bulk_create on self-hosted with SMTP configured emails every invitation" do
-    with_self_hosting do
-      stub_smtp_address("smtp.example.test")
+    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :configured))
 
+    with_self_hosting do
       assert_enqueued_jobs 2, only: ActionMailer::MailDeliveryJob do
         post bulk_create_invitations_url, params: {
           bulk_invitation: { emails: "one@example.com, two@example.com", role: "member" }
@@ -283,9 +281,9 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "bulk_create on self-hosted without SMTP reports invitations as link only" do
-    with_self_hosting do
-      stub_smtp_address(nil)
+    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :not_configured))
 
+    with_self_hosting do
       assert_difference("Invitation.count", 2) do
         assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
           post bulk_create_invitations_url, params: {
@@ -440,12 +438,4 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     delete invitation_url(id: "invalid-id")
     assert_response :not_found
   end
-
-  private
-    # Production builds smtp_settings from SMTP_ADDRESS at boot, so stub the
-    # running mailer settings rather than the environment variable.
-    def stub_smtp_address(address)
-      ApplicationMailer.stubs(:delivery_method).returns(:smtp)
-      ApplicationMailer.stubs(:smtp_settings).returns({ address: address, port: "587" })
-    end
 end

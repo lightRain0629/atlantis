@@ -40,6 +40,8 @@ class Assistant::Function::GetTransactions < Assistant::Function
           undo_capture with it takes back everything that capture saved.
         - `pending` and `excluded` appear only when true; an absent key means
           false. A pending row may still change amount or disappear.
+        - `investment_activity_label` ("Dividend", "Interest", "Contribution",
+          ...) appears only when the row has one.
         - `clean_name` is the raw bank label with its prefixes, embedded dates
           and card numbers removed ("CB 02/09 CARREFOUR MARKET" becomes
           "CARREFOUR MARKET"). It appears only when it differs from `name`.
@@ -54,8 +56,9 @@ class Assistant::Function::GetTransactions < Assistant::Function
           user asks when a payment was actually made.
 
         Note: `total_income` and `total_expenses` are computed over the whole
-        filtered set and exclude tax-advantaged accounts, so they do not always
-        equal the sum of the rows on this page.
+        filtered set, exclude tax-advantaged accounts, and leave excluded rows
+        out (which still appear in the list with `excluded: true`), so they do
+        not always equal the sum of the rows on this page.
 
         Note on pagination:
 
@@ -248,6 +251,8 @@ class Assistant::Function::GetTransactions < Assistant::Function
       row[:excluded] = true if entry.excluded?
       row[:capture_id] = capture_ids[entry.id] if capture_ids[entry.id]
 
+      row[:investment_activity_label] = txn.investment_activity_label if txn.investment_activity_label.present?
+
       # A transfer's two legs can sit on either side of a sharing boundary: the
       # visible leg is legitimately in this result, but naming the account on
       # the other end would disclose an account this user cannot reach. The key
@@ -268,7 +273,7 @@ class Assistant::Function::GetTransactions < Assistant::Function
       total_pages: pagy.pages,
       total_income: totals.income_money.format,
       total_expenses: totals.expense_money.format
-    }
+    }.merge(missing_exchange_rates(search.totaled_currencies))
   end
 
   private

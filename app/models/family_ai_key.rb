@@ -1,9 +1,9 @@
 # A family's own LLM API key. The features it serves (`features`) run on the
 # family's provider and model instead of the platform's routes: Ai::Router
-# plans them on the key, and each call site asks FamilyAiKey.provider_for
-# before the platform's provider. Usage rows of calls on the key carry
-# metadata["key"] = "family", so the platform's daily Ai::Quota leaves them
-# out. A failing key never falls back to the platform key.
+# plans them on the key, which generations run on, and chat and capture parsing
+# ask FamilyAiKey.provider_for before the platform's provider. Usage rows of
+# calls on the key carry metadata["key"] = "family", so the platform's daily
+# Ai::Quota leaves them out. A failing key never falls back to the platform key.
 #
 # The key is checked with a tiny chat call before it's saved (verify_and_save),
 # and the base URL comes from the provider, never from the user, so a key can't
@@ -29,6 +29,7 @@ class FamilyAiKey < ApplicationRecord
   MAX_KEY_LENGTH = 500
   VERIFY_TIMEOUT = 20
   CALL_TIMEOUT = 60
+  ENDPOINT_PREFIX = "family_"
 
   # Why the test call failed, as [attribute, error key].
   VERIFICATION_ERRORS = {
@@ -54,6 +55,9 @@ class FamilyAiKey < ApplicationRecord
   validate :features_known
 
   def self.default_model_for(provider) = PROVIDERS.dig(provider.to_s, :default_model)
+
+  # Endpoints built from a family key (config_model) are named family_<provider>.
+  def self.endpoint_name?(name) = name.to_s.start_with?(ENDPOINT_PREFIX)
 
   # The provider a call site uses for this family and feature: the family's key
   # when it serves the feature, otherwise nil, so the caller keeps the
@@ -101,7 +105,7 @@ class FamilyAiKey < ApplicationRecord
   # transport takes.
   def config_model(timeout: CALL_TIMEOUT)
     endpoint = Ai::Config::Endpoint.new(
-      name: "family_#{provider}", protocol: :compatible, preset: provider, base_url: base_url, api_key: api_key,
+      name: "#{ENDPOINT_PREFIX}#{provider}", protocol: :compatible, preset: provider, base_url: base_url, api_key: api_key,
       location: :cloud, timeout_seconds: timeout
     )
     Ai::Config::Model.new(endpoint: endpoint, name: model, capabilities: CAPABILITIES)

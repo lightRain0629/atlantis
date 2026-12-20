@@ -17,7 +17,7 @@ class Ai::Router
     return family_key_plan(feature, spec) if own_key_serves?(feature)
 
     listed = @config.routes_for(spec[:route_of] || feature)
-                    .select { |route| route.agent? == agent_chat?(feature) && route.serves_user?(@user) && route.serves?(@family) }
+                    .select { |route| route.agent? == agent_chat?(feature) && route.serves_user?(@user) }
     return Ai::Availability.unavailable(feature, :not_configured) if listed.empty?   # first: nothing to consent to
 
     if (reason = Ai::Consent.denial(feature, family: @family, user: @user))
@@ -26,6 +26,9 @@ class Ai::Router
 
     capable = listed.select { |route| route.agent? || route.model_capable?(Ai::Routes.needs_for(feature)) }
     return Ai::Availability.unavailable(feature, :capability_missing) if capable.empty?
+    if (part = spec[:requires]) && capable.none? { _1.model_capable?(Ai::Routes.needs_for(feature)[part]) }
+      return Ai::Availability.unavailable(feature, :capability_missing)
+    end
     return Ai::Availability.unavailable(feature, :quota_exceeded) if over_quota?(feature)
 
     Ai::Plan.new(feature:, lane: spec[:lane], routes: capable)

@@ -33,7 +33,6 @@ en:
       title: Invite Multiple People
     create:
       failure: Could not send invitation
-      link_ready: Invitation created. Copy its link from the list below and send it to them.
       own_email: "You can't invite yourself."
       success: Invitation sent successfully
     destroy:

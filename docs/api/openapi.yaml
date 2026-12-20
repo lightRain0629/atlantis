@@ -73,6 +73,10 @@ components:
                   amount:
                     type: string
                     description: Same sign convention as the transaction amount
+                  notes:
+                    type: string
+                    nullable: true
+                    description: Optional notes for this child transaction
                   category_id:
                     type: string
                     nullable: true
@@ -150,461 +154,6 @@ components:
         total_pages:
           type: integer
           minimum: 0
-    CaptureOperation:
-      type: object
-      required:
-      - index
-      - kind
-      - amount
-      - currency
-      - account_id
-      - date
-      description: One parsed operation. Amounts are decimal strings greater than
-        0 (at most 4 decimals, 15 integer digits); kind gives the direction.
-      properties:
-        index:
-          type: integer
-          minimum: 0
-        kind:
-          type: string
-          enum:
-          - expense
-          - income
-          - transfer
-          - exchange
-          - borrow
-          - lend
-          - repay_debt
-          - collect_debt
-        amount:
-          type: string
-          example: '25.00'
-        currency:
-          type: string
-          example: TMT
-        account_id:
-          type: string
-          format: uuid
-        to_account_id:
-          type: string
-          format: uuid
-          nullable: true
-        to_amount:
-          type: string
-          nullable: true
-        to_amount_estimated:
-          type: boolean
-          description: Present (true) only while to_amount is the server's estimate
-            from the rate table, not what the person said arrived
-        rate:
-          type: string
-          nullable: true
-          description: Units of the destination (or account) currency per unit of
-            the operation currency
-        fee:
-          type: object
-          nullable: true
-          properties:
-            amount:
-              type: string
-            currency:
-              type: string
-        counterparty:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: string
-              format: uuid
-              nullable: true
-            name:
-              type: string
-              nullable: true
-        category_id:
-          type: string
-          format: uuid
-          nullable: true
-        merchant_id:
-          type: string
-          format: uuid
-          nullable: true
-        tag_ids:
-          type: array
-          items:
-            type: string
-            format: uuid
-        date:
-          type: string
-          format: date
-        name:
-          type: string
-          nullable: true
-        notes:
-          type: string
-          nullable: true
-        confidence:
-          type: number
-          nullable: true
-          minimum: 0
-          maximum: 1
-        recurring_match:
-          type: object
-          nullable: true
-          properties:
-            matched:
-              type: boolean
-            similar_count:
-              type: integer
-              minimum: 0
-            pattern:
-              type: string
-              nullable: true
-        summary:
-          type: string
-          nullable: true
-        explanation:
-          type: string
-          nullable: true
-    CaptureQuestion:
-      type: object
-      required:
-      - id
-      - text
-      - options
-      properties:
-        id:
-          type: string
-        text:
-          type: string
-        options:
-          type: array
-          items:
-            type: string
-        operation_index:
-          type: integer
-          nullable: true
-    CaptureValidationError:
-      type: object
-      required:
-      - error
-      - message
-      - errors
-      description: A 422 from the capture endpoints. message is the first known problem
-        in the person's words (the capture's locale), or a generic line; errors are
-        the technical per-operation messages.
-      properties:
-        error:
-          type: string
-          example: validation_failed
-        message:
-          type: string
-        errors:
-          type: array
-          items:
-            type: string
-        details:
-          type: array
-          description: Present when a problem is known by code, for clients to explain
-            in their own words
-          items:
-            type: object
-            required:
-            - operation_index
-            - field
-            - code
-            - message
-            properties:
-              operation_index:
-                type: integer
-                minimum: 0
-              field:
-                type: string
-                example: to_account_id
-              code:
-                type: string
-                enum:
-                - currency_mismatch
-                - same_currency
-                - currency_not_source
-              message:
-                type: string
-              account:
-                "$ref": "#/components/schemas/CaptureErrorAccount"
-              to_account:
-                "$ref": "#/components/schemas/CaptureErrorAccount"
-              currency:
-                type: string
-                description: The operation currency (currency_not_source) or the shared
-                  one (same_currency)
-    CaptureErrorAccount:
-      type: object
-      required:
-      - id
-      - name
-      - currency
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        currency:
-          type: string
-    Capture:
-      type: object
-      required:
-      - id
-      - status
-      - source
-      - input
-      - operations
-      - questions
-      - auto_saved
-      - entry_ids
-      - created_at
-      properties:
-        id:
-          type: string
-          format: uuid
-        status:
-          type: string
-          enum:
-          - parsing
-          - failed
-          - draft
-          - needs_input
-          - auto_saved
-          - confirmed
-          - discarded
-        source:
-          type: string
-          enum:
-          - app
-          - siri
-          - shortcut
-          - share
-          - api
-        parser:
-          type: string
-          nullable: true
-          enum:
-          - server:llm
-          - server:stub
-          - device:rules
-          - device:apple_fm
-          - device:local_model
-          - assistant
-          -
-          description: 'Where the operations were parsed: on the server (llm, or stub
-            when AI is unavailable) or on the phone'
-        input:
-          type: object
-          properties:
-            text:
-              type: string
-              nullable: true
-            files:
-              type: array
-              items:
-                type: object
-                properties:
-                  id:
-                    type: string
-                    format: uuid
-                  filename:
-                    type: string
-                  content_type:
-                    type: string
-        operations:
-          type: array
-          items:
-            "$ref": "#/components/schemas/CaptureOperation"
-        questions:
-          type: array
-          items:
-            "$ref": "#/components/schemas/CaptureQuestion"
-        speech:
-          type: string
-          nullable: true
-        error:
-          type: object
-          nullable: true
-          description: Set when status is failed
-          properties:
-            code:
-              type: string
-              enum:
-              - parse_failed
-              - family_ai_key_failed
-              - quota_exceeded
-            message:
-              type: string
-            resets_at:
-              type: string
-              format: date-time
-              description: 'quota_exceeded only: when the family''s daily AI allowance
-                starts over (next midnight in its timezone)'
-        auto_saved:
-          type: boolean
-        entry_ids:
-          type: array
-          items:
-            type: string
-            format: uuid
-        created_at:
-          type: string
-          format: date-time
-        confirmed_at:
-          type: string
-          format: date-time
-          nullable: true
-    CaptureParseContext:
-      type: object
-      required:
-      - version
-      - today
-      - timezone
-      - family_currency
-      - accounts
-      - categories
-      - counterparties
-      - rates
-      - history
-      properties:
-        version:
-          type: string
-          description: Changes whenever the context does; also sent as the ETag
-        today:
-          type: string
-          format: date
-        timezone:
-          type: string
-        family_currency:
-          type: string
-        accounts:
-          type: array
-          items:
-            type: object
-            required:
-            - id
-            - name
-            - type
-            - currency
-            - everyday
-            properties:
-              id:
-                type: string
-                format: uuid
-              name:
-                type: string
-              type:
-                type: string
-              currency:
-                type: string
-              everyday:
-                type: boolean
-                description: The account everyday spending in this currency comes
-                  from
-        categories:
-          type: array
-          items:
-            type: object
-            required:
-            - id
-            - name
-            properties:
-              id:
-                type: string
-                format: uuid
-              name:
-                type: string
-        counterparties:
-          type: array
-          items:
-            type: object
-            required:
-            - name
-            - aliases
-            properties:
-              name:
-                type: string
-              aliases:
-                type: array
-                items:
-                  type: string
-        rates:
-          type: array
-          items:
-            type: object
-            required:
-            - from
-            - to
-            - rate
-            - since
-            properties:
-              from:
-                type: string
-              to:
-                type: string
-              rate:
-                type: string
-              since:
-                type: string
-                format: date
-        history:
-          type: array
-          description: Recent transaction names, most frequent first, with the category
-            and account each most often went to
-          items:
-            type: object
-            required:
-            - name
-            - category_id
-            - account_id
-            - count
-            - last_used
-            - kind
-            - amount
-            - currency
-            properties:
-              name:
-                type: string
-              category_id:
-                type: string
-                format: uuid
-                nullable: true
-              account_id:
-                type: string
-                format: uuid
-              count:
-                type: integer
-              last_used:
-                type: string
-                format: date
-              kind:
-                type: string
-                enum:
-                - expense
-                - income
-                description: Direction of the latest entry
-              amount:
-                type: string
-                description: Latest entry amount, positive
-              currency:
-                type: string
-                description: Latest entry currency
-    CaptureCollection:
-      type: object
-      required:
-      - captures
-      - pagination
-      properties:
-        captures:
-          type: array
-          items:
-            "$ref": "#/components/schemas/Capture"
-        pagination:
-          "$ref": "#/components/schemas/Pagination"
     AccountStatementAccount:
       type: object
       required:
@@ -1808,6 +1357,14 @@ components:
           format: uuid
         name:
           type: string
+        logo_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Merchant logo URL, or null when absent. Uploaded logos use
+            GET /api/v1/merchants/{id}/logo with normal API read authentication and
+            a blob-checksum version query. Third-party URLs require no Sure credentials.
+            Brandfetch URLs use the current instance settings.
     MerchantDetail:
       type: object
       required:
@@ -1822,6 +1379,14 @@ components:
           format: uuid
         name:
           type: string
+        logo_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Merchant logo URL, or null when absent. Uploaded logos use
+            GET /api/v1/merchants/{id}/logo with normal API read authentication and
+            a blob-checksum version query. Third-party URLs require no Sure credentials.
+            Brandfetch URLs use the current instance settings.
         type:
           type: string
           enum:
@@ -2126,6 +1691,50 @@ components:
       properties:
         data:
           "$ref": "#/components/schemas/RuleRun"
+    RuleRunProgress:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          required:
+          - rule_run_id
+          - status
+          - transactions_queued
+          - transactions_awaiting_ai
+          - transactions_modified
+          - finished
+          - updated_at
+          properties:
+            rule_run_id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum:
+              - pending
+              - success
+              - failed
+            transactions_queued:
+              type: integer
+              minimum: 0
+            transactions_awaiting_ai:
+              type: integer
+              minimum: 0
+              description: Transactions still waiting for an AI answer; counts down
+                to 0 as batches are applied
+            transactions_modified:
+              type: integer
+              minimum: 0
+            finished:
+              type: boolean
+              description: True once the run is no longer pending and none of its
+                jobs is still running; a failed run with a job still running is not
+                finished yet
+            updated_at:
+              type: string
+              format: date-time
     RuleRunCollection:
       type: object
       required:
@@ -3011,6 +2620,7 @@ components:
           - pending
           - complete
           - importing
+          - cancelled
           - reverting
           - revert_failed
           - failed
@@ -3069,6 +2679,7 @@ components:
           - pending
           - complete
           - importing
+          - cancelled
           - reverting
           - revert_failed
           - failed
@@ -3265,6 +2876,7 @@ components:
       - total_count
       - linked_count
       - unlinked_count
+      - linked_account_ids
       properties:
         total_count:
           type: integer
@@ -3275,6 +2887,14 @@ components:
         unlinked_count:
           type: integer
           minimum: 0
+        linked_account_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          description: Linked account IDs accessible to the authenticated user. Counts
+            remain connection-wide and may exceed the number of visible IDs.
     ProviderConnectionSyncLatest:
       type: object
       required:
@@ -4035,282 +3655,6 @@ components:
             "$ref": "#/components/schemas/SecurityPrice"
         pagination:
           "$ref": "#/components/schemas/Pagination"
-    ManualExchangeRate:
-      type: object
-      required:
-      - id
-      - from_currency
-      - to_currency
-      - date
-      - rate
-      - inverse_rate
-      - effective_until
-      - source
-      - created_at
-      - updated_at
-      properties:
-        id:
-          type: string
-          format: uuid
-        from_currency:
-          type: string
-          example: USD
-        to_currency:
-          type: string
-          example: TMT
-        date:
-          type: string
-          format: date
-          description: First day the rate applies
-        rate:
-          type: string
-          description: Units of to_currency per unit of from_currency, as an exact
-            decimal
-          example: '19.8'
-        inverse_rate:
-          type: string
-          description: The reverse rate, stored to 12 decimal places
-          example: '0.050505050505'
-        effective_until:
-          type: string
-          format: date
-          nullable: true
-          description: 'Last day the rate applies: the day before the next manual
-            rate of the pair in either direction. Null while it is the latest, when
-            it holds from date on.'
-        source:
-          type: string
-          enum:
-          - manual
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    ManualExchangeRateCollection:
-      type: object
-      required:
-      - exchange_rates
-      - pagination
-      properties:
-        exchange_rates:
-          type: array
-          items:
-            "$ref": "#/components/schemas/ManualExchangeRate"
-        pagination:
-          "$ref": "#/components/schemas/Pagination"
-    ManualExchangeRateRequest:
-      type: object
-      required:
-      - exchange_rate
-      properties:
-        exchange_rate:
-          type: object
-          properties:
-            from_currency:
-              type: string
-              description: ISO 4217 code (required on create)
-              example: USD
-            to_currency:
-              type: string
-              description: ISO 4217 code, different from from_currency (required on
-                create)
-              example: TMT
-            date:
-              type: string
-              format: date
-              description: First day the rate applies, YYYY-MM-DD (required on create),
-                from 2000-01-01 to one year ahead. One manual rate per pair and day,
-                in either direction.
-            rate:
-              type: string
-              description: 'Positive decimal: units of to_currency per unit of from_currency
-                (required on create)'
-              example: '19.8'
-    FamilyAiKey:
-      type: object
-      required:
-      - provider
-      - model
-      - api_key_last4
-      - features
-      - last_verified_at
-      - created_at
-      - updated_at
-      properties:
-        provider:
-          type: string
-          enum:
-          - gemini
-          - openai
-        model:
-          type: string
-          example: gemini-2.5-flash
-        api_key_last4:
-          type: string
-          description: The last 4 characters of the key. The key itself is never returned.
-          example: 1a2b
-        features:
-          type: array
-          items:
-            type: string
-            enum:
-            - parse_capture
-            - chat
-            - categorize
-            - detect_merchants
-            - enhance_merchants
-            - bill_setup
-            - extract_pdf
-          description: The AI features that run on this key (and outside the free
-            daily quota); the rest use the platform
-        last_verified_at:
-          type: string
-          format: date-time
-          nullable: true
-          description: When the provider last accepted the key
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    FamilyAiKeyRequest:
-      type: object
-      required:
-      - family_ai_key
-      properties:
-        family_ai_key:
-          type: object
-          properties:
-            provider:
-              type: string
-              enum:
-              - gemini
-              - openai
-              description: Required with api_key. The provider's own endpoint is used;
-                the base URL can't be set
-            api_key:
-              type: string
-              description: Required to add a key or change the provider; checked with
-                a tiny request to the provider before it is saved. Without it, a saved
-                key changes only its features (and model, checked again)
-            model:
-              type: string
-              description: Defaults to gemini-2.5-flash (Gemini) or gpt-4.1-mini (OpenAI),
-                also when the provider changes
-              example: gemini-2.5-flash
-            features:
-              type: array
-              items:
-                type: string
-                enum:
-                - parse_capture
-                - chat
-                - categorize
-                - detect_merchants
-                - enhance_merchants
-                - bill_setup
-                - extract_pdf
-              description: The features the key serves; every one on a new key. enhance_merchants
-                always follows detect_merchants
-    AiUsagePeriod:
-      type: object
-      required:
-      - tokens
-      - requests
-      - estimated_cost
-      - by_operation
-      properties:
-        tokens:
-          type: integer
-        requests:
-          type: integer
-        estimated_cost:
-          type: number
-          nullable: true
-          description: USD, where the usage rows have a price
-        by_operation:
-          type: array
-          items:
-            type: object
-            required:
-            - operation
-            - tokens
-            - requests
-            - estimated_cost
-            properties:
-              operation:
-                type: string
-                example: chat
-              tokens:
-                type: integer
-              requests:
-                type: integer
-              estimated_cost:
-                type: number
-                nullable: true
-    AiUsage:
-      type: object
-      required:
-      - platform
-      - family_key
-      properties:
-        platform:
-          type: object
-          required:
-          - limited
-          - used
-          - limit
-          - remaining
-          - resets_at
-          - today
-          description: Today's free allowance on the instance's AI key
-          properties:
-            limited:
-              type: boolean
-              description: False for a family with a super admin
-            used:
-              type: integer
-            limit:
-              type: integer
-              nullable: true
-            remaining:
-              type: integer
-              nullable: true
-            resets_at:
-              type: string
-              format: date-time
-              description: Next midnight in the family's timezone
-            today:
-              "$ref": "#/components/schemas/AiUsagePeriod"
-        family_key:
-          type: object
-          nullable: true
-          required:
-          - provider
-          - model
-          - features
-          - today
-          - last_30_days
-          description: The family's own key, null without one
-          properties:
-            provider:
-              type: string
-              enum:
-              - gemini
-              - openai
-            model:
-              type: string
-            features:
-              type: array
-              items:
-                type: string
-            today:
-              "$ref": "#/components/schemas/AiUsagePeriod"
-            last_30_days:
-              "$ref": "#/components/schemas/AiUsagePeriod"
     SecurityPriceImportRequest:
       type: object
       required:
@@ -6073,26 +5417,112 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
-  "/api/v1/ai_usage":
-    get:
-      summary: Retrieve the family's AI usage
-      description: Any family member, with the read scope. Today's free allowance
-        on the instance's AI key (days start at midnight in the family's timezone)
-        and, when the family has its own AI key, that key's tokens today and over
-        the last 30 days, by operation, with the estimated cost where it is known.
+    patch:
+      summary: Update an account
       tags:
-      - AI Usage
+      - Accounts
       security:
       - apiKeyAuth: []
+      description: 'Updates the account details the account form edits: name, institution,
+        report exclusion and icon. Balance, currency and account type are not changed
+        through this endpoint. Setting institution_domain fetches the institution''s
+        icon unless a logo is uploaded in the same request. To upload a logo (PNG,
+        JPEG, GIF, WebP or ICO, at most 1 MB), send the request as multipart/form-data
+        with the file in account[logo]. Edited fields are locked, so a provider sync
+        does not overwrite them. Requires the read_write scope and full access to
+        the account.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - account
+              properties:
+                account:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    institution_name:
+                      type: string
+                      nullable: true
+                    institution_domain:
+                      type: string
+                      nullable: true
+                      description: Host of the institution's website; a URL is reduced
+                        to its host.
+                    exclude_from_reports:
+                      type: boolean
+                  anyOf:
+                  - required:
+                    - name
+                  - required:
+                    - institution_name
+                  - required:
+                    - institution_domain
+                  - required:
+                    - exclude_from_reports
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                account[name]:
+                  type: string
+                account[institution_name]:
+                  type: string
+                  nullable: true
+                account[institution_domain]:
+                  type: string
+                  nullable: true
+                  description: Host of the institution's website; a URL is reduced
+                    to its host.
+                account[exclude_from_reports]:
+                  type: boolean
+                account[logo]:
+                  type: string
+                  format: binary
+                  description: PNG, JPEG, GIF, WebP or ICO, at most 1 MB.
+              anyOf:
+              - required:
+                - account[name]
+              - required:
+                - account[institution_name]
+              - required:
+                - account[institution_domain]
+              - required:
+                - account[exclude_from_reports]
+              - required:
+                - account[logo]
+      parameters: []
       responses:
         '200':
-          description: AI usage retrieved
+          description: account updated
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/AiUsage"
+                "$ref": "#/components/schemas/AccountDetail"
         '401':
           description: unauthorized
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '403':
+          description: insufficient scope
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: account not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: validation failed
           content:
             application/json:
               schema:
@@ -6187,8 +5617,8 @@ paths:
                       description: User email address
                     password:
                       type: string
-                      description: Password (min 8 chars, mixed case, number, special
-                        char)
+                      description: Password (min 8 chars, max 72 bytes, mixed case,
+                        number, special char)
                     first_name:
                       type: string
                     last_name:
@@ -7064,747 +6494,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
-  "/api/v1/captures":
-    get:
-      summary: List captures
-      tags:
-      - Captures
-      description: The authenticated user's captures, newest first.
-      security:
-      - apiKeyAuth: []
-      parameters:
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - parsing
-          - failed
-          - draft
-          - needs_input
-          - auto_saved
-          - confirmed
-          - discarded
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-      - name: per_page
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-      responses:
-        '200':
-          description: captures listed
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/CaptureCollection"
-        '422':
-          description: unknown status
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '401':
-          description: unauthorized
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-    post:
-      summary: Create a capture
-      tags:
-      - Captures
-      description: 'Parses text into operations. Returns a draft, a capture that needs
-        input, one that was auto-saved, or one whose parse failed (status failed,
-        with error). A repeated client_ref is a retry: it returns the same capture
-        with 200 (parsing a failed one again), or 409 capture_in_progress with Retry-After
-        while the first request is still parsing. Operations the phone already parsed
-        are sent with parser; the server then skips its own parse and validates them,
-        falling back to the server parse when none survive. Over the daily AI quota
-        a server parse fails with error.code quota_exceeded and error.resets_at.'
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '201':
-          description: capture created from operations parsed on the phone
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '200':
-          description: existing capture returned for a repeated client_ref
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '409':
-          description: the first request with this client_ref is still parsing
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-            Retry-After:
-              schema:
-                type: integer
-              description: Seconds to wait before retrying
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '415':
-          description: file uploads are not supported yet
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: validation error
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - text
-              properties:
-                text:
-                  type: string
-                  example: coffee 25 manat
-                source:
-                  type: string
-                  enum:
-                  - app
-                  - siri
-                  - shortcut
-                  - share
-                  - api
-                  default: api
-                mode:
-                  type: string
-                  enum:
-                  - auto
-                  - draft
-                  default: auto
-                locale:
-                  type: string
-                  example: ru
-                client_ref:
-                  type: string
-                  description: Idempotency key for this request
-                operations:
-                  type: array
-                  maxItems: 20
-                  items:
-                    "$ref": "#/components/schemas/CaptureOperation"
-                  description: Operations parsed on the phone; requires parser
-                parser:
-                  type: string
-                  enum:
-                  - device:rules
-                  - device:apple_fm
-                  - device:local_model
-                  description: Which on-device parser produced operations
-        required: true
-  "/api/v1/captures/context":
-    get:
-      summary: Get the parse context
-      tags:
-      - Captures
-      description: 'What the phone''s own parser needs: today''s date, the user''s
-        accounts, categories, people, the latest manual rates and the history index.
-        Cache it with the ETag response header and send that header back unchanged
-        in If-None-Match (the version field itself is not the ETag).'
-      security:
-      - apiKeyAuth: []
-      parameters:
-      - name: If-None-Match
-        in: header
-        required: false
-        schema:
-          type: string
-      responses:
-        '200':
-          description: parse context retrieved
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-            ETag:
-              schema:
-                type: string
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/CaptureParseContext"
-        '304':
-          description: nothing changed since the ETag sent
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-        '401':
-          description: unauthorized
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-  "/api/v1/captures/{id}":
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    get:
-      summary: Show a capture
-      tags:
-      - Captures
-      security:
-      - apiKeyAuth: []
-      responses:
-        '200':
-          description: capture retrieved
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '404':
-          description: capture not found
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-    patch:
-      summary: Replace the operations of a draft
-      tags:
-      - Captures
-      description: Validates the operations as confirm would, without saving records.
-        Only draft and needs_input captures can be changed.
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '200':
-          description: operations replaced
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '404':
-          description: an account, category, merchant or tag the user cannot use
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '409':
-          description: capture is no longer editable
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: invalid operations
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/CaptureValidationError"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - operations
-              properties:
-                operations:
-                  type: array
-                  items:
-                    "$ref": "#/components/schemas/CaptureOperation"
-        required: true
-    delete:
-      summary: Discard a draft
-      tags:
-      - Captures
-      security:
-      - apiKeyAuth: []
-      responses:
-        '204':
-          description: capture discarded
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-  "/api/v1/captures/{id}/answer":
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    post:
-      summary: Answer questions and parse again
-      tags:
-      - Captures
-      description: 'Adds the answers to the parser context and parses again. On a
-        failed capture, an empty answers list parses the input again (the retry for
-        a capture created without client_ref). Over the daily AI quota the capture
-        fails with error.code quota_exceeded instead of parsing: its answers are kept,
-        its questions and operations cleared.'
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '200':
-          description: capture parsed again
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '502':
-          description: the parser failed; the capture is unchanged
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: unknown question
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - answers
-              properties:
-                answers:
-                  type: array
-                  items:
-                    type: object
-                    required:
-                    - question_id
-                    - text
-                    properties:
-                      question_id:
-                        type: string
-                      text:
-                        type: string
-        required: true
-  "/api/v1/captures/{id}/confirm":
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    post:
-      summary: Confirm a capture
-      tags:
-      - Captures
-      description: Creates every operation's records in one database transaction.
-        Confirming again returns the same capture and entry_ids. Optional operations
-        replace the current ones first, as PATCH does.
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '200':
-          description: capture confirmed
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '409':
-          description: capture has unanswered questions
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: invalid operations (e.g. a transfer between currencies), an
-            operation a record refuses, or a kind that cannot be saved yet
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/CaptureValidationError"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                operations:
-                  type: array
-                  items:
-                    "$ref": "#/components/schemas/CaptureOperation"
-  "/api/v1/captures/{id}/undo":
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    post:
-      summary: Undo a saved capture
-      tags:
-      - Captures
-      description: Deletes the entries a confirm or auto-save created (transfers included)
-        within 7 days of the capture.
-      security:
-      - apiKeyAuth: []
-      responses:
-        '200':
-          description: capture undone
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Capture"
-        '409':
-          description: undo window expired
-          headers:
-            X-Ai-Quota-Remaining:
-              schema:
-                type: integer
-              required: false
-              description: Tokens left in the family's daily AI allowance; absent
-                when the family isn't limited
-            X-Ai-Quota-Reset:
-              schema:
-                type: string
-                format: date-time
-              required: false
-              description: When the allowance starts over (UTC); absent when the family
-                isn't limited
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v1/cash_flow":
     get:
       summary: Show cash flow and optional Sankey graph
@@ -8223,267 +6912,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
-  "/api/v1/exchange_rates":
-    get:
-      summary: List manual exchange rates
-      description: Manual exchange rates replace the exchange rate provider for their
-        currency pair, in both directions, from their date until the next manual rate
-        of the pair. Provider syncs never overwrite them. They apply to every family
-        on the instance.
-      tags:
-      - Exchange Rates
-      security:
-      - apiKeyAuth: []
-      parameters:
-      - name: page
-        in: query
-        required: false
-        description: 'Page number (default: 1)'
-        schema:
-          type: integer
-      - name: per_page
-        in: query
-        required: false
-        description: 'Items per page (default: 25, max: 100; larger values are capped
-          at 100)'
-        schema:
-          type: integer
-      - name: currency
-        in: query
-        required: false
-        description: Only rates with this currency on either side
-        schema:
-          type: string
-      - name: start_date
-        in: query
-        required: false
-        description: Only rates dated on or after this date
-        schema:
-          type: string
-          format: date
-      - name: end_date
-        in: query
-        required: false
-        description: Only rates dated on or before this date
-        schema:
-          type: string
-          format: date
-      responses:
-        '200':
-          description: manual exchange rates listed
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ManualExchangeRateCollection"
-        '401':
-          description: unauthorized
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: invalid filter
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-    post:
-      summary: Create a manual exchange rate
-      description: Self-hosted instances only; requires a user who manages the instance
-        settings and the read_write scope. Stores the rate and rewrites the pair's
-        daily rates from its date, then syncs the accounts it affects.
-      tags:
-      - Exchange Rates
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '201':
-          description: manual exchange rate created
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ManualExchangeRate"
-        '403':
-          description: insufficient scope, not an instance settings manager, or a
-            managed instance
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: invalid exchange rate
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              "$ref": "#/components/schemas/ManualExchangeRateRequest"
-        required: true
-  "/api/v1/exchange_rates/{id}":
-    parameters:
-    - name: id
-      in: path
-      required: true
-      description: Manual exchange rate ID
-      schema:
-        type: string
-        format: uuid
-    get:
-      summary: Retrieve a manual exchange rate
-      tags:
-      - Exchange Rates
-      security:
-      - apiKeyAuth: []
-      responses:
-        '200':
-          description: manual exchange rate retrieved
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ManualExchangeRate"
-        '404':
-          description: manual exchange rate not found
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-    patch:
-      summary: Update a manual exchange rate
-      description: Self-hosted instances only; requires a user who manages the instance
-        settings and the read_write scope.
-      tags:
-      - Exchange Rates
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '200':
-          description: manual exchange rate updated
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ManualExchangeRate"
-        '404':
-          description: manual exchange rate not found
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: invalid exchange rate
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              "$ref": "#/components/schemas/ManualExchangeRateRequest"
-        required: true
-    delete:
-      summary: Delete a manual exchange rate
-      description: Self-hosted instances only; requires a user who manages the instance
-        settings and the read_write scope. The previous manual rate of the pair then
-        covers its days; days before the pair's first manual rate go back to the provider
-        at the next sync.
-      tags:
-      - Exchange Rates
-      security:
-      - apiKeyAuth: []
-      responses:
-        '204':
-          description: manual exchange rate deleted
-        '404':
-          description: manual exchange rate not found
-  "/api/v1/family_ai_key":
-    get:
-      summary: Retrieve the family's AI key
-      description: Family admins only. The features a family's own key serves (features)
-        run on it, outside the platform's free AI quota. The key itself is never returned,
-        only its last 4 characters.
-      tags:
-      - Family AI Key
-      security:
-      - apiKeyAuth: []
-      responses:
-        '200':
-          description: family AI key retrieved
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/FamilyAiKey"
-        '404':
-          description: the family has no AI key
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '401':
-          description: unauthorized
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-    put:
-      summary: Add or replace the family's AI key
-      description: Family admins only, with the read_write scope. The key is checked
-        with a tiny request to the provider first; a key the provider refuses is not
-        saved and the current key stays. Without api_key, a saved key changes only
-        its features (and model). Returns 201 when the family had no key, 200 otherwise.
-      tags:
-      - Family AI Key
-      security:
-      - apiKeyAuth: []
-      parameters: []
-      responses:
-        '201':
-          description: family AI key added
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/FamilyAiKey"
-        '200':
-          description: the saved key's features changed
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/FamilyAiKey"
-        '403':
-          description: insufficient scope or not a family admin
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-        '422':
-          description: the provider refused the key, or the request is invalid
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              "$ref": "#/components/schemas/FamilyAiKeyRequest"
-        required: true
-    delete:
-      summary: Remove the family's AI key
-      description: Family admins only, with the read_write scope. Captures go back
-        to the platform AI and its free quota.
-      tags:
-      - Family AI Key
-      security:
-      - apiKeyAuth: []
-      responses:
-        '204':
-          description: family AI key removed
-        '403':
-          description: insufficient scope or not a family admin
   "/api/v1/family_exports":
     get:
       summary: Lists family exports
@@ -10019,6 +8447,7 @@ paths:
           - pending
           - complete
           - importing
+          - cancelled
           - reverting
           - revert_failed
           - failed
@@ -10081,7 +8510,8 @@ paths:
                 - "$ref": "#/components/schemas/ErrorResponse"
                 - "$ref": "#/components/schemas/ErrorResponseWithImportId"
         '422':
-          description: validation error or publish rejection
+          description: validation error, publish rejection, invalid_import_type, or
+            unsupported_type (MonarchImport)
           content:
             application/json:
               schema:
@@ -10120,9 +8550,10 @@ paths:
                   - PdfImport
                   - QifImport
                   - SureImport
-                  description: Import type (defaults to TransactionImport). MonarchImport
-                    imports are created in the web app; requesting one here returns
-                    422 unsupported_type.
+                  description: Import type (defaults to TransactionImport when omitted).
+                    MonarchImport is created in the web app and the API refuses it
+                    with 422 unsupported_type. Any other type outside this list returns
+                    422 invalid_import_type.
                 account_id:
                   type: string
                   format: uuid
@@ -10244,9 +8675,10 @@ paths:
                   - PdfImport
                   - QifImport
                   - SureImport
-                  description: Import type (defaults to TransactionImport). MonarchImport
-                    imports are created in the web app; requesting one here returns
-                    422 unsupported_type.
+                  description: Import type (defaults to TransactionImport when omitted).
+                    MonarchImport is created in the web app and the API refuses it
+                    with 422 unsupported_type. Any other type outside this list returns
+                    422 invalid_import_type.
                 account_id:
                   type: string
                   format: uuid
@@ -10773,6 +9205,21 @@ paths:
   "/api/v1/merchants":
     get:
       summary: List merchants
+      parameters:
+      - name: X-Sure-Client
+        in: header
+        required: false
+        description: Optional client category for daily installation telemetry. Also
+          supported on other authenticated API v1 endpoints; not authentication.
+        schema:
+          type: string
+          enum:
+          - sure_cli
+          - flutter_android
+          - flutter_ios
+          - swift_mobile
+          - other
+          - unknown
       tags:
       - Merchants
       security:
@@ -10858,12 +9305,54 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/merchants/{id}/logo":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Visible merchant ID
+      schema:
+        type: string
+    - name: v
+      in: query
+      required: false
+      description: Blob checksum for stable cache identity
+      schema:
+        type: string
+    get:
+      summary: Download the uploaded merchant logo
+      tags:
+      - Merchants
+      security:
+      - apiKeyAuth: []
+      description: Requires read scope and merchant visibility. Returns the small
+        WebP directly, never a storage redirect. Cache privately; third-party logos
+        remain external URLs.
+      responses:
+        '200':
+          description: uploaded logo image
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: missing or invalid API credentials
+        '403':
+          description: read scope required
+        '404':
+          description: merchant not visible or uploaded logo absent
+        '429':
+          description: API rate limit exceeded
   "/api/v1/provider_connections":
     get:
       summary: Lists provider connection status summaries
       description: List safe provider connection status metadata for the authenticated
         user's family without exposing credentials, raw provider payloads, or raw
-        sync errors.
+        sync errors. Each connection includes accounts.linked_account_ids for accounts
+        accessible to the caller, including legacy Plaid and SimpleFIN links. An account
+        may appear under multiple connections; unlinked connections return an empty
+        array.
       tags:
       - Provider Connections
       security:
@@ -11494,6 +9983,49 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/rule_runs/{rule_run_id}/progress":
+    parameters:
+    - name: rule_run_id
+      in: path
+      required: true
+      description: Rule run ID
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Retrieve a rule run's progress
+      description: 'Poll a rule run while its AI actions work: transactions_awaiting_ai
+        counts down to 0 as each batch is applied, and finished turns true once the
+        run ends and none of its jobs is still running.'
+      tags:
+      - Rule Runs
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: progress retrieved
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/RuleRunProgress"
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '403':
+          description: insufficient scope
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: rule run not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v1/rules":
     get:
       summary: List rules
@@ -11985,8 +10517,8 @@ paths:
       - apiKeyAuth: []
       description: Replaces the children of an existing split. The previous children
         are destroyed, so anything set on them afterwards is not carried over. Send
-        each child in full, including its merchant_id and tag_ids. A child without
-        a merchant_id takes the parent's merchant.
+        each child in full, including its notes, merchant_id and tag_ids. A child
+        without a merchant_id takes the parent's merchant.
       parameters: []
       responses:
         '200':
@@ -12793,6 +11325,18 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Transaction"
+        '403':
+          description: account is shared with you without full control
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: account not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: validation error - missing required fields, malformed tag_ids,
             or a tag, category or merchant id the family cannot use

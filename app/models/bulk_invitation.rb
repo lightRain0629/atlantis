@@ -23,11 +23,11 @@ class BulkInvitation
 
   attr_reader :family, :inviter, :role, :emails, :results
 
-  def initialize(family:, inviter:, role:, emails:, email_invites: true)
+  def initialize(family:, inviter:, role:, emails:, self_hosted: false)
     @family = family
     @inviter = inviter
     @role = role
-    @email_invites = email_invites
+    @self_hosted = self_hosted
     raw = emails.to_s
     @raw_too_long = raw.length > MAX_RAW_INPUT_LENGTH
     parsed = @raw_too_long ? [] : parse_emails(raw)
@@ -87,12 +87,12 @@ class BulkInvitation
     # whole batch and discard the results already collected. The invitation is
     # persisted either way, so report it as failed and let the admin re-invite.
     #
-    # When the instance can't send email (self-hosted without a mail server) no
-    # mail is enqueued, so reporting :sent would be a lie — the admin has to
-    # share the invite link manually. Report :link_only instead so the
+    # When an invitation is not emailable (self-hosted without fully configured
+    # SMTP) no mail is enqueued, so reporting :sent would be a lie — the admin
+    # has to share the invite link manually. Report :link_only instead so the
     # summary/report reflects that nothing was emailed.
     def deliver_invite(invitation)
-      return Result.new(email: invitation.email, status: :link_only) unless @email_invites
+      return Result.new(email: invitation.email, status: :link_only) unless Invitation.emailable?(self_hosted: @self_hosted)
 
       InvitationMailer.invite_email(invitation).deliver_later
       Result.new(email: invitation.email, status: :sent)

@@ -1,5 +1,6 @@
-# Provider::Openai on a family's own key. Every AI call on the key goes through
-# it, so these rules hold for every feature:
+# Provider::Openai on a family's own key, for chat and capture parsing. The other
+# features run as generations on the key's route (FamilyAiKey#config_model),
+# whose usage rows LlmUsage marks by endpoint name. These rules hold here:
 #
 # - The key's model answers, whatever model the caller names (a chat message
 #   names the platform's model it was started with).
@@ -12,8 +13,7 @@
 #   FamilyAiKey::FailedError asking to fix or remove the key, and is logged for
 #   support. The caller never retries on the platform key.
 class FamilyAiKey::LlmProvider < Provider::Openai
-  CALLS = %i[chat_response auto_categorize suggest_bill_setup parse_capture auto_detect_merchants
-             enhance_provider_merchants process_pdf extract_bank_statement].freeze
+  CALLS = %i[chat_response parse_capture].freeze
   # Failures of the key or the provider behind it, as Ai::Error names them.
   # Anything else (an unusable answer, a too-long input) is an ordinary failure.
   KEY_FAILURES = %i[unauthorized no_credit rate_limited model_missing unreachable timeout upstream].freeze
