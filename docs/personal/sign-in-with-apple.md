@@ -37,7 +37,7 @@ All four must be set, or Apple isn't registered and its button doesn't show:
 - **No native iOS sheet yet:** the iOS app uses the browser flow. The native sheet (`ASAuthorizationAppleIDProvider`) would need a server endpoint that checks an ID token issued for the bundle ID `dev.umyt.atlantis`.
 
 ## Signing up with Google or Apple
-The sign-up page (`registrations/_sso_sign_up`, `SsoSignUpHelper`) shows "Sign up with Google" and "Sign up with Apple" when it was opened from an invitation. It also shows them when just-in-time creation is open, which production never is.
+The invitation link's first page (`invitations/accept_choice`) and the sign-up page (`registrations/_sso_sign_up`, `SsoSignUpHelper`) show "Sign up with Google" and "Sign up with Apple" when it was opened from an invitation. It also shows them when just-in-time creation is open, which production never is.
 - **The token travels with the sign-in:** with an invitation, each button posts to `/auth/<provider>?invitation=<token>`. OmniAuth hands the token back at the callback (`omniauth.params`), and `SessionsController#pending_oidc_auth` keeps it with the pending sign-in.
 - **The account joins that invitation:** `SsoInvitation#sso_invitation_for` finds the invitation by that token first, and by the provider's email otherwise. An invitation found by token sets the new account's email to the invited one, because the provider's email can differ or be a relay address. The account joins the invitation's family and role, and the invitation is marked accepted.
 - **Without a valid pending invitation,** link-only mode still refuses to create an account.

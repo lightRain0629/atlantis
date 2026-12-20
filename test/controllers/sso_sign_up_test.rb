@@ -27,6 +27,15 @@ class SsoSignUpTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/auth/apple?#{query}'] button", text: "Sign up with Apple"
   end
 
+  test "the invitation link's first page offers Google and Apple too" do
+    get accept_invitation_path(@invitation.token)
+
+    assert_response :ok
+    query = { invitation: @invitation.token }.to_query
+    assert_select "form[action='/auth/google_oauth2?#{query}'] button", text: "Sign up with Google"
+    assert_select "form[action='/auth/apple?#{query}'] button", text: "Sign up with Apple"
+  end
+
   test "without an invitation, link-only mode offers no SSO sign-up" do
     get new_registration_path
 
