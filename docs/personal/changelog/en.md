@@ -1,6 +1,7 @@
 # What's new in Atlantis
 
 ## 20 December 2026
+- **Sign in with Google or Apple.** Use your Google or Apple account instead of a password. The first time, Atlantis asks for your password once to link them.
 - **Privacy Policy and Terms of Service** pages, linked at the bottom of the sign-in page. Atlantis also stopped sending daily usage statistics to an outside analytics service.
 - **Saves don't wait when you're online.** On a VPN the app thought it was offline and kept records to send later. Now they go straight to the server, and balances on the home screen update by themselves after you add something, without pulling to refresh.
 - **"What's new" pops up** once with the newest changes after an update, like this one.
