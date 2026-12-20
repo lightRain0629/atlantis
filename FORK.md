@@ -1,6 +1,6 @@
 # Personal fork rules
 
-This repo is **lightRain0629/atlantis**, a personal fork of [we-promise/sure](https://github.com/we-promise/sure) (AGPL-3.0) used by one family. Upstream is merged in about once a month.
+This repo is **lightRain0629/atlantis**, a personal fork of [we-promise/sure](https://github.com/we-promise/sure) (AGPL-3.0) used by one family. Upstream is merged in about once a month, and dependency updates arrive with it: Dependabot version updates are off (keep `.github/dependabot.yml` deleted), and CI's `scan_ruby` flags vulnerable gems in between.
 
 ## Nothing goes to upstream by accident
 - Push only to `origin` (lightRain0629/atlantis). Never push to `upstream`; its push URL is disabled on purpose.
