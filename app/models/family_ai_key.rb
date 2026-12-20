@@ -68,10 +68,10 @@ class FamilyAiKey < ApplicationRecord
   end
 
   # Whether calls for this feature go to the key. Categorization stays with Jev
-  # when the family chose it, and chat with an external assistant.
+  # when the instance uses it, and chat with an external assistant.
   def serves?(feature)
     feature = feature.to_s
-    return false if feature == "categorize" && family.effective_categorization_provider == "jev"
+    return false if feature == "categorize" && Ai::LegacyEnvConfig.categorization_provider == "jev"
     return false if feature == "chat" && family.chat_mode_external?
 
     features.include?(feature)

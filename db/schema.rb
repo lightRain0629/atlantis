@@ -3475,7 +3475,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   add_foreign_key "eval_runs", "eval_datasets"
   add_foreign_key "eval_samples", "eval_datasets"
   add_foreign_key "family_ai_keys", "families"
-  add_foreign_key "family_documents", "account_statements", on_delete: :cascade
   add_foreign_key "family_documents", "accounts", on_delete: :nullify
   add_foreign_key "family_documents", "families"
   add_foreign_key "family_documents", "users", column: "uploader_id", on_delete: :nullify

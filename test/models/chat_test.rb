@@ -264,9 +264,10 @@ class ChatTest < ActiveSupport::TestCase
 
     chat = chats(:one)
     pending = chat.messages.create!(type: "AssistantMessage", content: "", ai_model: "gpt-4.1", status: :pending,
-                                    created_at: 5.minutes.ago)
+                                    created_at: (sent = 5.minutes.ago), updated_at: sent)
     ToolCall::Function.create!(message: pending, provider_id: "call_1", provider_call_id: "call_1",
                                function_name: "create_transaction", function_arguments: {}, function_result: { success: true })
+    pending.update_columns(updated_at: sent)
 
     assert chat.handle_undelivered_response!(pending)
 
