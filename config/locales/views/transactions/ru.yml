@@ -357,6 +357,15 @@ ru:
       reconcile: "Сверить"
       selected: выбрано
     show:
+      create_rule: Создать правило
+      create_rule_subtitle: Автоматизируйте будущие операции, похожие на эту.
+      create_rule_title: Создать правило
+      balance_unavailable: Баланс пока недоступен
+      labels: Теги
+      transfer_tooltip: "%{type}: %{from_account} %{arrow} %{to_account}"
+      transfer_tooltip_account_only: "%{type}: %{account}"
+      account: Счёт
+      notes: Заметки
       category_set_on_hidden_outflow: "Это входящая сторона перевода. Её категория принадлежит исходящей стороне на счёте, к которому у вас нет доступа, и изменить её можно только там."
       category_set_on_outflow: "Это входящая сторона перевода. Её категория принадлежит исходящей стороне, и изменить её можно только там, чтобы бюджеты учитывали её один раз."
       account_label: Счёт

@@ -44,6 +44,15 @@ ru:
         no_liability: Пока нет обязательств
         title: Баланс
         value: Сумма
+        net_cash: Чистые наличные
+        net_cash_hint: Деньги на выбранных счетах за вычетом их долгов
+        net_cash_accounts:
+          one: "%{count} счёт"
+          few: "%{count} счёта"
+          many: "%{count} счетов"
+          other: "%{count} счёта"
+        search_accounts: Поиск счетов
+        apply: Применить
         weight: Доля
         expand_all: Развернуть все
         collapse_all: Свернуть все
