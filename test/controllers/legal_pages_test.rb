@@ -33,4 +33,22 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='/privacy']", text: "Privacy Policy"
     assert_select "footer a[href='/terms']", text: "Terms of Service"
   end
+
+  test "the about page is public and links to the policies" do
+    get "/about"
+
+    assert_response :ok
+    assert_select "title", text: "Atlantis"
+    assert_select "a[href='/privacy']"
+    assert_select "a[href='/terms']"
+    assert_select "a[href='/sessions/new']"
+  end
+
+  test "there is no about page without its text" do
+    LegalPage.stubs(:source).with(:about).returns(nil)
+
+    get "/about"
+
+    assert_response :not_found
+  end
 end

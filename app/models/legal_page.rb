@@ -1,9 +1,10 @@
-# This installation's privacy policy and terms of service, one Markdown file
-# per page and locale in docs/personal/legal/ (e.g. privacy.ru.md). The
-# /privacy and /terms pages show them in place of upstream's placeholders.
+# This installation's public pages (about, privacy policy, terms of service),
+# one Markdown file per page and locale in docs/personal/legal/ (e.g.
+# privacy.ru.md). /privacy and /terms show them in place of upstream's
+# placeholders; /about exists only when its file does.
 class LegalPage
   DIR = Rails.root.join("docs/personal/legal")
-  PAGES = %w[privacy terms].freeze
+  PAGES = %w[about privacy terms].freeze
 
   def self.exists?(page)
     PAGES.include?(page.to_s) && DIR.join("#{page}.#{I18n.default_locale}.md").file?

@@ -40,7 +40,7 @@ class PagesController < ApplicationController
   DASHBOARD_HEIGHT_PRESETS = { "compact" => 208, "auto" => 288, "tall" => 416 }.freeze
   DEFAULT_HEIGHT_PRESET = "auto"
 
-  skip_authentication only: %i[redis_configuration_error privacy terms]
+  skip_authentication only: %i[redis_configuration_error privacy terms about]
   before_action :ensure_intro_guest!, only: :intro
 
   def dashboard
@@ -132,6 +132,13 @@ class PagesController < ApplicationController
     return render(:own_legal, layout: "blank") if @legal_page
 
     render layout: "blank"
+  end
+
+  def about
+    @legal_page = LegalPage.source(:about)
+    return head(:not_found) unless @legal_page
+
+    render :own_legal, layout: "blank"
   end
 
   def terms

@@ -59,7 +59,7 @@ Links that used to send people to the Sure community (its Discord, GitHub issues
 - **Still upstream:** the store-upload workflows in `.github/workflows/`, disabled in the repo settings (see `ci-cd.md`).
 
 ## Privacy policy and terms
-`/privacy` and `/terms` show `docs/personal/legal/{privacy,terms}.{en,ru}.md` (`LegalPage`), falling back to English, instead of upstream's placeholders. The footer links to them. `LEGAL_PRIVACY_URL` / `LEGAL_TERMS_URL` still win when set. Google's and Apple's sign-in setup asks for these URLs.
+`/about` (public; Google's OAuth branding uses it as the app's home page), `/privacy` and `/terms` show `docs/personal/legal/{about,privacy,terms}.{en,ru}.md` (`LegalPage`), falling back to English, instead of upstream's placeholders. The footer links to them. `LEGAL_PRIVACY_URL` / `LEGAL_TERMS_URL` still win when set. Google's and Apple's sign-in setup asks for these URLs.
 
 Keep the privacy policy true to what the server does. Change it in the same PR whenever a new outside service starts receiving data (a new AI provider, sign-in provider, analytics, email or hosting), and update its date. Production sets `POSTHOG_FEEDBACK_ENABLED=false`, so no usage pings or survey answers go to the upstream PostHog project; the policy says there is no analytics.
 
