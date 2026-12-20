@@ -1,5 +1,6 @@
 <%= render "layouts/shared/htmldoc" do %>
-  <div class="min-h-screen bg-surface text-primary font-medium flex flex-col">
+  <%# html and body never scroll (see htmldoc), so this page area does. %>
+  <div class="h-full min-h-screen overflow-y-auto bg-surface text-primary font-medium flex flex-col">
     <div class="flex-1">
       <%= yield %>
     </div>
