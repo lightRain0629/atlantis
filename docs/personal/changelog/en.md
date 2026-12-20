@@ -1,13 +1,14 @@
 # What's new in Atlantis
 
 ## 20 December 2026
+- **Saves don't wait when you're online.** On a VPN the app thought it was offline and kept records to send later. Now they go straight to the server, and balances on the home screen update by themselves after you add something, without pulling to refresh.
 - **"What's new" pops up** once with the newest changes after an update, like this one.
-- The page footer shows "© 2026 Atlantis" and a link to the source code, instead of "community fork of Maybe Finance".
-- The guide in Settings calls the app Atlantis and no longer sends you to the Sure community.
+- The page footer shows "© 2026 Atlantis" and a link to the source code.
+- The guide in Settings calls the app Atlantis and no longer sends you to an outside community.
 - **Android:** the app has its own id now. Uninstall the old Atlantis app once before installing the new one.
 
 ## 17 December 2026
-- **Contact and feedback reach us.** "Contact", the help button and the Feedback page now open Telegram (@UmytN) or an email to n.umyt@proton.me. Before, they went to the Sure open-source community.
+- **Contact and feedback reach us.** "Contact", the help button and the Feedback page now open Telegram (@UmytN) or an email to n.umyt@proton.me. Before, they went to an outside open-source community.
 - This page now lists Atlantis's own changes.
 
 ## 15 December 2026
@@ -43,7 +44,3 @@
 - **People and debts:** who owes whom, and how much.
 - **Manual exchange rates**, such as the TMT market rate, take priority over the rates from data providers. A transaction's own rate counts in reports.
 - **The family's own AI key** (Gemini or OpenAI) for the features you choose, a daily AI limit, and a page that shows AI usage.
-
----
-
-Atlantis is built on [Sure](https://github.com/we-promise/sure), an open-source personal finance app (AGPL-3.0). Improvements from the Sure project arrive with monthly updates and aren't listed here.

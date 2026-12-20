@@ -35,13 +35,7 @@ class ConnectivityService with ChangeNotifier {
   void _updateConnectionStatus(List<ConnectivityResult> results) {
     final wasOnline = _isOnline;
 
-    // Check if any result indicates connectivity
-    _isOnline = results.any((result) =>
-        result == ConnectivityResult.mobile ||
-        result == ConnectivityResult.wifi ||
-        result == ConnectivityResult.ethernet ||
-        result == ConnectivityResult.vpn ||
-        result == ConnectivityResult.bluetooth);
+    _isOnline = hasConnection(results);
 
     _log.info('ConnectivityService', 'Connectivity changed: $results -> ${_isOnline ? "ONLINE" : "OFFLINE"}');
 
@@ -51,6 +45,11 @@ class ConnectivityService with ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Any interface counts. iOS reports a VPN tunnel as `other` (it has no
+  /// `vpn` value), and a phone on a VPN is online.
+  static bool hasConnection(List<ConnectivityResult> results) =>
+      results.any((result) => result != ConnectivityResult.none);
 
   Future<bool> checkConnectivity() async {
     try {

@@ -63,6 +63,10 @@ class CaptureCoordinator extends ChangeNotifier {
   /// Captures waiting in the outbox.
   int get pendingCount => _pendingCount;
 
+  /// Called after a capture reached the server, sent at once or from the
+  /// outbox, so screens that show balances can reload them.
+  VoidCallback? onDelivered;
+
   bool get serverMarkedDown => _breaker.isOpen;
 
   /// Follows [connectivity] (sending the outbox when it comes back), gets
@@ -111,7 +115,17 @@ class CaptureCoordinator extends ChangeNotifier {
     final online = _connectivity?.isOnline ?? true;
     final cameBack = online && !_wasOnline;
     _wasOnline = online;
-    if (cameBack) unawaited(sync());
+    if (cameBack) {
+      _breaker.reset();
+      unawaited(sync());
+    }
+  }
+
+  /// The app came back to the foreground: try the server again even if it
+  /// was marked down, then send the outbox.
+  Future<void> resumed() {
+    _breaker.reset();
+    return sync();
   }
 
   /// Refreshes the context and sends the outbox, with the attached token
@@ -183,6 +197,7 @@ class CaptureCoordinator extends ChangeNotifier {
     switch (CaptureService.outcomeOf(result)) {
       case CaptureSendOutcome.delivered:
         _breaker.recordSuccess();
+        onDelivered?.call();
         unawaited(sync(accessToken: accessToken));
         return _keepBetter(
           result,
@@ -283,6 +298,7 @@ class CaptureCoordinator extends ChangeNotifier {
       _flushing = false;
       await refreshPendingCount();
     }
+    if (sent > 0) onDelivered?.call();
     return sent;
   }
 

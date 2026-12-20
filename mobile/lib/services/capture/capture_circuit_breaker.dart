@@ -25,7 +25,11 @@ class CaptureCircuitBreaker {
     return until != null && _now().isBefore(until);
   }
 
-  void recordSuccess() {
+  void recordSuccess() => reset();
+
+  /// Gives the server a fresh chance, e.g. when the connection comes back
+  /// or the app is opened again.
+  void reset() {
     _failures = 0;
     _trips = 0;
     _openUntil = null;

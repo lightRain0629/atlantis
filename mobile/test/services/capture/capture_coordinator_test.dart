@@ -372,6 +372,71 @@ void main() {
     });
   });
 
+  group('after a delivery', () {
+    test('tells the app when a capture reached the server, not when queued',
+        () async {
+      final c = await withContext();
+      var delivered = 0;
+      c.onDelivered = () => delivered++;
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+
+      await submit(c, 'coffee 25 manat');
+      expect(delivered, 1);
+
+      online = false;
+      await submit(c, 'tea 5 manat', ref: 'ref-2');
+      expect(delivered, 1);
+    });
+
+    test('tells the app once when the outbox sent something', () async {
+      await store.enqueue(CaptureOutboxItem.queued(
+          clientRef: 'a',
+          text: 'taxi 15',
+          source: 'app',
+          mode: 'auto',
+          locale: 'en',
+          createdAt: now));
+      await store.enqueue(CaptureOutboxItem.queued(
+          clientRef: 'b',
+          text: 'bread 4',
+          source: 'app',
+          mode: 'auto',
+          locale: 'en',
+          createdAt: now));
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+      final c = coordinator();
+      var delivered = 0;
+      c.onDelivered = () => delivered++;
+
+      expect(await c.flush(accessToken: 't'), 2);
+      expect(delivered, 1);
+      expect(await c.flush(accessToken: 't'), 0);
+      expect(delivered, 1);
+    });
+
+    test('opening the app again tries a server that was marked down', () async {
+      await store.enqueue(CaptureOutboxItem.queued(
+          clientRef: 'a',
+          text: 'taxi 15',
+          source: 'app',
+          mode: 'auto',
+          locale: 'en',
+          createdAt: now));
+      final breaker = CaptureCircuitBreaker(now: () => now)
+        ..recordFailure()
+        ..recordFailure();
+      api.on('POST /api/v1/captures', () => _json(captureJson(), 201));
+      final c = coordinator(breaker: breaker)
+        ..attach(tokenLoader: () async => 't');
+
+      await c.resumed();
+
+      expect(breaker.isOpen, isFalse);
+      expect(await store.outbox(), isEmpty);
+    });
+  });
+
   group('context', () {
     test('is cached with its ETag and revalidated', () async {
       final c = await withContext();
