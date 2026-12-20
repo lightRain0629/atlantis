@@ -8,6 +8,11 @@ ru:
       user:
         create: Продолжить
   registrations:
+    sso_sign_up:
+      or: или
+      button: Зарегистрироваться через %{provider}
+      providers:
+        apple: Apple
     closed: Регистрация в данный момент закрыта.
     create:
       failure: Произошла ошибка при регистрации.

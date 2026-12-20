@@ -1,0 +1,23 @@
+<%# With an invitation, each button carries its token through the provider, so
+    the account is created for that invitation even when the provider's email
+    differs from the invited one (for example Apple's Hide My Email). %>
+<% buttons = sso_sign_up_buttons(invitation) %>
+<% if buttons.any? %>
+  <div class="mt-6 space-y-3">
+    <p class="text-center text-sm text-secondary"><%= t("registrations.sso_sign_up.or") %></p>
+    <% buttons.each do |button| %>
+      <%= render DS::Button.new(
+            href: button[:href],
+            method: :post,
+            variant: :outline,
+            size: :md,
+            full_width: true,
+            icon: button[:icon],
+            icon_custom: button[:icon_custom],
+            text: button[:text],
+            class: "gap-2",
+            form: { data: { turbo: false } }
+          ) %>
+    <% end %>
+  </div>
+<% end %>
