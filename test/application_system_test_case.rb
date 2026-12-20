@@ -9,6 +9,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   setup do
     Capybara.default_max_wait_time = 5
 
+    # The installation's own changelog always has a latest entry, so its
+    # "What's new" dialog would open on the first click of every test.
+    Changelog.stubs(:latest_tag).returns(nil)
+
     if ENV["SELENIUM_REMOTE_URL"].present?
       server_port = ENV.fetch("CAPYBARA_SERVER_PORT", 30_000 + (Process.pid % 1000)).to_i
       app_host = ENV["CAPYBARA_APP_HOST"].presence || IPSocket.getaddress(Socket.gethostname)

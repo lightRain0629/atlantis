@@ -5,6 +5,7 @@ class Settings::ExchangeRatesTest < ApplicationSystemTestCase
     ExchangeRate.delete_all
     Rails.configuration.stubs(:app_mode).returns("self_hosted".inquiry)
     ApplicationController.any_instance.stubs(:redis_connected?).returns(true)
+    users(:family_admin).update!(role: :super_admin)
     sign_in users(:family_admin)
   end
 
