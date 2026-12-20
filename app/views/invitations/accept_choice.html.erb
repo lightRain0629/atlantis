@@ -21,5 +21,7 @@
     full_width: true
   ) %>
 
+  <%= render "registrations/sso_sign_up", invitation: @invitation %>
+
   <p class="text-secondary text-sm text-center"><%= t(".existing_account_hint") %></p>
 </div>
